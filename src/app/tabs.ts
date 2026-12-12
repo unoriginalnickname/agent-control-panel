@@ -10,15 +10,57 @@ export interface TabInfo {
   count?: number | undefined
 }
 
-/** The hub's own tabs; every other plug-in with a page gets a tab after them. */
-export const CORE_TABS = [
-  { id: 'agents', label: 'Agents' },
-  { id: 'backlog', label: 'Backlog' },
-  { id: 'todo', label: 'To-do' },
-] as const
+/** One of the hub's own tabs: its place in the tab bar. What it shows is rendered in App.tsx. */
+interface CoreTab {
+  id: string
+  label: string
+  /** The tab uses the full page width. */
+  wide: boolean
+  /** Its dot and count from the hub state (`terminal` is the plug-in the Agents tab runs). */
+  badge: (state: HubState | null, terminal: Plugin | undefined) => Pick<TabInfo, 'dot' | 'count'>
+}
+
+/**
+ * The hub's own tabs, in tab-bar order; every other plug-in with a page gets a tab after them. A new core tab is one
+ * entry here plus its render in App.tsx.
+ */
+export const CORE_TABS: readonly CoreTab[] = [
+  {
+    id: 'agents',
+    label: 'Agents',
+    wide: true,
+    // red while a login is broken, green while the terminal runs
+    badge: (state, terminal) => ({
+      dot: (state?.accounts?.slots ?? []).some((s) => s.login_state !== 'ok')
+        ? 'alarm'
+        : terminal?.running
+          ? 'ok'
+          : 'mut',
+    }),
+  },
+  {
+    id: 'backlog',
+    label: 'Backlog',
+    wide: true,
+    // amber while a card waits for review or is blocked
+    badge: (state) => {
+      const tiles = state?.backlog?.tiles
+      return { dot: (tiles?.awaiting_review ?? 0) + (tiles?.blocked ?? 0) ? 'warn' : 'ok', count: tiles?.open }
+    },
+  },
+  {
+    id: 'todo',
+    label: 'To-do',
+    wide: false,
+    badge: (state) => ({ dot: 'mut', count: state?.todo_now?.length }),
+  },
+]
+
+/** Whether a tab uses the full page width (plug-in tabs do not). */
+export const isWide = (id: string): boolean => CORE_TABS.some((t) => t.id === id && t.wide)
 
 /** Old bookmarks that now mean the Agents tab. */
-const OLD: Record<string, string> = {
+const LEGACY_HASHES: Record<string, string> = {
   '': 'agents',
   accounts: 'agents',
   terminals: 'agents',
@@ -26,7 +68,7 @@ const OLD: Record<string, string> = {
 }
 
 /** The tab an address hash names (`#backlog` -> backlog; old names -> agents). */
-export const tabOf = (hash: string): string => OLD[hash] ?? hash
+export const tabOf = (hash: string): string => LEGACY_HASHES[hash] ?? hash
 
 /** The tab in the current address. */
 export const tabFromLocation = (): string => tabOf(decodeURIComponent(location.hash.slice(1)))
@@ -35,19 +77,10 @@ export const tabFromLocation = (): string => tabOf(decodeURIComponent(location.h
 export const hashFor = (id: string): string =>
   id === 'agents' ? location.pathname + location.search : `#${encodeURIComponent(id)}`
 
-/**
- * Every tab with its dot and count: Agents is red while a login is broken, green while the terminal runs; Backlog is
- * amber while a card waits for review or is blocked.
- */
+/** Every tab with its dot and count: the core tabs, then one per other plug-in (green while it runs). */
 export function tabList(state: HubState | null, terminal: Plugin | undefined, others: readonly Plugin[]): TabInfo[] {
-  const slots = state?.accounts?.slots ?? []
-  const tiles = state?.backlog?.tiles
-  const agentsDot: Dot = slots.some((s) => s.login_state !== 'ok') ? 'alarm' : terminal?.running ? 'ok' : 'mut'
-  const backlogDot: Dot = (tiles?.awaiting_review ?? 0) + (tiles?.blocked ?? 0) ? 'warn' : 'ok'
-  const core: TabInfo[] = CORE_TABS.map((t) => {
-    if (t.id === 'agents') return { ...t, dot: agentsDot }
-    if (t.id === 'backlog') return { ...t, dot: backlogDot, count: tiles?.open }
-    return { ...t, dot: 'mut', count: state?.todo_now?.length }
-  })
-  return [...core, ...others.map((p): TabInfo => ({ id: p.id, label: p.name, dot: p.running ? 'ok' : 'mut' }))]
+  return [
+    ...CORE_TABS.map(({ id, label, badge }): TabInfo => ({ id, label, ...badge(state, terminal) })),
+    ...others.map((p): TabInfo => ({ id: p.id, label: p.name, dot: p.running ? 'ok' : 'mut' })),
+  ]
 }

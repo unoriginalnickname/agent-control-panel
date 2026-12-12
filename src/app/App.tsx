@@ -15,14 +15,15 @@ import { applyTheme, savedTheme, type ThemeName } from '../features/theme/themes
 import { TodoTab } from '../features/todo/TodoTab'
 import { Header } from './Header'
 import { PluginFrame } from './PluginFrame'
-import { tabList, tabOf } from './tabs'
+import { isWide, tabList, tabOf } from './tabs'
 import { useCosts } from './useCosts'
 import { useHeadHeight } from './useHeadHeight'
 import { usePlanetAccounts } from './usePlanetAccounts'
 import { useTabRoute } from './useTabRoute'
 
 /**
- * The hub page: tabs Agents, Backlog, To-do, then any other plug-in. Nothing sits above a tab's work but the header.
+ * The hub page: the core tabs (tabs.ts), then one tab per other plug-in. Nothing sits above a tab's work but the
+ * header.
  * Everything comes from server.py's /api routes. Plug-ins talk to the page through usePluginLink and
  * public/connector.js; the one with "place": "agents" is the Agents tab's workspace (the terminal), the others get
  * their own tab.
@@ -103,7 +104,7 @@ export function App() {
           setSky(true)
         }}
       />
-      <main className={tab === 'agents' || tab === 'backlog' ? 'wide' : ''}>
+      <main className={isWide(tab) ? 'wide' : ''}>
         <AgentsTab
           on={tab === 'agents'}
           state={st}

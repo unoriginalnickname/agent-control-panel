@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { slot, state } from '../../test/fixtures'
 import type { Plugin } from '../api/types'
-import { hashFor, tabList, tabOf } from './tabs'
+import { hashFor, isWide, tabList, tabOf } from './tabs'
 
 const plugin = (over: Partial<Plugin> = {}): Plugin => ({ id: 'p', name: 'P', running: true, ...over })
 
@@ -9,6 +9,10 @@ it('maps old bookmarks to the Agents tab', () => {
   expect(tabOf('')).toBe('agents')
   expect(tabOf('terminals')).toBe('agents')
   expect(tabOf('backlog')).toBe('backlog')
+})
+
+it('gives Agents and Backlog the full width, not To-do or a plug-in', () => {
+  expect(['agents', 'backlog', 'todo', 'notes'].map(isWide)).toEqual([true, true, false, false])
 })
 
 it('keeps Agents at the plain address and the others in the hash', () => {
@@ -36,6 +40,10 @@ describe('tabList', () => {
     expect(agents?.dot).toBe('alarm')
     expect(backlog).toMatchObject({ dot: 'warn', count: 12 })
     expect(todo?.count).toBe(1)
+  })
+  it('keeps Backlog green with no cards waiting, amber when one is blocked', () => {
+    expect(tabList(state({ backlog: { tiles: { open: 3 } } }), undefined, [])[1]).toMatchObject({ dot: 'ok', count: 3 })
+    expect(tabList(state({ backlog: { tiles: { blocked: 1 } } }), undefined, [])[1]?.dot).toBe('warn')
   })
   it('greys Agents while the terminal is off', () => {
     expect(tabList(state(), plugin({ running: false }), [])[0]?.dot).toBe('mut')
