@@ -5,7 +5,7 @@ import { alertTab, freshNeeds, notesFor } from './alertKey'
 
 /**
  * Alerts for a page left in the background:
- *  - the browser tab's title carries the Needs you count: "(3) Hub";
+ *  - the browser tab's title carries the Needs you count: "(3) <title>", the title being VITE_TITLE (index.html's);
  *  - with alerts on (the header button; the browser asks once), every NEW item is a desktop notification, each item
  *    once: the ones already seen are kept in localStorage, and the first reading after the page opens only records
  *    what is there (no burst of old news on every reload).
@@ -13,7 +13,7 @@ import { alertTab, freshNeeds, notesFor } from './alertKey'
  */
 const SEEN = 'hub-alerts-seen'
 const ON = 'hub-alerts'
-const TITLE = 'Hub'
+const TITLE = import.meta.env.VITE_TITLE
 
 const isStringList = (v: unknown): v is string[] => Array.isArray(v) && v.every((x) => typeof x === 'string')
 

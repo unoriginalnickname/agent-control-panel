@@ -65,8 +65,8 @@ describe('useAlerts', () => {
 
   it('counts what needs the owner in the window title', () => {
     const { rerender } = renderHook(({ needs }) => useAlerts(needs, vi.fn()), { initialProps: { needs: [need(1)] } })
-    expect(document.title).toBe('(1) Hub')
+    expect(document.title).toBe(`(1) ${import.meta.env.VITE_TITLE}`)
     rerender({ needs: [] })
-    expect(document.title).toBe('Hub')
+    expect(document.title).toBe(import.meta.env.VITE_TITLE)
   })
 })

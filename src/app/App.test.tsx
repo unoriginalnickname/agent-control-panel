@@ -117,7 +117,7 @@ describe('App', () => {
     serve([], { 'GET /api/state': state({ needs_you: [{ kind: 'login', text: 'Log in again' }] }) })
     render(<App />)
     await waitFor(() => {
-      expect(document.title).toBe('(1) Hub')
+      expect(document.title).toBe(`(1) ${import.meta.env.VITE_TITLE}`)
     })
   })
 
