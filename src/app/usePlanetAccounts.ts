@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useSyncExternalStore } from 'react'
 import { useStableJson } from '../hooks/useStableJson'
-import { planetPicture, planetsVersion, setPlanets, subscribePlanets } from '../features/3d/planets'
+import { planetPicture, planetsVersion, setPlanets, subscribePlanets } from '../features/3d/planetsLoader'
 import { EVERYDAY, type AccountLook } from '../features/accounts/accountView'
 
 /** An account as a plug-in page gets it (the `accounts` message; see public/connector.js). */

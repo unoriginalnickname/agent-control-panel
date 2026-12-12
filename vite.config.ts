@@ -9,6 +9,19 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [react()],
     base: './',
+    // three.js is fetched only when something 3D is shown; it ships as two files, kept apart so each stays small
+    build: {
+      rolldownOptions: {
+        output: {
+          codeSplitting: {
+            groups: [
+              { name: 'three-core', test: /node_modules[\\/]three[\\/]build[\\/]three\.core/ },
+              { name: 'three-webgl', test: /node_modules[\\/]three[\\/]build[\\/]three\.module/ },
+            ],
+          },
+        },
+      },
+    },
     ...(target && { server: { proxy: { '/api': target } } }),
     test: {
       environment: 'jsdom',

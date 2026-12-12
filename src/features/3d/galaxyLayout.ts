@@ -107,3 +107,16 @@ export function orbitAt(s: Satellite, t: number): Vec3 {
   const [cx, cy, cz] = s.centre
   return [cx + Math.cos(a) * s.r, cy + Math.sin(a) * s.r * Math.sin(s.tilt), cz + Math.sin(a) * s.r * Math.cos(s.tilt)]
 }
+
+export interface GalaxyInput {
+  cards: { n: number; group: GalaxyGroup }[]
+  agents: GalaxyMark[]
+  drivers: GalaxyMark[]
+}
+
+/** The cards as the scene needs them (a stable input: only what changes the picture). */
+export const galaxyInput = (
+  cards: readonly { n: number; open: boolean; status: string; waiting: boolean }[],
+  agents: GalaxyMark[],
+  drivers: GalaxyMark[],
+): GalaxyInput => ({ cards: cards.map((c) => ({ n: c.n, group: galaxyGroup(c) })), agents, drivers })

@@ -4,28 +4,14 @@ import { disposeTree } from './dispose'
 import {
   dustPoints,
   GALAXY,
-  galaxyGroup,
   orbitAt,
   PLACE,
   satellites,
   starAt,
   type GalaxyGroup,
-  type GalaxyMark,
+  type GalaxyInput,
   type Vec3,
 } from './galaxyLayout'
-
-export interface GalaxyInput {
-  cards: { n: number; group: GalaxyGroup }[]
-  agents: GalaxyMark[]
-  drivers: GalaxyMark[]
-}
-
-/** The cards as the scene needs them (a stable input: only what changes the picture). */
-export const galaxyInput = (
-  cards: readonly { n: number; open: boolean; status: string; waiting: boolean }[],
-  agents: GalaxyMark[],
-  drivers: GalaxyMark[],
-): GalaxyInput => ({ cards: cards.map((c) => ({ n: c.n, group: galaxyGroup(c) })), agents, drivers })
 
 /** Satellite trails: this many past positions, fading out. */
 const TRAIL = 28

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { attachPlanet, type PlanetLook } from './planets'
+import { attachPlanet, type PlanetLook } from './planetsLoader'
 
 export interface PlanetProps {
   /** The account's planet id (see setPlanets); none = an empty dashed circle. */

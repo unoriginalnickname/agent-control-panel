@@ -1,7 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { useStableJson } from '../../hooks/useStableJson'
-import type { GalaxyMark } from './galaxyLayout'
-import { galaxyInput, startGalaxy } from './galaxyScene'
+import { galaxyInput, type GalaxyMark } from './galaxyLayout'
 
 export interface GalaxyProps {
   cards: readonly { n: number; open: boolean; status: string; waiting: boolean }[]
@@ -21,7 +20,19 @@ export function Galaxy({ cards, agents, drivers }: GalaxyProps) {
   useEffect(() => {
     const cv = canvas.current
     if (!cv) return
-    return startGalaxy(cv, input) ?? undefined
+    let gone = false
+    let stop: (() => void) | null = null
+    // the scene carries three.js, fetched only now; if it cannot be fetched the background stays empty
+    void import('./galaxyScene').then(
+      (scene) => {
+        if (!gone) stop = scene.startGalaxy(cv, input)
+      },
+      () => undefined,
+    )
+    return () => {
+      gone = true
+      stop?.()
+    }
   }, [input])
   // a new canvas per scene (key): the old one's context is given up at cleanup, and a lost context on a reused canvas
   // would leave the next scene black
