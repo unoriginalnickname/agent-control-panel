@@ -24,7 +24,7 @@ import { useTabRoute } from './useTabRoute'
 /**
  * The hub page: the core tabs (tabs.ts), then one tab per other plug-in. Nothing sits above a tab's work but the
  * header.
- * Everything comes from server.py's /api routes. Plug-ins talk to the page through usePluginLink and
+ * Everything comes from the /api routes (the hub server in live mode, src/demo in the demo). Plug-ins talk to the page through usePluginLink and
  * public/connector.js; the one with "place": "agents" is the Agents tab's workspace (the terminal), the others get
  * their own tab.
  */

@@ -50,6 +50,15 @@ flowchart LR
 - `src/demo` – the mock API. `installDemo()` wraps `window.fetch` and answers same-origin `/api/*` requests from a
   `DemoServer` that holds all state in memory, with 80–260 ms of fake latency.
 
+## Adding a tab
+
+- **A plug-in tab** needs no code here: a page with a manifest (`id`, `name`, `page`, and the messages it `uses` and
+  `gives`) that the server lists under `/api/plugins` gets its own tab, framed, and talks through
+  `public/connector.js`. The hub sends it only what it uses and accepts only what it gives.
+- **A core tab** is one entry in `CORE_TABS` (`src/app/tabs.ts`: id, label, whether it is wide, and its dot and count)
+  plus its render in `src/app/App.tsx`, where each tab chooses when it mounts (always, once opened, or only while
+  shown) and which data it loads.
+
 ## Run it
 
 Needs Node 24.
@@ -85,7 +94,7 @@ with `npm run build:live`, so the demo and the real panel run the same code.
 ## Test
 
 ```sh
-npm test           # 231 tests in 36 files (Vitest + jsdom)
+npm test           # about 260 tests (Vitest + jsdom)
 npm run coverage   # with coverage
 npm run check      # typecheck, lint, format check, tests, build (CI also builds live)
 ```
