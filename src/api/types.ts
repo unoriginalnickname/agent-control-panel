@@ -7,11 +7,6 @@
 /** The colour words the stylesheet knows (`.status.ok`, `.tag.alarm`, ...). */
 export type Tone = 'ok' | 'warn' | 'alarm' | 'mut' | 'accent'
 
-/** A failed request answers `{ error }` with a non-2xx status. */
-export interface ApiError {
-  error: string
-}
-
 // ---------------------------------------------------------------------------------------------------------------
 // Accounts (GET /api/state -> accounts.slots, GET /api/accounts)
 // ---------------------------------------------------------------------------------------------------------------

@@ -1,5 +1,7 @@
 /** Small formatting helpers shared by the tabs. All times are shown in the browser's own time zone. */
 
+import type { Advice } from '../api/types'
+
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const
 
 const month = (i: number): string => MONTHS[i] ?? '?'
@@ -51,8 +53,7 @@ export function stamp(v: string | null | undefined, now: number = Date.now()): s
 }
 
 /** An advice value from the server: plain text or `{ text }`. */
-export const adviceText = (x: string | { text?: string } | null | undefined): string =>
-  typeof x === 'string' ? x : (x?.text ?? '')
+export const adviceText = (x: Advice | null | undefined): string => (typeof x === 'string' ? x : (x?.text ?? ''))
 
 /** API-equivalent dollars: `'$1,234'` from $100 up, `'$12.30'` under it; unknown = `'–'`. */
 export function money(v: number | null | undefined): string {

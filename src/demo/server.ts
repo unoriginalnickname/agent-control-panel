@@ -1,12 +1,11 @@
 import type {
   Costs,
   Driver,
-  DriverRequest,
   DriverResult,
+  DriverOp,
   DriversAnswer,
   HubState,
   LaunchOptions,
-  LaunchRequest,
   LaunchResult,
   LoginResult,
   NeedItem,
@@ -46,6 +45,31 @@ const PROFILES = [
 const FOLDERS = ['~/code/pantry', '~/code/pantry-mobile', '~/code/pantry-api']
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null
+
+// Request fields are read one by one and checked, the way the real server must: the body is whatever was posted.
+type Body = Record<string, unknown>
+/** A text field, or undefined. */
+const str = (body: Body, key: string): string | undefined => {
+  const v = body[key]
+  return typeof v === 'string' ? v : undefined
+}
+/** The card number, which the page may send as text or as a number; undefined if neither. */
+const cardField = (body: Body): string | undefined => {
+  const v = body.card
+  return typeof v === 'number' ? String(v) : str(body, 'card')
+}
+/** A whole-number field, or undefined. */
+const int = (body: Body, key: string): number | undefined => {
+  const v = body[key]
+  return typeof v === 'number' && Number.isInteger(v) ? v : undefined
+}
+/** A field that must be one of `options`, or undefined. */
+const oneOf = <T extends string>(body: Body, key: string, options: readonly T[]): T | undefined =>
+  options.find((o) => o === body[key])
+
+const SHEET_KINDS: readonly SheetKind[] = ['work', 'review', 'continue']
+const DRIVER_OPS: readonly DriverOp[] = ['start', 'pause', 'go', 'finish', 'yes', 'drop']
+const TODO_OPS: readonly TodoAction['op'][] = ['add', 'tick', 'move']
 
 /**
  * The hub's API, in memory: every GET answers invented data shaped like the real server's (src/api/types.ts), every
@@ -266,21 +290,24 @@ export class DemoServer {
 
   private launch(body: unknown): Reply {
     if (!isRecord(body)) return fail(400, 'expected a JSON object')
-    const req = body as Partial<LaunchRequest>
-    const account = req.account && ACCOUNTS.some((a) => a.id === req.account) ? req.account : RECOMMENDED
-    const card = req.card != null ? this.cards.find((c) => c.n === Number(req.card)) : undefined
-    const name = card ? (req.kind === 'review' ? `Review TASK-${String(card.n)}` : cardName(card)) : 'New agent'
+    const asked = str(body, 'account')
+    const account = asked && ACCOUNTS.some((a) => a.id === asked) ? asked : RECOMMENDED
+    const cardNo = cardField(body)
+    const card = cardNo == null ? undefined : this.cards.find((c) => String(c.n) === cardNo)
+    const kind = oneOf(body, 'kind', SHEET_KINDS)
+    const profile = str(body, 'profile')
+    const name = card ? (kind === 'review' ? `Review TASK-${String(card.n)}` : cardName(card)) : 'New agent'
     const lines = card
-      ? req.kind === 'review'
+      ? kind === 'review'
         ? reviewScript(card)
         : workScript(card)
-      : newAgentScript(req.folder ?? FOLDERS[0] ?? '.', req.profile ?? 'worker')
+      : newAgentScript(str(body, 'folder') ?? FOLDERS[0] ?? '.', profile ?? 'worker')
     const tab = this.spawn({ name, account, parent: '', alive: true, lines })
     if (card) {
       const list = (this.onCard[String(card.n)] ??= [])
-      list.unshift({ account, kind: req.kind ?? 'work', at: stampOf(Date.now()), tab })
+      list.unshift({ account, kind: kind ?? 'work', at: stampOf(Date.now()), tab })
     }
-    return ok({ ok: true, tab, name, account, profile: req.profile } satisfies LaunchResult)
+    return ok({ ok: true, tab, name, account, profile } satisfies LaunchResult)
   }
 
   private login(body: unknown): Reply {
@@ -305,21 +332,22 @@ export class DemoServer {
 
   private driverAction(body: unknown): Reply {
     if (!isRecord(body)) return fail(400, 'expected a JSON object')
-    const req = body as Partial<DriverRequest>
-    const card = String(req.card ?? '')
-    const op = req.op
+    const card = cardField(body) ?? ''
+    const op = oneOf(body, 'op', DRIVER_OPS)
     if (!op) return fail(400, 'no op')
+    const account = str(body, 'account')
     if (op === 'start') {
       if (this.drivers.some((d) => d.card === card && d.state !== 'done')) return fail(409, `TASK-${card} has a driver`)
-      this.drivers.unshift(this.driver(Number(card), 'running', req.account ?? RECOMMENDED, 0, 4, false))
-      return ok({ ok: true, op, card, account: req.account } satisfies DriverResult)
+      this.drivers.unshift(this.driver(Number(card), 'running', account ?? RECOMMENDED, 0, 4, false))
+      return ok({ ok: true, op, card, account } satisfies DriverResult)
     }
     const d = this.drivers.find((x) => x.card === card)
     if (!d) return fail(404, `no driver on TASK-${card}`)
     if (op === 'pause') {
-      if (!req.why) return fail(400, 'a pause needs a reason')
+      const why = str(body, 'why')
+      if (!why) return fail(400, 'a pause needs a reason')
       d.state = 'paused'
-      d.pause = { at: stampOf(Date.now()), why: req.why }
+      d.pause = { at: stampOf(Date.now()), why }
     } else if (op === 'go') {
       d.state = 'running'
       d.pause = null
@@ -327,33 +355,35 @@ export class DemoServer {
       d.state = 'finishing'
     } else {
       // yes / drop answer a decision
-      d.decisions = d.decisions.filter((x) => x.job !== req.job)
+      const job = str(body, 'job')
+      d.decisions = d.decisions.filter((x) => x.job !== job)
     }
     return ok({ ok: true, op, card, output: `${op}: done` } satisfies DriverResult)
   }
 
   private todoAction(body: unknown): Reply {
     if (!isRecord(body)) return fail(400, 'expected a JSON object')
-    const req = body as Partial<TodoAction> & { to?: string; index?: number; text?: string }
-    const part = this.todo.parts.find((p) => p.name === req.part)
+    const op = oneOf(body, 'op', TODO_OPS)
+    const said = str(body, 'text')
+    const part = this.todo.parts.find((p) => p.name === str(body, 'part'))
     if (!part) return fail(400, 'unknown part')
-    if (req.op === 'add') {
-      const text = (req.text ?? '').trim()
+    if (op === 'add') {
+      const text = (said ?? '').trim()
       if (!text || text.includes('\n')) return fail(400, 'text must be one non-empty line')
       const m = /^(.*\S) #([^\s#]+)$/.exec(text)
       part.items.unshift({ text: m?.[1] ?? text, done: false, topic: m?.[2] ?? null })
       return ok(this.todo)
     }
-    const i = req.index ?? -1
+    const i = int(body, 'index') ?? -1
     const item = part.items[i]
     if (!item) return fail(400, 'no such item')
-    if (req.text != null && req.text !== item.text) {
+    if (said != null && said !== item.text) {
       return fail(409, 'the list changed since the page read it; it is reloaded, try again')
     }
-    if (req.op === 'tick') {
+    if (op === 'tick') {
       item.done = !item.done
-    } else if (req.op === 'move') {
-      const dest = this.todo.parts.find((p) => p.name === req.to)
+    } else if (op === 'move') {
+      const dest = this.todo.parts.find((p) => p.name === str(body, 'to'))
       if (!dest) return fail(400, 'unknown target part')
       if (dest !== part) dest.items.unshift(...part.items.splice(i, 1))
     } else {

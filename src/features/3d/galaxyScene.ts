@@ -70,7 +70,7 @@ export function startGalaxy(canvas: HTMLCanvasElement, input: GalaxyInput): (() 
 
   points(dustPoints(), '#123a55', 0.12, 0.7)
   const where = new Map<number, Vec3>()
-  const groupMat = {} as Record<GalaxyGroup, THREE.PointsMaterial>
+  const groupMat = new Map<GalaxyGroup, THREE.PointsMaterial>()
   for (const g of GALAXY) {
     const at = input.cards
       .filter((c) => c.group === g.key)
@@ -79,8 +79,10 @@ export function startGalaxy(canvas: HTMLCanvasElement, input: GalaxyInput): (() 
         where.set(c.n, p)
         return p
       })
-    groupMat[g.key] = points(at, g.hex, PLACE[g.key][2], g.key === 'closed' ? 0.9 : 1)
+    groupMat.set(g.key, points(at, g.hex, PLACE[g.key][2], g.key === 'closed' ? 0.9 : 1))
   }
+  const waitingMat = groupMat.get('waiting')
+  const progressMat = groupMat.get('progress')
   const coreMat = new THREE.SpriteMaterial({ map: dot, color: '#8fd3ff', opacity: 0.55, ...additive })
   const core = new THREE.Sprite(coreMat)
   core.scale.setScalar(4.5)
@@ -129,8 +131,8 @@ export function startGalaxy(canvas: HTMLCanvasElement, input: GalaxyInput): (() 
     drawn = ms
     const t = reduce ? 0 : (ms - t0) / 1000
     galaxy.rotation.y = -t * 0.04
-    groupMat.waiting.size = 0.6 + 0.3 * Math.abs(Math.sin(t * 2.2))
-    groupMat.progress.size = 0.55 + 0.1 * Math.sin(t * 3)
+    if (waitingMat) waitingMat.size = 0.6 + 0.3 * Math.abs(Math.sin(t * 2.2))
+    if (progressMat) progressMat.size = 0.55 + 0.1 * Math.sin(t * 3)
     coreMat.opacity = 0.45 + 0.1 * Math.sin(t * 1.3)
     for (const sat of sats) {
       const p = orbitAt(sat.s, t)

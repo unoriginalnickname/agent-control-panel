@@ -132,6 +132,13 @@ describe('launch', () => {
     expect(res).toMatchObject({ name: 'New agent', account: RECOMMENDED })
   })
 
+  it('reads a card number given as text, and ignores a kind it does not know', () => {
+    const s = make()
+    const res = post(s, '/api/launch', { card: '150', kind: 'party' }).body as LaunchResult
+    expect(res.name).not.toBe('New agent')
+    expect(res.name).not.toMatch(/^Review/)
+  })
+
   it('refuses a body that is not an object', () => {
     expect(post(make(), '/api/launch', 'go').status).toBe(400)
   })
@@ -179,6 +186,13 @@ describe('drivers', () => {
     expect(post(s, '/api/driver', { card: 151, op: 'go' }).status).toBe(404)
     expect(post(s, '/api/driver', { card: 150 }).status).toBe(400)
   })
+
+  it('refuses an op it does not know, and a reason that is not text', () => {
+    const s = make()
+    const { card } = asking(s)
+    expect(errorOf(post(s, '/api/driver', { card, op: 'explode' }).body)).toBe('no op')
+    expect(post(s, '/api/driver', { card, op: 'pause', why: 42 }).status).toBe(400)
+  })
 })
 
 describe('to-do', () => {
@@ -209,6 +223,14 @@ describe('to-do', () => {
     expect(part(s, 'Now')[0]).toEqual(first)
     expect(part(s, 'Someday')).not.toContainEqual(first)
     expect(post(s, '/api/todo', { op: 'move', part: 'Now', index: 0, to: 'Nowhere' }).status).toBe(400)
+  })
+
+  it('refuses an index or op of the wrong kind', () => {
+    const s = make()
+    const [first] = part(s, 'Now')
+    expect(post(s, '/api/todo', { op: 'tick', part: 'Now', index: '0', text: first?.text }).status).toBe(400)
+    expect(post(s, '/api/todo', { op: 'erase', part: 'Now', index: 0 }).status).toBe(400)
+    expect(part(s, 'Now')[0]).toEqual(first)
   })
 
   it('keeps each server its own list', () => {
