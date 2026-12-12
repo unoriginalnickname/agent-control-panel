@@ -1,13 +1,40 @@
 /// <reference types="vitest/config" />
 import react from '@vitejs/plugin-react'
-import { defineConfig, loadEnv } from 'vite'
+import { defineConfig, loadEnv, type Plugin } from 'vite'
 
-// `npm run dev` runs the demo (the API is answered in the page). To use a real server instead:
-// VITE_LIVE_API=1 API_TARGET=<its address> npm run dev
-export default defineConfig(({ mode }) => {
-  const target = loadEnv(mode, '.', '').API_TARGET
+/**
+ * A live build copies the files at the top of public/ (the plug-in connector) but not public/demo, the demo's
+ * stand-in pages.
+ */
+function publicWithoutDemo(): Plugin {
+  let publicDir = ''
   return {
-    plugins: [react()],
+    name: 'public-without-demo',
+    apply: 'build',
+    config: () => ({ build: { copyPublicDir: false } }),
+    configResolved(config) {
+      publicDir = config.publicDir
+    },
+    async generateBundle() {
+      for (const name of await this.fs.readdir(publicDir)) {
+        const path = `${publicDir}/${name}`
+        if ((await this.fs.stat(path)).isFile()) {
+          this.emitFile({ type: 'asset', fileName: name, source: await this.fs.readFile(path) })
+        }
+      }
+    },
+  }
+}
+
+// `npm run dev` / `npm run build` give the demo (the API is answered in the page).
+// `npm run dev:live` / `npm run build:live` (mode "live", .env.live) talk to a real server and leave the demo out;
+// the dev server proxies /api to API_TARGET (set it in .env.live.local).
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, '.', '')
+  const live = env.VITE_LIVE_API === '1'
+  const target = env.API_TARGET
+  return {
+    plugins: [react(), ...(live ? [publicWithoutDemo()] : [])],
     base: './',
     // three.js is fetched only when something 3D is shown; it ships as two files, kept apart so each stays small
     build: {

@@ -61,18 +61,33 @@ npm run build      # a static site in dist/, works from any path (base './')
 npm run preview    # serve dist/
 ```
 
-To point the dev server at a real back end instead of the demo:
+## Demo and live builds
+
+One code base gives two builds. The mode decides, at build time, whether the mock API is in the bundle:
+
+|               | Demo (default)                       | Live (`--mode live`, `.env.live`)                  |
+| ------------- | ------------------------------------ | -------------------------------------------------- |
+| Commands      | `npm run dev`, `npm run build`       | `npm run dev:live`, `npm run build:live`           |
+| `/api/*`      | answered in the page by `DemoServer` | sent to the real server                            |
+| In the bundle | `src/demo` (a lazy chunk), `demo/`   | neither: the import and `public/demo` are left out |
+
+A real server serves the live `dist/` and answers `/api/*` on the same origin. For `npm run dev:live`, put the
+server's address in `.env.live.local` (not committed), which can also set the page title:
 
 ```sh
-VITE_LIVE_API=1 API_TARGET=https://your-server.example npm run dev
+API_TARGET=https://your-server.example
+VITE_TITLE=My panel
 ```
+
+The private control panel this demo comes from uses this repository as its front end (a Git submodule) and builds it
+with `npm run build:live`, so the demo and the real panel run the same code.
 
 ## Test
 
 ```sh
-npm test           # 228 tests in 35 files (Vitest + jsdom)
+npm test           # 231 tests in 36 files (Vitest + jsdom)
 npm run coverage   # with coverage
-npm run check      # typecheck, lint, format check, tests, build – what CI runs
+npm run check      # typecheck, lint, format check, tests, build (CI also builds live)
 ```
 
 Tests cover the API client, hooks, the features through Testing Library (roles and labels, not CSS selectors), the
