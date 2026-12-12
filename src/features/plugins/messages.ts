@@ -20,6 +20,17 @@ export function isEnvelope(v: unknown): v is Envelope {
   return isRecord(v) && v.hub === 1 && typeof v.type === 'string'
 }
 
+/** An account as a plug-in page gets it (the `accounts` message; see public/connector.js). */
+export interface LinkAccount {
+  id: string
+  tag: string
+  label: string
+  colour: string
+  status: string
+  /** A still PNG data: URL of the account's planet (null without WebGL). */
+  icon: string | null
+}
+
 /** One terminal tab as the terminal page reports it. */
 export interface TermTab {
   id: string

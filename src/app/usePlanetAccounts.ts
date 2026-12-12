@@ -2,28 +2,17 @@ import { useEffect, useMemo, useSyncExternalStore } from 'react'
 import { useStableJson } from '../hooks/useStableJson'
 import { planetPicture, planetsVersion, setPlanets, subscribePlanets } from '../features/3d/planetsLoader'
 import { EVERYDAY, type AccountLook } from '../features/accounts/accountView'
+import type { LinkAccount } from '../features/plugins/messages'
 
-/** An account as a plug-in page gets it (the `accounts` message; see public/connector.js). */
-export interface LinkAccount {
+/**
+ * Only the fields the planets and the plug-in pages use: the planets are redrawn when these change, not when, for
+ * example, a reset time ticks.
+ */
+type Look = Pick<AccountLook, 'hex' | 'five' | 'week' | 'rec' | 'tag' | 'name' | 'status'> & {
+  /** The account id as plug-ins see it ('' = the everyday login). */
   id: string
-  tag: string
-  label: string
-  colour: string
-  status: string
-  /** A still PNG data: URL of the account's planet (null without WebGL). */
-  icon: string | null
-}
-
-interface Look {
-  id: string
+  /** The planet's id in the shared renderer. */
   planet: string
-  hex: string
-  five: number | null
-  week: number | null
-  rec: boolean
-  tag: string
-  name: string
-  status: string
 }
 
 const lookOf = (v: AccountLook, id: string, planet: string): Look => ({

@@ -59,21 +59,28 @@ export function App() {
   }, [unknownTab, pick])
   const alerts = useAlerts(st?.needs_you, pick)
 
+  const openSky = useCallback(() => {
+    setSky(true)
+  }, [])
   const closeSky = useCallback(() => {
     setSky(false)
   }, [])
   const closeSheet = useCallback(() => {
     setSheet(null)
   }, [])
-  const started = (n: Notice) => {
-    setNotice(n)
-    void state.reload()
-    pick('agents')
-  }
-  const changeTheme = (t: ThemeName) => {
+  const reloadState = state.reload
+  const started = useCallback(
+    (n: Notice) => {
+      setNotice(n)
+      void reloadState()
+      pick('agents')
+    },
+    [reloadState, pick],
+  )
+  const changeTheme = useCallback((t: ThemeName) => {
     applyTheme(t)
     setTheme(t)
-  }
+  }, [])
   // what every plug-in page may ask of the hub
   const handlers = useMemo<LinkHandlers>(
     () => ({
@@ -100,9 +107,7 @@ export function App() {
         alerts={alerts}
         theme={theme}
         onTheme={changeTheme}
-        onSky={() => {
-          setSky(true)
-        }}
+        onSky={openSky}
       />
       <main className={isWide(tab) ? 'wide' : ''}>
         <AgentsTab
@@ -117,7 +122,7 @@ export function App() {
           linkHandlers={handlers}
           notice={notice}
           onNotice={setNotice}
-          onReload={state.reload}
+          onReload={reloadState}
         />
         {opened.has('backlog') && (
           <BacklogTab show={tab === 'backlog'} data={backlog.data} state={st} dark={theme === 'dark'} costs={costs} />
