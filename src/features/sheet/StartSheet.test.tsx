@@ -1,8 +1,9 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
+import { accounts, renderWithAccounts } from '../../../test/accounts'
 import { fakeServer } from '../../../test/api'
-import { look, NOW } from '../../../test/fixtures'
+import { NOW } from '../../../test/fixtures'
 import type { SheetDraft } from '../../api/types'
 import { StartSheet } from './StartSheet'
 
@@ -29,7 +30,7 @@ function setup(answer: unknown = draft) {
   })
   const props = { onClose: vi.fn(), onStarted: vi.fn() }
   const costs = { cards: [{ card: 42, usd: 12.5, usd_week: 2, sessions: 3 }] }
-  render(<StartSheet req={{ card: 42, kind: 'work' }} now={NOW} looks={[look()]} costs={costs} {...props} />)
+  renderWithAccounts(<StartSheet req={{ card: 42, kind: 'work' }} now={NOW} {...props} />, accounts({ costs }))
   return { server, ...props, user: userEvent.setup() }
 }
 

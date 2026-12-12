@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { post } from '../../api/client'
 import { errorText } from '../../lib/errors'
 import type { Notice } from '../../api/notice'
-import type { Costs, DriverResult, LaunchResult, SheetDraft, SheetRequest } from '../../api/types'
+import type { DriverResult, LaunchResult, SheetDraft, SheetRequest } from '../../api/types'
 import { Status } from '../../components/Status'
 import { useApi } from '../../hooks/useApi'
 import { useKey } from '../../hooks/useKey'
@@ -10,7 +10,7 @@ import { useRestoreFocus } from '../../hooks/useRestoreFocus'
 import { money, plural, splitTitle, whoText } from '../../lib/fmt'
 import { AccountOptions } from '../accounts/AccountOptions'
 import { AccountPick } from '../accounts/AccountPick'
-import type { AccountLook } from '../accounts/accountView'
+import { useAccounts } from '../accounts/AccountsContext'
 import { FolderField } from '../agents/FolderField'
 import { cardSpend, draftUrl, KIND_TITLE } from './sheetText'
 
@@ -19,8 +19,6 @@ type Field = 'account' | 'profile' | 'folder' | 'message'
 export interface StartSheetProps {
   req: SheetRequest
   now: number
-  looks: readonly AccountLook[]
-  costs: Costs | null
   onClose: () => void
   onStarted: (n: Notice) => void
 }
@@ -30,7 +28,8 @@ export interface StartSheetProps {
  * folder, a first message the owner may edit, who is on the card already); Start agent posts it. On a work card it can
  * start the card's driver instead.
  */
-export function StartSheet({ req, now, looks, costs, onClose, onStarted }: StartSheetProps) {
+export function StartSheet({ req, now, onClose, onStarted }: StartSheetProps) {
+  const { looks, costs } = useAccounts()
   const { data, error } = useApi<SheetDraft>(draftUrl(req), 0)
   const [edits, setEdits] = useState<Partial<Record<Field, string>>>({})
   const [busy, setBusy] = useState(false)

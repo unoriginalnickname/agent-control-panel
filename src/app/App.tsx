@@ -3,7 +3,8 @@ import type { Notice } from '../api/notice'
 import type { Backlog, HubState, LaunchOptions, PluginsAnswer, SheetRequest, TodoList } from '../api/types'
 import { useApi } from '../hooks/useApi'
 import { useNow } from '../hooks/useNow'
-import { accountLooks, everydayLook } from '../features/accounts/accountView'
+import { AccountsContext } from '../features/accounts/AccountsContext'
+import { useAccountsValue } from '../features/accounts/useAccountsValue'
 import { AgentsTab } from '../features/agents/AgentsTab'
 import { useAlerts } from '../features/alerts/useAlerts'
 import { BacklogTab } from '../features/backlog/BacklogTab'
@@ -16,6 +17,7 @@ import { TodoTab } from '../features/todo/TodoTab'
 import { Header } from './Header'
 import { PluginFrame } from './PluginFrame'
 import { isWide, tabList, tabOf } from './tabs'
+import { TabsContext } from './TabsContext'
 import { useCosts } from './useCosts'
 import { useHeadHeight } from './useHeadHeight'
 import { usePlanetAccounts } from './usePlanetAccounts'
@@ -47,9 +49,8 @@ export function App() {
   const all = plugins.data?.plugins ?? []
   const term = all.find((p) => p.place === 'agents')
   const others = all.filter((p) => p !== term)
-  const looks = useMemo(() => accountLooks(st, now), [st, now])
-  const everyday = useMemo(() => everydayLook(st, looks), [st, looks])
-  const accounts = usePlanetAccounts(looks, everyday)
+  const accounts = useAccountsValue(st, now, costs, state.reload)
+  const planetAccounts = usePlanetAccounts(accounts.looks, accounts.everyday)
 
   const tabs = tabList(st, term, others)
   // an unknown #tab (a typo, a plug-in that is gone) would show an empty page: once the plug-ins are known, go to Agents
@@ -94,50 +95,47 @@ export function App() {
     }),
     [pick],
   )
-  const values = useMemo(() => ({ accounts, theme }), [accounts, theme])
+  const values = useMemo(() => ({ accounts: planetAccounts, theme }), [planetAccounts, theme])
+
+  // made anew on every render, like the list in it: its only readers are the header's children
+  const tabsValue = { tabs, tab, pick }
 
   return (
-    <div className="hub">
-      <Header
-        headRef={headRef}
-        tabs={tabs}
-        tab={tab}
-        onPick={pick}
-        offline={Boolean(state.error)}
-        alerts={alerts}
-        theme={theme}
-        onTheme={changeTheme}
-        onSky={openSky}
-      />
-      <main className={isWide(tab) ? 'wide' : ''}>
-        <AgentsTab
-          on={tab === 'agents'}
-          state={st}
-          opts={launch.data}
-          looks={looks}
-          everyday={everyday}
-          costs={costs}
-          plugin={term}
-          linkValues={values}
-          linkHandlers={handlers}
-          notice={notice}
-          onNotice={setNotice}
-          onReload={reloadState}
-        />
-        {opened.has('backlog') && (
-          <BacklogTab show={tab === 'backlog'} data={backlog.data} state={st} dark={theme === 'dark'} costs={costs} />
-        )}
-        {tab === 'todo' && <TodoTab data={todo.data} onChange={todo.set} reload={todo.reload} />}
-        {others
-          .filter((p) => opened.has(p.id))
-          .map((p) => (
-            <PluginFrame key={p.id} p={p} show={tab === p.id} values={values} handlers={handlers} />
-          ))}
-      </main>
-      {sky && <Sky onClose={closeSky} />}
-      {sheet && (
-        <StartSheet req={sheet} now={now} looks={looks} onClose={closeSheet} onStarted={started} costs={costs} />
-      )}
-    </div>
+    <AccountsContext value={accounts}>
+      <TabsContext value={tabsValue}>
+        <div className="hub">
+          <Header
+            headRef={headRef}
+            offline={Boolean(state.error)}
+            alerts={alerts}
+            theme={theme}
+            onTheme={changeTheme}
+            onSky={openSky}
+          />
+          <main className={isWide(tab) ? 'wide' : ''}>
+            <AgentsTab
+              on={tab === 'agents'}
+              opts={launch.data}
+              plugin={term}
+              linkValues={values}
+              linkHandlers={handlers}
+              notice={notice}
+              onNotice={setNotice}
+            />
+            {opened.has('backlog') && (
+              <BacklogTab show={tab === 'backlog'} data={backlog.data} state={st} dark={theme === 'dark'} />
+            )}
+            {tab === 'todo' && <TodoTab data={todo.data} onChange={todo.set} reload={todo.reload} />}
+            {others
+              .filter((p) => opened.has(p.id))
+              .map((p) => (
+                <PluginFrame key={p.id} p={p} show={tab === p.id} values={values} handlers={handlers} />
+              ))}
+          </main>
+          {sky && <Sky onClose={closeSky} />}
+          {sheet && <StartSheet req={sheet} now={now} onClose={closeSheet} onStarted={started} />}
+        </div>
+      </TabsContext>
+    </AccountsContext>
   )
 }

@@ -1,8 +1,8 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
+import { renderWithAccounts } from '../../../test/accounts'
 import { fakeServer } from '../../../test/api'
-import { look } from '../../../test/fixtures'
 import type { Driver } from '../../api/types'
 import { Drivers } from './Drivers'
 
@@ -18,7 +18,7 @@ const driver = (over: Partial<Driver>): Driver => ({
 
 function setup(drivers: Driver[], actions: Record<string, unknown> = {}) {
   const server = fakeServer({ 'GET /api/drivers': { drivers }, ...actions })
-  render(<Drivers on looks={[look()]} />)
+  renderWithAccounts(<Drivers on />)
   return { server, user: userEvent.setup() }
 }
 

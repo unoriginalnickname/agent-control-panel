@@ -1,0 +1,23 @@
+import { createContext, useContext } from 'react'
+import type { Costs } from '../../api/types'
+import type { AccountLook } from './accountView'
+
+/** What every part of the page may need to know about the accounts. Made by useAccountsValue, provided in App. */
+export interface Accounts {
+  looks: readonly AccountLook[]
+  /** How an agent with no account of its own (the everyday login) looks. */
+  everyday: AccountLook
+  /** The account the server recommends, also when its login is bad (its look then does not say `rec`). */
+  recommendedId: string | undefined
+  costs: Costs | null
+  /** Ask the server for the state again, after something changed an account. */
+  reload: () => unknown
+}
+
+export const AccountsContext = createContext<Accounts | null>(null)
+
+export function useAccounts(): Accounts {
+  const accounts = useContext(AccountsContext)
+  if (!accounts) throw new Error('useAccounts needs an AccountsContext around it')
+  return accounts
+}

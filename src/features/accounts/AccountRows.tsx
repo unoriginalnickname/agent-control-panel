@@ -2,20 +2,18 @@ import { useState } from 'react'
 import { post } from '../../api/client'
 import { errorText } from '../../lib/errors'
 import type { Notice } from '../../api/notice'
-import type { Costs, LoginResult, RefreshUsageResult } from '../../api/types'
+import type { LoginResult, RefreshUsageResult } from '../../api/types'
 import { AccountRow } from './AccountRow'
+import { useAccounts } from './AccountsContext'
 import type { AccountLook } from './accountView'
 
 export interface AccountRowsProps {
-  looks: readonly AccountLook[]
-  costs: Costs | null
   onNotice: (n: Notice) => void
-  /** Read the state again (after a refresh). */
-  onReload: () => unknown
 }
 
 /** The Accounts panel: one row per account, Refresh asks every account for its usage now. */
-export function AccountRows({ looks, costs, onNotice, onReload }: AccountRowsProps) {
+export function AccountRows({ onNotice }: AccountRowsProps) {
+  const { looks, costs, reload } = useAccounts()
   const [refreshing, setRefreshing] = useState(false)
   // { slot id: why it gave no numbers }, until the next press
   const [failed, setFailed] = useState<Record<string, string>>({})
@@ -32,7 +30,7 @@ export function AccountRows({ looks, costs, onNotice, onReload }: AccountRowsPro
       onNotice({ error: true, text: `Refresh failed: ${errorText(e)}` })
     }
     try {
-      await onReload()
+      await reload()
     } finally {
       setRefreshing(false)
     }

@@ -1,6 +1,7 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
+import { accounts, renderWithAccounts } from '../../../test/accounts'
 import { fakeServer } from '../../../test/api'
 import { look } from '../../../test/fixtures'
 import { AccountRows } from './AccountRows'
@@ -14,7 +15,7 @@ const costs = { note: 'API-equivalent', accounts: { a1: { usd_today: 1.5, usd_we
 function setup() {
   const onNotice = vi.fn()
   const onReload = vi.fn(() => Promise.resolve())
-  render(<AccountRows looks={looks} costs={costs} onNotice={onNotice} onReload={onReload} />)
+  renderWithAccounts(<AccountRows onNotice={onNotice} />, accounts({ looks, costs, reload: onReload }))
   return { onNotice, onReload, user: userEvent.setup() }
 }
 
@@ -70,7 +71,7 @@ describe('AccountRows', () => {
   })
 
   it('says it is reading while there are no accounts', () => {
-    render(<AccountRows looks={[]} costs={null} onNotice={vi.fn()} onReload={vi.fn()} />)
+    renderWithAccounts(<AccountRows onNotice={vi.fn()} />, accounts({ looks: [] }))
     expect(screen.getByText('Reading the accounts…')).toBeInTheDocument()
   })
 })

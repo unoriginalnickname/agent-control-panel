@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { post } from '../../api/client'
 import { errorText } from '../../lib/errors'
 import type { Notice } from '../../api/notice'
-import type { HubState, LaunchOptions, LaunchResult } from '../../api/types'
+import type { LaunchOptions, LaunchResult } from '../../api/types'
 import { Status } from '../../components/Status'
 import { DEFAULT_FOLDER } from '../../config'
 import { useFocusOnMount } from '../../hooks/useFocusOnMount'
@@ -10,13 +10,11 @@ import { useKey } from '../../hooks/useKey'
 import { pct } from '../../lib/fmt'
 import { Planet } from '../3d/Planet'
 import { AccountOptions } from '../accounts/AccountOptions'
-import type { AccountLook } from '../accounts/accountView'
+import { useAccounts } from '../accounts/AccountsContext'
 import { FolderField } from './FolderField'
 
 export interface NewAgentProps {
-  state: HubState | null
   opts: LaunchOptions | null
-  looks: readonly AccountLook[]
   onStarted: (n: Notice) => void
   onClose: () => void
 }
@@ -26,8 +24,8 @@ export interface NewAgentProps {
  * (recommended account, last folder, lean profile), so Start is one press. Esc or a click outside closes it; starting
  * closes it too.
  */
-export function NewAgentDialog({ state, opts, looks, onStarted, onClose }: NewAgentProps) {
-  const recId = state?.recommended?.id
+export function NewAgentDialog({ opts, onStarted, onClose }: NewAgentProps) {
+  const { looks, recommendedId: recId } = useAccounts()
   const rec = looks.find((v) => v.id === recId)
   const [form, setForm] = useState<{ folder?: string; profile?: string; account?: string }>({})
   const [busy, setBusy] = useState(false)

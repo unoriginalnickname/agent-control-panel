@@ -1,12 +1,14 @@
-import type { AccountSlot, Costs } from '../../api/types'
+import type { AccountSlot } from '../../api/types'
 import { money } from '../../lib/fmt'
+import { useAccounts } from '../accounts/AccountsContext'
 import { spendRows } from './backlogStats'
 
 /**
  * What the agents used this week, per account and on which cards: API-equivalent dollars from the token counts in
  * the transcripts (a subscription does not bill them; it shows where the usage went).
  */
-export function Spend({ costs, slots }: { costs: Costs | null; slots: readonly AccountSlot[] }) {
+export function Spend({ slots }: { slots: readonly AccountSlot[] }) {
+  const { costs } = useAccounts()
   if (!costs?.accounts) {
     return (
       <section className="panel glass stat">

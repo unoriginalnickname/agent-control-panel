@@ -1,7 +1,8 @@
-import type { TabInfo } from './tabs'
+import { useTabs } from './TabsContext'
 
 /** The header's tabs: a dot for each tab's state, and a count where one helps. */
-export function TabBar({ tabs, tab, onPick }: { tabs: readonly TabInfo[]; tab: string; onPick: (id: string) => void }) {
+export function TabBar() {
+  const { tabs, tab, pick } = useTabs()
   return (
     <nav aria-label="Sections" className="tabs">
       {tabs.map((t) => (
@@ -11,7 +12,7 @@ export function TabBar({ tabs, tab, onPick }: { tabs: readonly TabInfo[]; tab: s
           aria-pressed={tab === t.id}
           className={tab === t.id ? 'on' : ''}
           onClick={() => {
-            onPick(t.id)
+            pick(t.id)
           }}
         >
           <span className={'dot ' + t.dot} />

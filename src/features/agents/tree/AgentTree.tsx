@@ -1,7 +1,8 @@
 import { useState, type DragEvent, type KeyboardEvent, type MouseEvent } from 'react'
 import { useStoredFlag } from '../../../hooks/useStoredFlag'
 import { storage } from '../../../lib/storage'
-import { EVERYDAY_HEX, type AccountLook } from '../../accounts/accountView'
+import { useAccounts } from '../../accounts/AccountsContext'
+import { EVERYDAY_HEX } from '../../accounts/accountView'
 import type { TermTab, TermTree } from '../../plugins/messages'
 import type { Moon } from './Orbit'
 import { OrbitLines } from './OrbitLines'
@@ -19,8 +20,6 @@ const isStringList = (v: unknown): v is string[] => Array.isArray(v) && v.every(
 
 export interface AgentTreeProps {
   tree: TermTree
-  looks: readonly AccountLook[]
-  everyday: AccountLook
   /** Show a tab (or a sub-agent's transcript). */
   onPick: (id: string) => void
   /** Stop / close a tab, or take a sub-agent's row away. */
@@ -47,7 +46,8 @@ const isPick = (e: MouseEvent | KeyboardEvent): boolean => !('key' in e) || e.ke
  * become its child, or onto the terminal to show side by side. Folds to the planets alone.
  */
 export function AgentTree(props: AgentTreeProps) {
-  const { tree, looks, everyday, onPick, onClose, onView, onAdd, onRename, onMove, onDrag, onNew, adding } = props
+  const { tree, onPick, onClose, onView, onAdd, onRename, onMove, onDrag, onNew, adding } = props
+  const { looks, everyday } = useAccounts()
   const [naming, setNaming] = useState<string | null>(null)
   const [order, setOrder] = useState<string[]>(() => storage.getJson(ORDER_KEY, [], isStringList))
   const [moving, setMoving] = useState<string | null>(null)

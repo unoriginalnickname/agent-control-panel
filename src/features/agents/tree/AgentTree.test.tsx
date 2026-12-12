@@ -1,8 +1,8 @@
-import { render, screen, within } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
-import { look, tab } from '../../../../test/fixtures'
-import { everydayLook } from '../../accounts/accountView'
+import { renderWithAccounts } from '../../../../test/accounts'
+import { tab } from '../../../../test/fixtures'
 import type { TermTree } from '../../plugins/messages'
 import { AgentTree, type AgentTreeProps } from './AgentTree'
 
@@ -21,8 +21,6 @@ const tree: TermTree = {
 function setup(over: Partial<AgentTreeProps> = {}) {
   const props = {
     tree,
-    looks: [look()],
-    everyday: everydayLook(null, []),
     onPick: vi.fn(),
     onClose: vi.fn(),
     onView: vi.fn(),
@@ -31,7 +29,7 @@ function setup(over: Partial<AgentTreeProps> = {}) {
     onNew: vi.fn(),
     ...over,
   }
-  const view = render(<AgentTree {...props} />)
+  const view = renderWithAccounts(<AgentTree {...props} />)
   return { ...props, view, user: userEvent.setup() }
 }
 

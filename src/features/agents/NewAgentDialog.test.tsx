@@ -1,9 +1,11 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
+import { accounts, renderWithAccounts } from '../../../test/accounts'
 import { fakeServer } from '../../../test/api'
-import { look, state } from '../../../test/fixtures'
+import { look } from '../../../test/fixtures'
 import type { LaunchOptions } from '../../api/types'
+import type { Accounts } from '../accounts/AccountsContext'
 import { NewAgentDialog } from './NewAgentDialog'
 
 const opts: LaunchOptions = {
@@ -21,9 +23,9 @@ const opts: LaunchOptions = {
 }
 const looks = [look({ rec: true }), look({ id: 'a2', name: 'Borealis', bad: true, status: 'expired' })]
 
-function setup(over: Partial<Parameters<typeof NewAgentDialog>[0]> = {}) {
-  const props = { state: state(), opts, looks, onStarted: vi.fn(), onClose: vi.fn(), ...over }
-  render(<NewAgentDialog {...props} />)
+function setup(over: Partial<Accounts> = {}) {
+  const props = { opts, onStarted: vi.fn(), onClose: vi.fn() }
+  renderWithAccounts(<NewAgentDialog {...props} />, accounts({ looks, ...over }))
   return { ...props, user: userEvent.setup() }
 }
 
@@ -45,7 +47,7 @@ describe('NewAgentDialog', () => {
   })
 
   it('with none recommended, picks nothing and waits', async () => {
-    const { user } = setup({ state: state({ recommended: null }) })
+    const { user } = setup({ recommendedId: undefined })
     const start = screen.getByRole('button', { name: 'Start agent' })
     expect(screen.getByRole('combobox', { name: 'Account' })).toHaveValue('')
     expect(start).toBeDisabled()

@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Notice } from '../../api/notice'
-import type { Costs, HubState, LaunchOptions, Plugin } from '../../api/types'
+import type { LaunchOptions, Plugin } from '../../api/types'
 import { framedPage } from '../../lib/watch'
 import { AccountRows } from '../accounts/AccountRows'
-import type { AccountLook } from '../accounts/accountView'
+import { useAccounts } from '../accounts/AccountsContext'
 import { Drivers } from '../drivers/Drivers'
 import { NewAgentDialog } from './NewAgentDialog'
 import { TerminalDropZone, type Box } from './TerminalDropZone'
@@ -15,11 +15,7 @@ import { useTerminal } from './useTerminal'
 
 export interface AgentsTabProps {
   on: boolean
-  state: HubState | null
   opts: LaunchOptions | null
-  looks: readonly AccountLook[]
-  everyday: AccountLook
-  costs: Costs | null
   plugin: Plugin | undefined
   /** What the terminal page is kept told (accounts, theme). */
   linkValues: LinkValues
@@ -27,7 +23,6 @@ export interface AgentsTabProps {
   linkHandlers: LinkHandlers
   notice: Notice | null
   onNotice: (n: Notice | null) => void
-  onReload: () => unknown
 }
 
 /**
@@ -35,7 +30,8 @@ export interface AgentsTabProps {
  * agent over it). Below it, the drivers beside one row per account with every detail and Log in.
  */
 export function AgentsTab(p: AgentsTabProps) {
-  const { on, plugin, looks, everyday, notice, onNotice } = p
+  const { on, plugin, notice, onNotice } = p
+  const { looks, everyday } = useAccounts()
   const frame = useRef<HTMLIFrameElement>(null)
   const terminal = useTerminal(frame, plugin, p.linkValues, on, p.linkHandlers)
   const [adding, setAdding] = useState(false)
@@ -81,8 +77,6 @@ export function AgentsTab(p: AgentsTabProps) {
         {page && tree && (
           <AgentTree
             tree={tree}
-            looks={looks}
-            everyday={everyday}
             onPick={terminal.select}
             onClose={terminal.close}
             onView={terminal.view}
@@ -122,9 +116,7 @@ export function AgentsTab(p: AgentsTabProps) {
         {!page && <TerminalOff plugin={plugin} onNew={startNew} />}
         {adding && (
           <NewAgentDialog
-            state={p.state}
             opts={p.opts}
-            looks={looks}
             onStarted={onNotice}
             onClose={() => {
               setAdding(false)
@@ -134,8 +126,8 @@ export function AgentsTab(p: AgentsTabProps) {
         {notice && <Toast notice={notice} onDismiss={dismiss} />}
       </section>
       <div className="below">
-        <Drivers on={on} looks={looks} />
-        <AccountRows looks={looks} costs={p.costs} onNotice={onNotice} onReload={p.onReload} />
+        <Drivers on={on} />
+        <AccountRows onNotice={onNotice} />
       </div>
     </div>
   )

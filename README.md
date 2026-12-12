@@ -43,6 +43,8 @@ flowchart LR
 ```
 
 - `src/app` – the shell: header, tab bar, hash routing, plug-in frames.
+- What many parts of the page need comes by context, not by props: the accounts (`useAccounts()`) and the tabs
+  (`useTabs()`). `App` provides both; a test provides accounts with `test/accounts.tsx`.
 - `src/features/*` – one folder per feature (agents, backlog, todo, accounts, drivers, sheet, 3d, alerts, theme, …),
   each with its own components, hooks and tests.
 - `src/api` – typed API client and the response types; the only place that calls `fetch`.

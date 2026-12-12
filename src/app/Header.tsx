@@ -4,13 +4,9 @@ import type { Alerts } from '../features/alerts/useAlerts'
 import { otherTheme, THEMES, type ThemeName } from '../features/theme/themes'
 import { Clock } from './Clock'
 import { TabBar } from './TabBar'
-import type { TabInfo } from './tabs'
 
 export interface HeaderProps {
   headRef: RefObject<HTMLElement | null>
-  tabs: readonly TabInfo[]
-  tab: string
-  onPick: (id: string) => void
   /** The server did not answer the last state poll. */
   offline: boolean
   alerts: Alerts
@@ -19,7 +15,7 @@ export interface HeaderProps {
   onSky: () => void
 }
 
-export function Header({ headRef, tabs, tab, onPick, offline, alerts, theme, onTheme, onSky }: HeaderProps) {
+export function Header({ headRef, offline, alerts, theme, onTheme, onSky }: HeaderProps) {
   const next = otherTheme(theme)
   return (
     <header className="top" ref={headRef}>
@@ -27,7 +23,7 @@ export function Header({ headRef, tabs, tab, onPick, offline, alerts, theme, onT
         <Tesseract />
         <span>Hub</span>
       </div>
-      <TabBar tabs={tabs} tab={tab} onPick={onPick} />
+      <TabBar />
       <div className="top-right">
         {offline && <span className="tag alarm">server not answering</span>}
         {alerts.supported && (

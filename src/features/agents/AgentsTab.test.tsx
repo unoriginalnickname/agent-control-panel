@@ -1,10 +1,10 @@
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
+import { accounts, renderWithAccounts } from '../../../test/accounts'
 import { fakeServer } from '../../../test/api'
-import { look, state, tab } from '../../../test/fixtures'
+import { tab } from '../../../test/fixtures'
 import type { Plugin } from '../../api/types'
-import { everydayLook } from '../accounts/accountView'
 import { AgentsTab, type AgentsTabProps } from './AgentsTab'
 import { droppedTab } from './TerminalDropZone'
 
@@ -23,20 +23,15 @@ function setup(over: Partial<AgentsTabProps> = {}) {
   fakeServer({ 'GET /api/drivers': { drivers: [] } })
   const props: AgentsTabProps = {
     on: true,
-    state: state(),
     opts: null,
-    looks: [look()],
-    everyday: everydayLook(null, []),
-    costs: null,
     plugin: terminal,
     linkValues: { theme: 'dark' },
     linkHandlers: {},
     notice: null,
     onNotice: vi.fn(),
-    onReload: vi.fn(),
     ...over,
   }
-  const view = render(<AgentsTab {...props} />)
+  const view = renderWithAccounts(<AgentsTab {...props} />)
   const frame = screen.getByTitle('Agent terminals')
   if (!(frame instanceof HTMLIFrameElement) || !frame.contentWindow) throw new Error('no terminal frame')
   const win = frame.contentWindow
@@ -70,23 +65,17 @@ describe('AgentsTab with the terminal plug-in', () => {
 
   it('says how to start the terminal when it does not run', () => {
     fakeServer({ 'GET /api/drivers': { drivers: [] } })
-    render(
+    renderWithAccounts(
       <AgentsTab
-        {...{
-          on: true,
-          state: state(),
-          opts: null,
-          looks: [],
-          everyday: everydayLook(null, []),
-          costs: null,
-          plugin: { ...terminal, running: false, start: 'terminal serve', why: 'nothing on its port' },
-          linkValues: {},
-          linkHandlers: {},
-          notice: null,
-          onNotice: vi.fn(),
-          onReload: vi.fn(),
-        }}
+        on
+        opts={null}
+        plugin={{ ...terminal, running: false, start: 'terminal serve', why: 'nothing on its port' }}
+        linkValues={{}}
+        linkHandlers={{}}
+        notice={null}
+        onNotice={vi.fn()}
       />,
+      accounts({ looks: [] }),
     )
     expect(screen.getByText('Agent terminals is not running')).toBeInTheDocument()
     expect(screen.getByText('terminal serve')).toBeInTheDocument()

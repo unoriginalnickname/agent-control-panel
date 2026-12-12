@@ -4,12 +4,13 @@ import { errorText } from '../../lib/errors'
 import type { DriverRequest, DriverResult, DriversAnswer } from '../../api/types'
 import { Status } from '../../components/Status'
 import { useApi } from '../../hooks/useApi'
-import type { AccountLook } from '../accounts/accountView'
+import { useAccounts } from '../accounts/AccountsContext'
 import { DriverRow } from './DriverRow'
 import { isShown, lastLine, sortDrivers } from './driverOrder'
 
 /** The Drivers panel: every driver, the busiest first; finished ones fold away unless they still ask something. */
-export function Drivers({ on, looks }: { on: boolean; looks: readonly AccountLook[] }) {
+export function Drivers({ on }: { on: boolean }) {
+  const { looks } = useAccounts()
   const { data, error, reload } = useApi<DriversAnswer>('/api/drivers', 15000, on)
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState<{ text: string; error?: boolean } | null>(null)

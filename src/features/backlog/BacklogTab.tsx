@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { Backlog, BoardStatus, Costs, HubState } from '../../api/types'
+import type { Backlog, BoardStatus, HubState } from '../../api/types'
 import { Status } from '../../components/Status'
 import { useApi } from '../../hooks/useApi'
 import { useStoredFlag } from '../../hooks/useStoredFlag'
@@ -12,7 +12,6 @@ export interface BacklogTabProps {
   data: Backlog | null
   state: HubState | null
   dark: boolean
-  costs: Costs | null
 }
 
 /**
@@ -20,7 +19,7 @@ export interface BacklogTabProps {
  * are read and acted on as in Backlog.md. Beside it, the hub's own numbers. The tab stays mounted once opened, so the
  * board keeps its place.
  */
-export function BacklogTab({ show, data, state, dark, costs }: BacklogTabProps) {
+export function BacklogTab({ show, data, state, dark }: BacklogTabProps) {
   const board = useApi<BoardStatus>('/api/board', 5000, show)
   // the frame is made when the board first answers and then left alone: through a restart of the board the page
   // keeps its place and reconnects by itself
@@ -31,7 +30,7 @@ export function BacklogTab({ show, data, state, dark, costs }: BacklogTabProps) 
 
   return (
     <div className={'backlog-tab' + (folded ? ' folded' : '')} hidden={!show}>
-      {show && <Stats data={data} state={state} dark={dark} costs={costs} folded={folded} onFold={fold} />}
+      {show && <Stats data={data} state={state} dark={dark} folded={folded} onFold={fold} />}
       <section className="bl-board" aria-label="Backlog.md board">
         {board.data && !board.data.running && (
           <Status tone="warn" className="bl-board-off" role="status">
