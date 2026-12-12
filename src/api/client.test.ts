@@ -1,5 +1,5 @@
-import { describe, expect, it, vi } from 'vitest'
-import { errorText, getJson, post } from './client'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { getJson, post, TIMEOUT_MS, TIMEOUT_TEXT } from './client'
 
 const answer = (body: string, status = 200) => {
   vi.stubGlobal(
@@ -40,7 +40,48 @@ describe('post', () => {
   })
 })
 
-it('errorText', () => {
-  expect(errorText(new Error('x'))).toBe('x')
-  expect(errorText('y')).toBe('y')
+describe('a server that never answers', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+  // A fetch that hangs until its signal aborts, then rejects the way the browser does.
+  const hang = () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        (_url: string, init?: RequestInit) =>
+          new Promise<Response>((_resolve, reject) => {
+            const abort = () => {
+              reject(new DOMException('aborted', 'AbortError'))
+            }
+            if (init?.signal?.aborted) abort()
+            init?.signal?.addEventListener('abort', abort)
+          }),
+      ),
+    )
+  }
+  it.each([
+    ['getJson', () => getJson('/api/x')],
+    ['post', () => post('/api/x', {})],
+  ])('%s gives up after TIMEOUT_MS', async (_name, call) => {
+    vi.useFakeTimers()
+    hang()
+    const p = call()
+    const done = expect(p).rejects.toThrow(TIMEOUT_TEXT)
+    await vi.advanceTimersByTimeAsync(TIMEOUT_MS)
+    await done
+  })
+  it("rejects with the caller's abort, not the timeout text", async () => {
+    hang()
+    const ctl = new AbortController()
+    const p = getJson('/api/x', ctl.signal)
+    ctl.abort()
+    await expect(p).rejects.toMatchObject({ name: 'AbortError' })
+  })
+  it('rejects at once when the signal is already aborted', async () => {
+    hang()
+    const ctl = new AbortController()
+    ctl.abort()
+    await expect(post('/api/x', {}, ctl.signal)).rejects.toMatchObject({ name: 'AbortError' })
+  })
 })

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { getJson, TIMEOUT_MS } from '../api/client'
+import { getJson } from '../api/client'
+import { errorText } from '../lib/errors'
 
 export interface ApiResource<T> {
   data: T | null
@@ -11,7 +12,8 @@ export interface ApiResource<T> {
 }
 
 /**
- * GET a hub route, again every `ms` (0 or null = once) while `on`. Errors keep the last good data.
+ * GET a hub route, again every `ms` (0 or null = once) while `on`. Errors keep the last good data (a hung server
+ * gives up after the client's TIMEOUT_MS).
  * Only the newest request may set the data (an old poll answering late never overwrites a newer answer); the poll
  * pauses while the browser tab is hidden and reloads at once when it is shown again.
  */
@@ -24,12 +26,8 @@ export function useApi<T>(url: string | null, ms: number | null = 20000, on = tr
   const reload = useCallback((): Promise<void> => {
     if (!url) return Promise.resolve()
     const mine = ++seq.current
-    const ctl = new AbortController()
-    const timer = setTimeout(() => {
-      ctl.abort()
-    }, TIMEOUT_MS)
     const current = () => alive.current && mine === seq.current
-    return getJson<T>(url, ctl.signal)
+    return getJson<T>(url)
       .then((d) => {
         if (!current()) return
         setData(d)
@@ -37,11 +35,7 @@ export function useApi<T>(url: string | null, ms: number | null = 20000, on = tr
       })
       .catch((e: unknown) => {
         if (!current()) return
-        const aborted = e instanceof Error && e.name === 'AbortError'
-        setError(aborted ? 'no answer in 20 s' : e instanceof Error ? e.message : String(e))
-      })
-      .finally(() => {
-        clearTimeout(timer)
+        setError(errorText(e))
       })
   }, [url])
 

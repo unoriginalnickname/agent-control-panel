@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { errorText, post } from '../../api/client'
+import { post } from '../../api/client'
+import { errorText } from '../../lib/errors'
 import type { Notice } from '../../api/notice'
 import type { HubState, LaunchOptions, LaunchResult } from '../../api/types'
 import { Status } from '../../components/Status'
@@ -90,7 +91,7 @@ export function NewAgentDialog({ state, opts, looks, onStarted, onClose }: NewAg
           <FolderField
             value={folder}
             onChange={(x) => {
-              setForm({ ...form, folder: x })
+              setForm((f) => ({ ...f, folder: x }))
             }}
           />
           <div className="na-two">
@@ -99,7 +100,8 @@ export function NewAgentDialog({ state, opts, looks, onStarted, onClose }: NewAg
               <select
                 value={profile}
                 onChange={(e) => {
-                  setForm({ ...form, profile: e.target.value })
+                  const v = e.target.value
+                  setForm((f) => ({ ...f, profile: v }))
                 }}
               >
                 {(opts?.profiles ?? []).map((p) => (
@@ -114,7 +116,8 @@ export function NewAgentDialog({ state, opts, looks, onStarted, onClose }: NewAg
               <select
                 value={account}
                 onChange={(e) => {
-                  setForm({ ...form, account: e.target.value })
+                  const v = e.target.value
+                  setForm((f) => ({ ...f, account: v }))
                 }}
               >
                 {/* with no default the browser would show the first account as if it were picked */}

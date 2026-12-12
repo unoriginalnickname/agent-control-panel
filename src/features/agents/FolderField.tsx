@@ -1,5 +1,6 @@
 import { useId, useState } from 'react'
-import { errorText, post } from '../../api/client'
+import { post } from '../../api/client'
+import { errorText } from '../../lib/errors'
 import type { PickFolderResult } from '../../api/types'
 import { Status } from '../../components/Status'
 

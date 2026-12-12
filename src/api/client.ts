@@ -8,34 +8,70 @@ function reason(body: unknown): string | null {
   return isRecord(body) && typeof body.error === 'string' && body.error ? body.error : null
 }
 
+/** What a request that timed out rejects with. */
+export const TIMEOUT_TEXT = `no answer in ${TIMEOUT_MS / 1000} s`
+
+/**
+ * One request and its body text, given up after `TIMEOUT_MS` (rejects with `TIMEOUT_TEXT`) or when `signal` aborts.
+ * The timeout covers the body too: a server that sends the headers and then hangs is given up as well.
+ */
+async function request(url: string, init: RequestInit, signal?: AbortSignal): Promise<{ r: Response; text: string }> {
+  const ctl = new AbortController()
+  const state = { timedOut: false } // set in the timer, so the checker cannot narrow it
+  const timer = setTimeout(() => {
+    state.timedOut = true
+    ctl.abort()
+  }, TIMEOUT_MS)
+  const follow = () => {
+    ctl.abort()
+  }
+  if (signal?.aborted) ctl.abort()
+  signal?.addEventListener('abort', follow)
+  try {
+    const r = await fetch(url, { ...init, signal: ctl.signal })
+    return { r, text: await r.text() }
+  } catch (e) {
+    throw state.timedOut ? new Error(TIMEOUT_TEXT) : e
+  } finally {
+    clearTimeout(timer)
+    signal?.removeEventListener('abort', follow)
+  }
+}
+
+/** The body as JSON: `{}` when empty, null when it is not JSON. */
+function parse(text: string): unknown {
+  try {
+    return text ? (JSON.parse(text) as unknown) : {}
+  } catch {
+    return null
+  }
+}
+
+/*
+ * The trust boundary: the answers are cast to the caller's type, not checked. The API is the same-origin hub server
+ * (or the demo's in-page mock), and src/api/types.ts mirrors what server.py sends; a field the page reads is typed
+ * as optional or nullable where the server may leave it out.
+ */
+
 /**
  * One GET: the answer as JSON, or an Error with the server's reason. An HTML error page says its HTTP status instead
  * of "Unexpected token <".
  */
 export async function getJson<T>(url: string, signal?: AbortSignal): Promise<T> {
-  const r = await fetch(url, { cache: 'no-store', ...(signal && { signal }) })
-  const text = await r.text()
-  let body: unknown = null
-  try {
-    body = text ? JSON.parse(text) : {}
-  } catch {
-    // not JSON: reported below
-  }
+  const { r, text } = await request(url, { cache: 'no-store' }, signal)
+  const body = parse(text)
   if (!r.ok || body === null) throw new Error(reason(body) ?? `HTTP ${r.status}${body === null ? ' (not JSON)' : ''}`)
   return body as T
 }
 
-/** POST JSON to a hub route; resolves with the answer, rejects with the server's error text. */
-export async function post<T>(url: string, body: unknown): Promise<T> {
-  const r = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  })
-  const answer: unknown = await r.json().catch(() => ({}))
+/** POST JSON to a hub route; resolves with the answer (`{}` when it is not JSON), rejects with the server's reason. */
+export async function post<T>(url: string, body: unknown, signal?: AbortSignal): Promise<T> {
+  const { r, text } = await request(
+    url,
+    { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) },
+    signal,
+  )
+  const answer = parse(text) ?? {}
   if (!r.ok) throw new Error(reason(answer) ?? `HTTP ${r.status}`)
   return answer as T
 }
-
-/** An error's message for the page. */
-export const errorText = (e: unknown): string => (e instanceof Error ? e.message : String(e))

@@ -13,6 +13,7 @@
  * Cost: nothing per frame; a beat is a few DOM reads plus 500 ms of counting animation frames the page draws anyway.
  */
 import { isWatchPage } from '../../lib/watch'
+import { errorText } from '../../lib/errors'
 
 const BEAT_MS = 15000
 const MAX_EV = 20
@@ -141,11 +142,6 @@ async function beat(): Promise<void> {
   longMax = 0
   o.cost = Math.round((performance.now() - c0) * 100) / 100
   send(o)
-}
-
-const errorText = (v: unknown): string => {
-  if (v instanceof Error) return v.message
-  return typeof v === 'string' ? v : '?'
 }
 
 /** Starts the trace (once): the load line, the beats and the event listeners. */

@@ -1,8 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
 import { traceEvent } from '../features/trace/trace'
-
-const message = (e: unknown): string => (e instanceof Error ? e.message : String(e))
-const details = (e: unknown): string => (e instanceof Error ? (e.stack ?? e.message) : String(e))
+import { errorDetails, errorText } from '../lib/errors'
 
 /**
  * One render error must not blank the whole hub: say what broke and offer a reload (the server keeps every state).
@@ -16,7 +14,7 @@ export class ErrorGuard extends Component<{ children: ReactNode }, { error: unkn
 
   override componentDidCatch(error: unknown, info: ErrorInfo) {
     console.error('hub page error', error, info.componentStack)
-    traceEvent('crash', { msg: message(error).slice(0, 140) })
+    traceEvent('crash', { msg: errorText(error).slice(0, 140) })
   }
 
   override render() {
@@ -25,7 +23,7 @@ export class ErrorGuard extends Component<{ children: ReactNode }, { error: unkn
       <div className="crash" role="alert">
         <h1 className="big">The hub page hit an error</h1>
         <p className="sub">Nothing on the server changed. Reload to carry on; if it comes back, the error is below.</p>
-        <pre className="code">{details(this.state.error).slice(0, 2000)}</pre>
+        <pre className="code">{errorDetails(this.state.error).slice(0, 2000)}</pre>
         <button
           type="button"
           className="btn"
