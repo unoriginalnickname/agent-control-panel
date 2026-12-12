@@ -1,0 +1,162 @@
+import { act, render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { fakeServer, type FakeServer } from '../../test/api'
+import { slot, state } from '../../test/fixtures'
+import type { Backlog, Plugin } from '../api/types'
+import { App } from './App'
+
+const backlog: Backlog = {
+  tiles: { cards: 40, open: 12, awaiting_review: 0, blocked: 0, in_progress: 2, on_hold: 1, checks_ticked_pct: 50 },
+  open_by_day: [
+    { day: '2026-03-13', open: 11 },
+    { day: '2026-03-14', open: 12 },
+  ],
+  trend: [{ day: '2026-03-14', created: 2, closed: 1 }],
+  by_status: [{ status: 'To Do', n: 9 }],
+  by_label: [{ label: 'ui', n: 3 }],
+  untouched: [],
+  cards: [{ n: 1, status: 'To Do', open: true, waiting: false, title: 'one', closed: null }],
+}
+
+let server: FakeServer
+
+function serve(plugins: Plugin[] = [], over: Record<string, unknown> = {}) {
+  server = fakeServer({
+    'GET /api/state': state({ todo_now: [{ text: 'x', done: false, topic: null }], backlog: { tiles: { open: 12 } } }),
+    'GET /api/plugins': { plugins },
+    'GET /api/launch': { profiles: [], account: null, accounts: [] },
+    'GET /api/costs': { accounts: {} },
+    'GET /api/drivers': { drivers: [] },
+    'GET /api/backlog': backlog,
+    'GET /api/board': { url: 'https://board.example/', running: true, error: null },
+    'GET /api/todo': { parts: [{ name: 'Now', items: [{ text: 'Water the plants', done: false, topic: null }] }] },
+    ...over,
+  })
+}
+
+beforeEach(() => {
+  history.replaceState(null, '', '/')
+})
+afterEach(() => {
+  history.replaceState(null, '', '/')
+})
+
+describe('App', () => {
+  it('opens on Agents, with a dot and a count on each tab', async () => {
+    serve()
+    render(<App />)
+    const tabs = screen.getByRole('navigation', { name: 'Sections' })
+    await waitFor(() => {
+      expect(within(tabs).getByRole('button', { name: /Backlog/ })).toHaveTextContent('Backlog12')
+    })
+    expect(within(tabs).getByRole('button', { name: /Agents/ })).toHaveAttribute('aria-pressed', 'true')
+    expect(within(tabs).getByRole('button', { name: /To-do/ })).toHaveTextContent('To-do1')
+    expect(await screen.findByText('Aurora')).toBeInTheDocument()
+    expect(screen.getByText(/No plug-in with "place": "agents"/)).toBeInTheDocument()
+  })
+
+  it('switches tabs and keeps the tab in the address', async () => {
+    serve()
+    const user = userEvent.setup()
+    render(<App />)
+    await user.click(screen.getByRole('button', { name: /To-do/ }))
+    expect(await screen.findByText('Water the plants')).toBeInTheDocument()
+    expect(location.hash).toBe('#todo')
+    await user.click(screen.getByRole('button', { name: /Backlog/ }))
+    expect(await screen.findByText('12 open')).toBeInTheDocument()
+    expect(screen.getByTitle('Backlog.md')).toHaveAttribute('src', 'https://board.example/')
+    await user.click(screen.getByRole('button', { name: /Agents/ }))
+    expect(location.hash).toBe('')
+  })
+
+  it('follows the address hash, and sends an unknown tab back to Agents', async () => {
+    serve()
+    history.replaceState(null, '', '/#nowhere')
+    render(<App />)
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /Agents/ })).toHaveAttribute('aria-pressed', 'true')
+    })
+    act(() => {
+      location.hash = '#todo'
+      window.dispatchEvent(new HashChangeEvent('hashchange'))
+    })
+    expect(screen.getByRole('button', { name: /To-do/ })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('gives every other plug-in a tab, framed or with how to start it', async () => {
+    serve([
+      { id: 'notes', name: 'Notes', running: false, start: 'notes serve', why: 'nothing on port 9' },
+      { id: 'web', name: 'Web', running: true, page: 'https://web.example/x' },
+    ])
+    const user = userEvent.setup()
+    render(<App />)
+    await user.click(await screen.findByRole('button', { name: 'Notes' }))
+    expect(screen.getByText('Not running: nothing on port 9')).toBeInTheDocument()
+    expect(screen.getByText('notes serve')).toHaveClass('code')
+    await user.click(screen.getByRole('button', { name: 'Web' }))
+    expect(screen.getByTitle('Web')).toHaveAttribute('src', 'https://web.example/x')
+  })
+
+  it('switches the theme', async () => {
+    serve()
+    const user = userEvent.setup()
+    render(<App />)
+    await user.click(screen.getByRole('button', { name: 'Light theme' }))
+    expect(document.documentElement.dataset.theme).toBe('light')
+    expect(screen.getByRole('button', { name: 'Dark theme' })).toBeInTheDocument()
+  })
+
+  it('says when the server does not answer', async () => {
+    serve([], { 'GET /api/state': { status: 503, body: { error: 'down' } } })
+    render(<App />)
+    expect(await screen.findByText('server not answering')).toBeInTheDocument()
+  })
+
+  it('puts the Needs you count in the window title', async () => {
+    serve([], { 'GET /api/state': state({ needs_you: [{ kind: 'login', text: 'Log in again' }] }) })
+    render(<App />)
+    await waitFor(() => {
+      expect(document.title).toBe('(1) Hub')
+    })
+  })
+
+  it('opens the sky from the clock and closes it with Escape', async () => {
+    serve()
+    const user = userEvent.setup()
+    render(<App />)
+    await user.click(screen.getByRole('button', { name: 'Open your sky' }))
+    expect(screen.getByRole('dialog', { name: /Your sky/ })).toBeInTheDocument()
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog', { name: /Your sky/ })).not.toBeInTheDocument()
+  })
+
+  it('opens New agent from the terminal area', async () => {
+    serve()
+    const user = userEvent.setup()
+    render(<App />)
+    await user.click(screen.getByRole('button', { name: '+ New agent' }))
+    expect(screen.getByRole('dialog', { name: 'New agent' })).toBeInTheDocument()
+    expect(server.posts).toEqual([])
+  })
+
+  it('keeps showing the accounts it has when a later poll fails', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      let calls = 0
+      serve([], {
+        'GET /api/state': () =>
+          ++calls === 1 ? state({ accounts: { slots: [slot()] } }) : { status: 500, body: { error: 'oops' } },
+      })
+      render(<App />)
+      expect(await screen.findByText('Aurora')).toBeInTheDocument()
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(15000)
+      })
+      expect(await screen.findByText('server not answering')).toBeInTheDocument()
+      expect(screen.getByText('Aurora')).toBeInTheDocument()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+})

@@ -1,0 +1,393 @@
+/**
+ * The hub server's JSON API, as the page uses it. server.py (and the modules it calls: launch.py, backlog.py,
+ * board.py, costs.py, drivers.py, sessions.py) is the source of truth; these types describe what it answers.
+ * Fields the page never reads are left out, so a server-side addition never breaks the build.
+ */
+
+/** The colour words the stylesheet knows (`.status.ok`, `.tag.alarm`, ...). */
+export type Tone = 'ok' | 'warn' | 'alarm' | 'mut' | 'accent'
+
+/** A failed request answers `{ error }` with a non-2xx status. */
+export interface ApiError {
+  error: string
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Accounts (GET /api/state -> accounts.slots, GET /api/accounts)
+// ---------------------------------------------------------------------------------------------------------------
+
+/** One usage window (5 hours or 7 days): percent left and when it resets. */
+export interface UsageWindow {
+  left: number | null
+  reset_passed?: boolean
+  resets_at?: string | null
+}
+
+/** An advice value is either plain text or `{ text }` with extra fields the page does not use. */
+export type Advice = string | { text: string }
+
+/** `login_state` is `'ok'` for a usable login; anything else is the problem in words (or `'REFUSED'`). */
+export type LoginState = 'ok' | 'REFUSED' | (string & {})
+
+/** `state` of a slot: how far its plan and usage have come. */
+export type SlotState = 'fresh' | 'active' | 'ending' | 'lapsed' | (string & {})
+
+export interface AccountSlot {
+  id: string
+  label?: string
+  tag?: string
+  /** The account's own colour (`#rrggbb`) from accounts.json. */
+  colour?: string
+  email?: string
+  plan_ends?: string | null
+  plan_days_left?: number | null
+  login_state: LoginState
+  /** When the usage numbers were last read (ISO time). */
+  seen?: string | null
+  stale?: boolean
+  five?: UsageWindow | null
+  week?: UsageWindow | null
+  alarms?: string[]
+  grey?: boolean
+  next_chance?: string | null
+  last_chance?: Advice | null
+  advice?: Advice | null
+  burn_next?: Advice | null
+  state?: SlotState
+}
+
+export interface AccountsStatus {
+  slots: AccountSlot[]
+  /** The slot id whose login is the everyday one (a tab with account `''` runs on it). */
+  everyday?: string | null
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// GET /api/state
+// ---------------------------------------------------------------------------------------------------------------
+
+export type NeedKind =
+  | 'login'
+  | 'decide'
+  | 'review'
+  | 'blocked'
+  | 'swap'
+  | 'burn'
+  | 'handoff'
+  | 'driver_report'
+  | 'stuck'
+  | 'agent'
+  | 'held'
+  | (string & {})
+
+/** One thing that needs the owner (feeds the tab title and the desktop alerts). */
+export interface NeedItem {
+  kind: NeedKind
+  text: string
+  at?: string
+  card?: number | string | null
+  account?: string | null
+  job?: string | null
+  handoff?: string | null
+  report?: string | null
+  need?: string | null
+}
+
+export interface BacklogTiles {
+  cards: number
+  open: number
+  awaiting_review: number
+  blocked: number
+  in_progress: number
+  on_hold: number
+  checks_ticked_pct: number | null
+}
+
+/** Where a driver runs: a slot, or the everyday login (`slot: null`). */
+export interface DriverAccount {
+  slot: string | null
+  label?: string
+  everyday?: boolean
+}
+
+export type DriverState = 'running' | 'paused' | 'finishing' | 'idle' | 'done'
+
+/** A driver as /api/state lists it (decisions only counted). */
+export interface DriverSummary {
+  card: string
+  state: DriverState
+  account?: DriverAccount | null
+  decisions: number
+}
+
+/** An agent session working on a card. */
+export interface CardSession {
+  account: string | null
+  label?: string | null
+  at?: string | null
+  kind?: string | null
+  tab?: string | null
+}
+
+export interface HubState {
+  now?: string
+  recommended: { id: string } | null
+  needs_you?: NeedItem[]
+  accounts?: AccountsStatus
+  drivers?: DriverSummary[]
+  backlog?: { tiles?: Partial<BacklogTiles> }
+  todo_now?: TodoItem[]
+  /** `{ card number: sessions on it, newest first }` */
+  on_card?: Record<string, CardSession[]>
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// GET /api/launch (the New agent defaults, and with ?card=&kind= the Start sheet's draft)
+// ---------------------------------------------------------------------------------------------------------------
+
+export interface Profile {
+  id: string
+  label: string
+  about?: string
+}
+
+export interface LaunchAccount {
+  id: string
+  label: string
+  startable: boolean
+  reason?: string | null
+}
+
+export interface LaunchOptions {
+  folder?: string
+  profile?: string
+  profiles: Profile[]
+  account: string | null
+  accounts: LaunchAccount[]
+  error?: string | null
+}
+
+export type SheetKind = 'work' | 'review' | 'continue'
+
+/** What a Start sheet is opened with (from a plug-in's `sheet` message). */
+export interface SheetRequest {
+  card?: number | string | null
+  kind?: SheetKind | null
+  handoff?: string | null
+}
+
+export interface SheetDraft extends LaunchOptions {
+  title?: string
+  card?: number | null
+  card_status?: string | null
+  kind?: SheetKind | null
+  handoff?: string | null
+  message?: string
+  on_card?: CardSession[]
+  sheet_error?: string | null
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// POST answers
+// ---------------------------------------------------------------------------------------------------------------
+
+export interface LaunchRequest {
+  folder: string
+  profile: string
+  account: string
+  card?: number | null
+  kind?: SheetKind | null
+  handoff?: string | null
+  message?: string
+}
+
+export interface LaunchResult {
+  ok: true
+  tab: string
+  name: string
+  account: string
+  profile?: string
+}
+
+export interface LoginResult {
+  ok: true
+  tab: string
+  name: string
+  account: string
+  email?: string
+}
+
+export type DriverOp = 'start' | 'pause' | 'go' | 'finish' | 'yes' | 'drop'
+
+export interface DriverRequest {
+  card: string | number
+  op: DriverOp
+  job?: string
+  why?: string
+  account?: string
+}
+
+export interface DriverResult {
+  ok: true
+  op: DriverOp
+  card: string
+  output?: string
+  account?: string
+}
+
+export interface PickFolderResult {
+  folder: string | null
+  busy?: boolean
+}
+
+export interface RefreshUsageResult {
+  /** `{ slot id: why it gave no numbers }` */
+  failed: Record<string, string>
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// GET /api/drivers
+// ---------------------------------------------------------------------------------------------------------------
+
+export type DecisionKind = 'full_live' | 'parked' | (string & {})
+
+export interface DriverDecision {
+  card: string
+  kind: DecisionKind
+  text: string
+  at?: string | null
+  job?: string | null
+}
+
+export interface DriverJobs {
+  done: number
+  total: number
+}
+
+export interface Driver {
+  card: string
+  state: DriverState
+  pause: { at: string; why: string; by?: string } | null
+  jobs: DriverJobs
+  account: DriverAccount | null
+  decisions: DriverDecision[]
+}
+
+export interface DriversAnswer {
+  drivers: Driver[]
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// GET /api/backlog, /api/board
+// ---------------------------------------------------------------------------------------------------------------
+
+export interface CardRow {
+  n: number
+  id: string
+  title: string
+  status: string
+  updated: string
+}
+
+/** One card as the galaxy and the sky draw it. */
+export interface BacklogCard {
+  n: number
+  status: string
+  open: boolean
+  waiting: boolean
+  title: string
+  /** The day it was finished (`YYYY-MM-DD`), or null while open. */
+  closed: string | null
+  checks?: number
+}
+
+export interface Backlog {
+  tiles: BacklogTiles
+  open_by_day: { day: string; open: number }[]
+  trend: { day: string; created: number; closed: number }[]
+  by_status: { status: string; n: number }[]
+  by_label: { label: string; n: number }[]
+  untouched: CardRow[]
+  cards: BacklogCard[]
+}
+
+export interface BoardStatus {
+  url: string
+  running: boolean
+  error: string | null
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// GET/POST /api/todo
+// ---------------------------------------------------------------------------------------------------------------
+
+export interface TodoItem {
+  text: string
+  done: boolean
+  topic: string | null
+}
+
+export interface TodoPart {
+  name: string
+  items: TodoItem[]
+}
+
+export interface TodoList {
+  parts: TodoPart[]
+}
+
+export type TodoAction =
+  | { op: 'add'; part: string; text: string }
+  | { op: 'tick'; part: string; index: number; text: string }
+  | { op: 'move'; part: string; index: number; text: string; to: string }
+
+// ---------------------------------------------------------------------------------------------------------------
+// GET /api/costs (API-equivalent spend from the transcripts)
+// ---------------------------------------------------------------------------------------------------------------
+
+export interface AccountSpend {
+  usd_today: number
+  usd_week: number
+  usd_all: number
+}
+
+export interface CardSpend {
+  card: number
+  usd: number
+  usd_week: number
+  sessions: number
+}
+
+export interface Costs {
+  error?: string | null
+  note?: string
+  /** Missing until the server's first scan is done. */
+  accounts?: Record<string, AccountSpend>
+  cards?: CardSpend[]
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// GET /api/plugins
+// ---------------------------------------------------------------------------------------------------------------
+
+/** A plug-in manifest as the server reports it, with whether its page answers now. */
+export interface Plugin {
+  id: string
+  name: string
+  running: boolean
+  /** The page to frame (absolute URL); a plug-in without one has no tab of its own. */
+  page?: string | null
+  start?: string | null
+  why?: string | null
+  error?: string | null
+  /** `'agents'` makes it the Agents tab's workspace. */
+  place?: string | null
+  /** Messages the page wants from the hub. */
+  uses?: string[]
+  /** Messages the hub accepts from the page. */
+  gives?: string[]
+}
+
+export interface PluginsAnswer {
+  plugins: Plugin[]
+}

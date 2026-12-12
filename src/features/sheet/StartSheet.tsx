@@ -1,0 +1,188 @@
+import { useState } from 'react'
+import { errorText, post } from '../../api/client'
+import type { Notice } from '../../api/notice'
+import type { Costs, DriverResult, LaunchResult, SheetDraft, SheetRequest } from '../../api/types'
+import { Status } from '../../components/Status'
+import { useApi } from '../../hooks/useApi'
+import { useKey } from '../../hooks/useKey'
+import { useRestoreFocus } from '../../hooks/useRestoreFocus'
+import { money, plural, splitTitle, whoText } from '../../lib/fmt'
+import { AccountOptions } from '../accounts/AccountOptions'
+import { AccountPick } from '../accounts/AccountPick'
+import type { AccountLook } from '../accounts/accountView'
+import { FolderField } from '../agents/FolderField'
+import { cardSpend, draftUrl, KIND_TITLE } from './sheetText'
+
+type Field = 'account' | 'profile' | 'folder' | 'message'
+
+export interface StartSheetProps {
+  req: SheetRequest
+  now: number
+  looks: readonly AccountLook[]
+  costs: Costs | null
+  onClose: () => void
+  onStarted: (n: Notice) => void
+}
+
+/**
+ * The Start sheet: work on a card, review it, or continue from a handoff. The server drafts it (recommended account,
+ * folder, a first message the owner may edit, who is on the card already); Start agent posts it. On a work card it can
+ * start the card's driver instead.
+ */
+export function StartSheet({ req, now, looks, costs, onClose, onStarted }: StartSheetProps) {
+  const { data, error } = useApi<SheetDraft>(draftUrl(req), 0)
+  const [edits, setEdits] = useState<Partial<Record<Field, string>>>({})
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState<string | null>(null)
+  const box = useRestoreFocus<HTMLDivElement>()
+  useKey('Escape', (e) => {
+    if (!(e.target instanceof HTMLSelectElement)) onClose()
+  })
+
+  const v = (k: Field): string => edits[k] ?? data?.[k] ?? ''
+  const edit = (k: Field) => (x: string) => {
+    setEdits({ ...edits, [k]: x })
+  }
+  const title = splitTitle(data?.title)
+  const spent = cardSpend(costs, data?.card)
+
+  const go = async (driver: boolean) => {
+    if (!data) return
+    setBusy(true)
+    setErr(null)
+    try {
+      let n: Notice
+      if (driver) {
+        const r = await post<DriverResult>('/api/driver', { card: data.card, op: 'start', account: v('account') })
+        n = { text: `Driver started on TASK-${r.card} (${r.account ?? ''}).` }
+      } else {
+        const r = await post<LaunchResult>('/api/launch', {
+          card: data.card,
+          kind: data.kind,
+          handoff: data.handoff,
+          message: v('message'),
+          account: v('account'),
+          profile: v('profile'),
+          folder: v('folder'),
+        })
+        n = { text: `Started "${r.name}" in Agent terminals. The card shows it while it runs.`, tab: r.tab }
+      }
+      onStarted(n)
+      onClose()
+    } catch (e) {
+      setErr(errorText(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div
+      className="sheet-back"
+      role="presentation"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose()
+      }}
+    >
+      <div className="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-h" tabIndex={-1} ref={box}>
+        <div>
+          <div className="sub">{data?.kind ? KIND_TITLE[data.kind] : 'Start an agent'}</div>
+          <h2 id="sheet-h" className="big">
+            {data?.card != null ? `TASK-${data.card}` : 'Handoff'} {title.key}
+          </h2>
+          <div className="sub">
+            {title.rest}
+            {data?.card_status ? ` (${data.card_status})` : ''}
+          </div>
+        </div>
+        {(error ?? data?.sheet_error) && <Status tone="alarm">{error ?? data?.sheet_error}</Status>}
+        {spent && (
+          <div className="sub">
+            Spent on this card so far: <b className="mono">{money(spent.usd)}</b> in {plural(spent.sessions, 'session')}
+            {spent.usd_week >= 0.01 ? `, ${money(spent.usd_week)} of it this week` : ''} (API-equivalent).
+          </div>
+        )}
+        {data?.on_card?.length ? <Status tone="warn">Already on this card: {whoText(data.on_card, now)}</Status> : null}
+        {data && !data.sheet_error && (
+          <>
+            <div className="form-row">
+              <label className="field">
+                Account
+                <select
+                  value={v('account')}
+                  onChange={(e) => {
+                    edit('account')(e.target.value)
+                  }}
+                >
+                  {!data.account && <option value="">Let the hub pick</option>}
+                  <AccountOptions
+                    accounts={data.accounts}
+                    looks={looks}
+                    fallback={(a) => (a.id === data.account ? 'recommended' : '')}
+                  />
+                </select>
+                <AccountPick
+                  v={looks.find((x) => x.id === v('account'))}
+                  a={data.accounts.find((x) => x.id === v('account'))}
+                />
+              </label>
+              <label className="field">
+                Profile
+                <select
+                  value={v('profile')}
+                  onChange={(e) => {
+                    edit('profile')(e.target.value)
+                  }}
+                >
+                  {data.profiles.map((p) => (
+                    <option key={p.id} value={p.id} title={p.about}>
+                      {p.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <FolderField className="field grow2" value={v('folder')} onChange={edit('folder')} />
+            </div>
+            <label className="field">
+              First message to the agent
+              <textarea
+                rows={7}
+                value={v('message')}
+                onChange={(e) => {
+                  edit('message')(e.target.value)
+                }}
+              />
+            </label>
+            {err && <Status tone="alarm">{err}</Status>}
+            <div className="sheet-actions">
+              {data.kind === 'work' && data.card != null && (
+                <button
+                  type="button"
+                  className="btn ghost"
+                  disabled={busy}
+                  title="Runs the card's driver with the chosen account"
+                  onClick={() => void go(true)}
+                >
+                  Start driver instead
+                </button>
+              )}
+              <span className="grow-r" />
+              <button type="button" className="btn ghost" onClick={onClose}>
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="btn primary"
+                disabled={busy || !v('message').trim()}
+                onClick={() => void go(false)}
+              >
+                Start agent
+              </button>
+            </div>
+          </>
+        )}
+        {!data && !error && <div className="sub">Drafting…</div>}
+      </div>
+    </div>
+  )
+}

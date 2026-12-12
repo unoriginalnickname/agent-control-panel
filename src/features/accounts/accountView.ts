@@ -1,0 +1,155 @@
+import type { AccountSlot, HubState, Tone } from '../../api/types'
+import { adviceText, ago, day, resetText } from '../../lib/fmt'
+
+/** The planet id of the everyday login (a terminal tab whose account is `''`). */
+export const EVERYDAY = 'everyday'
+/** A slot without its own colour. */
+export const DEFAULT_HEX = '#5cc8ff'
+/** The everyday login's colour when no slot shares its login. */
+export const EVERYDAY_HEX = '#9fdcff'
+
+/** One account slot as the page shows it: state, colour, the one advice line. The server counts; this only words. */
+export interface AccountView {
+  id: string
+  name: string
+  email?: string | undefined
+  tone: Tone
+  status: string
+  /** Whether this is the recommended account. */
+  rec: boolean
+  /** The login does not work: nothing can start on it. */
+  bad: boolean
+  /** Percent left of the 5-hour and the week window; null = unknown. */
+  five: number | null
+  week: number | null
+  canStart: boolean
+  plan: string
+  numbers: string
+  fiveSub: string
+  weekSub: string
+  advice: string | null
+  adviceTone: Tone
+}
+
+/** An AccountView with the slot's own colour and tag, as the page and the planets use it. */
+export interface AccountLook extends AccountView {
+  hex: string
+  tag: string
+}
+
+const STATUS = {
+  bad: ['alarm', 'login unknown'],
+  lapsed: ['alarm', 'Plan ended'],
+  grey: ['mut', 'Cooling'],
+  rec: ['ok', 'Recommended'],
+  ending: ['warn', 'Ending'],
+  fresh: ['accent', 'Fresh'],
+  active: ['accent', 'Active'],
+} as const satisfies Record<string, readonly [Tone, string]>
+
+function statusOf(s: AccountSlot, bad: boolean, rec: boolean): readonly [Tone, string] {
+  if (bad) return [STATUS.bad[0], s.login_state || STATUS.bad[1]]
+  if (s.state === 'lapsed') return STATUS.lapsed
+  if (s.grey) return STATUS.grey
+  if (rec) return STATUS.rec
+  if (s.state === 'ending') return STATUS.ending
+  if (s.state === 'fresh') return STATUS.fresh
+  return STATUS.active
+}
+
+function adviceOf(s: AccountSlot, now: number): [string | null, Tone] {
+  if (s.alarms?.length) return [s.alarms.join('; '), 'alarm']
+  if (s.burn_next) return [adviceText(s.burn_next), 'warn']
+  if (s.advice) return [adviceText(s.advice), 'warn']
+  if (s.grey && s.next_chance) return [`Empty for now; usable again ${resetText(s.next_chance, now)}.`, 'mut']
+  if (s.last_chance) return [adviceText(s.last_chance), 'mut']
+  return [null, 'mut']
+}
+
+function planText(s: AccountSlot): string {
+  if (!s.plan_ends) return 'No plan end in accounts.json'
+  const days = s.plan_days_left
+  let when = ''
+  if (days != null) {
+    if (days < 0) when = `, ${-days} days ago`
+    else if (days === 0) when = ', today'
+    else when = `, in ${days} day${days === 1 ? '' : 's'}`
+  }
+  return `Plan ends ${day(s.plan_ends)}${when}`
+}
+
+function numbersText(s: AccountSlot, bad: boolean, now: number): string {
+  if (s.login_state === 'REFUSED') return 'No numbers: Claude Code refuses this account'
+  if (bad) return 'No numbers: fix the login first'
+  if (s.seen) return `Updated ${ago(s.seen, now)}${s.stale ? ' (stale)' : ''}`
+  return 'No numbers yet'
+}
+
+function windowSub(w: AccountSlot['five'], now: number): string {
+  if (w?.reset_passed) return 'reset since; full again'
+  if (w?.resets_at) return `resets ${resetText(w.resets_at, now)}`
+  return 'unknown'
+}
+
+export function accountView(s: AccountSlot, recId: string | null | undefined, now: number): AccountView {
+  const bad = s.login_state !== 'ok'
+  const rec = !bad && s.id === recId
+  const [tone, status] = statusOf(s, bad, rec)
+  const [advice, adviceTone] = adviceOf(s, now)
+  return {
+    id: s.id,
+    name: s.label || s.id,
+    email: s.email,
+    tone,
+    status,
+    rec,
+    bad,
+    five: s.five?.left ?? null,
+    week: s.week?.left ?? null,
+    canStart: !bad && s.state !== 'lapsed',
+    plan: planText(s),
+    numbers: numbersText(s, bad, now),
+    fiveSub: windowSub(s.five, now),
+    weekSub: windowSub(s.week, now),
+    advice,
+    adviceTone,
+  }
+}
+
+/** Every slot of the state as the page shows it. */
+export function accountLooks(state: HubState | null | undefined, now: number): AccountLook[] {
+  const recId = state?.recommended?.id
+  return (state?.accounts?.slots ?? []).map((s) => ({
+    ...accountView(s, recId, now),
+    hex: s.colour || DEFAULT_HEX,
+    tag: s.tag || s.id,
+  }))
+}
+
+/**
+ * A tab started outside the hub runs on the everyday login, which is in no slot (its account is `''`). It still gets
+ * a planet: that of the slot with the same login (usage belongs to the login), else a plain one.
+ */
+export function everydayLook(state: HubState | null | undefined, looks: readonly AccountLook[]): AccountLook {
+  const same = looks.find((v) => v.id === state?.accounts?.everyday)
+  if (same) return { ...same, name: `${same.name} (everyday login)`, rec: false }
+  return {
+    id: EVERYDAY,
+    name: 'everyday login',
+    tag: 'main',
+    hex: EVERYDAY_HEX,
+    five: null,
+    week: null,
+    rec: false,
+    status: 'Everyday login',
+    tone: 'mut',
+    bad: false,
+    canStart: false,
+    plan: '',
+    numbers: '',
+    fiveSub: 'unknown',
+    weekSub: 'unknown',
+    advice: null,
+    adviceTone: 'mut',
+  }
+}

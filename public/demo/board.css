@@ -1,0 +1,140 @@
+/* The demo's stand-in for the task board the real hub frames (a Backlog.md board): columns of cards by status. */
+:root {
+  --bg: #0b1118;
+  --col: #101923;
+  --card: #152130;
+  --line: #213041;
+  --text: #dce7f1;
+  --mut: #8597a8;
+  --warn: #ff9a3c;
+  --alarm: #ff4d6d;
+  --ok: #6dfc9b;
+  --sans: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  color-scheme: dark;
+}
+:root[data-theme='light'] {
+  --bg: #f4f6f9;
+  --col: #e9edf2;
+  --card: #ffffff;
+  --line: #d3dae3;
+  --text: #17212b;
+  --mut: #5b6b7a;
+  color-scheme: light;
+}
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font: 14px/1.45 var(--sans);
+}
+body {
+  display: flex;
+  flex-direction: column;
+}
+.top {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px 6px;
+}
+h1 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+input {
+  width: 220px;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+}
+.count {
+  color: var(--mut);
+  font: 13px var(--mono);
+}
+.cols {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(230px, 1fr);
+  gap: 12px;
+  padding: 10px 16px 16px;
+  overflow-x: auto;
+}
+.col {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-radius: 10px;
+  background: var(--col);
+}
+.col h2 {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  padding: 10px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--mut);
+}
+.col ol {
+  flex: 1;
+  margin: 0;
+  padding: 0 8px 8px;
+  list-style: none;
+  overflow-y: auto;
+}
+.card {
+  margin-bottom: 8px;
+  padding: 9px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+}
+.card .id {
+  color: var(--mut);
+  font: 12px var(--mono);
+}
+.card .t {
+  margin: 2px 0 6px;
+}
+.tag {
+  display: inline-block;
+  margin-right: 4px;
+  padding: 0 7px;
+  border-radius: 99px;
+  border: 1px solid var(--line);
+  color: var(--mut);
+  font-size: 12px;
+}
+.tag.review {
+  border-color: var(--warn);
+  color: var(--warn);
+}
+.tag.blocked {
+  border-color: var(--alarm);
+  color: var(--alarm);
+}
+.more {
+  padding: 4px 6px;
+  color: var(--mut);
+  font-size: 13px;
+}
+.alone {
+  max-width: 34em;
+  margin: 20vh auto;
+  color: var(--mut);
+}

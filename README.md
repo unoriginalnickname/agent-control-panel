@@ -1,0 +1,107 @@
+# Agent Control Panel
+
+A control panel for a small fleet of AI coding agents: start agents on board cards, watch their terminals side by side,
+see which account has usage left, steer long-running "drivers", and keep a to-do list next to it all.
+
+This repository is the front end of a tool I use every day, rebuilt as a standalone demo. **Everything you see runs in
+the browser on invented data**: there is no back end, no accounts and no real agents.
+
+![The Agents tab: four agent terminals side by side](docs/screenshot.png)
+
+![The Backlog tab: a Kanban board with stats](docs/backlog.png)
+
+**Live demo:** coming soon at `demo.adammatthews.se`.
+
+## What it does
+
+- **Agents** – a tree of running agents and their helpers, a grid of live terminals, and a sheet to start a new agent
+  on a card with a chosen account, model and effort.
+- **Backlog** – a board of 200 cards with filters, stats folded into a side strip, a 30-day trend, and the cards that
+  wait on review.
+- **To-do** – a plain to-do list in parts (Now, Soon, Someday, Done) with add, tick and move, and conflict detection
+  when the text changed under you.
+- **Accounts** – each account is drawn as a small three.js planet, next to the usage it has left.
+- **Plug-ins** – the terminal and the board are separate pages shown in a frame. They talk to the panel through a small
+  message contract (`public/connector.js`), so any page can become a tab.
+
+## Stack
+
+React 19 · TypeScript 6 (strict, `noUncheckedIndexedAccess`) · Vite 8 · three.js · Vitest 5 + Testing Library ·
+ESLint 9 (typescript-eslint strict type-checked, react-hooks, jsx-a11y) · Prettier · GitHub Actions.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph Browser
+    UI["React app<br/>src/app + src/features"] -->|"fetch /api/*"| C["API client<br/>src/api"]
+    C -->|demo mode| D["DemoServer<br/>src/demo (in-memory)"]
+    UI <-->|postMessage<br/>connector.js| P["Plug-in pages<br/>public/demo/*.html"]
+    P -->|window.acpDemo| D
+  end
+  C -.->|"live mode<br/>VITE_LIVE_API=1"| S[("Real server<br/>(not in this repo)")]
+```
+
+- `src/app` – the shell: header, tab bar, hash routing, plug-in frames.
+- `src/features/*` – one folder per feature (agents, backlog, todo, accounts, drivers, sheet, 3d, alerts, theme, …),
+  each with its own components, hooks and tests.
+- `src/api` – typed API client and the response types; the only place that calls `fetch`.
+- `src/hooks`, `src/lib` – small shared hooks (polling, focus, stored flags) and helpers (formatting, storage).
+- `src/demo` – the mock API. `installDemo()` wraps `window.fetch` and answers same-origin `/api/*` requests from a
+  `DemoServer` that holds all state in memory, with 80–260 ms of fake latency.
+
+## Run it
+
+Needs Node 24.
+
+```sh
+npm ci
+npm run dev        # the demo at http://localhost:5173
+npm run build      # a static site in dist/, works from any path (base './')
+npm run preview    # serve dist/
+```
+
+To point the dev server at a real back end instead of the demo:
+
+```sh
+VITE_LIVE_API=1 API_TARGET=https://your-server.example npm run dev
+```
+
+## Test
+
+```sh
+npm test           # 228 tests in 35 files (Vitest + jsdom)
+npm run coverage   # with coverage
+npm run check      # typecheck, lint, format check, tests, build – what CI runs
+```
+
+Tests cover the API client, hooks, the features through Testing Library (roles and labels, not CSS selectors), the
+plug-in message contract, and the demo server's routes and data invariants.
+
+## What is mocked, and why
+
+The real panel talks to a local server that runs agents in terminals, reads a Git-backed board and reads account usage.
+None of that can be public, so the demo replaces it:
+
+| Real                        | In the demo                                                          |
+| --------------------------- | -------------------------------------------------------------------- |
+| Local API server            | `DemoServer`, an in-memory implementation of every route the UI uses |
+| Agent terminals             | `public/demo/terminal.html`, which types scripted agent sessions     |
+| Board of real project cards | 200 invented cards for an invented recipe app, from a seeded random  |
+| Claude accounts and usage   | Three made-up accounts with invented usage                           |
+| Starting an agent           | Adds a scripted terminal tab; nothing runs                           |
+
+The data is generated from a fixed seed, so every visit looks the same, and dates are relative to today, so it never
+looks stale. Changes (new to-dos, started agents) live until you reload.
+
+## Deploy
+
+The build is a static site. `wrangler.jsonc` deploys `dist/` to Cloudflare as static assets:
+
+```sh
+CLOUDFLARE_API_TOKEN=… CLOUDFLARE_ACCOUNT_ID=… npm run deploy
+```
+
+## Licence
+
+[MIT](LICENSE)

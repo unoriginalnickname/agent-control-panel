@@ -1,0 +1,137 @@
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import type { Notice } from '../api/notice'
+import type { Backlog, HubState, LaunchOptions, PluginsAnswer, SheetRequest, TodoList } from '../api/types'
+import { useApi } from '../hooks/useApi'
+import { useNow } from '../hooks/useNow'
+import { accountLooks, everydayLook } from '../features/accounts/accountView'
+import { AgentsTab } from '../features/agents/AgentsTab'
+import { useAlerts } from '../features/alerts/useAlerts'
+import { BacklogTab } from '../features/backlog/BacklogTab'
+import { parseSheet } from '../features/plugins/messages'
+import type { LinkHandlers } from '../features/plugins/usePluginLink'
+import { StartSheet } from '../features/sheet/StartSheet'
+import { Sky } from '../features/sky/Sky'
+import { applyTheme, savedTheme, type ThemeName } from '../features/theme/themes'
+import { TodoTab } from '../features/todo/TodoTab'
+import { Header } from './Header'
+import { PluginFrame } from './PluginFrame'
+import { tabList, tabOf } from './tabs'
+import { useCosts } from './useCosts'
+import { useHeadHeight } from './useHeadHeight'
+import { usePlanetAccounts } from './usePlanetAccounts'
+import { useTabRoute } from './useTabRoute'
+
+/**
+ * The hub page: tabs Agents, Backlog, To-do, then any other plug-in. Nothing sits above a tab's work but the header.
+ * Everything comes from server.py's /api routes. Plug-ins talk to the page through usePluginLink and
+ * public/connector.js; the one with "place": "agents" is the Agents tab's workspace (the terminal), the others get
+ * their own tab.
+ */
+export function App() {
+  const now = useNow(30000)
+  const { tab, opened, pick } = useTabRoute()
+  const state = useApi<HubState>('/api/state', 15000)
+  const plugins = useApi<PluginsAnswer>('/api/plugins', 4000)
+  const launch = useApi<LaunchOptions>('/api/launch', 30000, tab === 'agents')
+  const backlog = useApi<Backlog>('/api/backlog', 60000, opened.has('backlog'))
+  const todo = useApi<TodoList>('/api/todo', 30000, opened.has('todo'))
+  const costs = useCosts()
+  const [theme, setTheme] = useState<ThemeName>(savedTheme)
+  const [sheet, setSheet] = useState<SheetRequest | null>(null)
+  const [sky, setSky] = useState(false)
+  const [notice, setNotice] = useState<Notice | null>(null)
+  const headRef = useHeadHeight<HTMLElement>()
+
+  const st = state.data
+  const all = plugins.data?.plugins ?? []
+  const term = all.find((p) => p.place === 'agents')
+  const others = all.filter((p) => p !== term)
+  const looks = useMemo(() => accountLooks(st, now), [st, now])
+  const everyday = useMemo(() => everydayLook(st, looks), [st, looks])
+  const accounts = usePlanetAccounts(looks, everyday)
+
+  const tabs = tabList(st, term, others)
+  // an unknown #tab (a typo, a plug-in that is gone) would show an empty page: once the plug-ins are known, go to Agents
+  const unknownTab = Boolean(plugins.data) && !tabs.some((t) => t.id === tab)
+  useEffect(() => {
+    if (unknownTab) pick('agents')
+  }, [unknownTab, pick])
+  const alerts = useAlerts(st?.needs_you, pick)
+
+  const closeSky = useCallback(() => {
+    setSky(false)
+  }, [])
+  const closeSheet = useCallback(() => {
+    setSheet(null)
+  }, [])
+  const started = (n: Notice) => {
+    setNotice(n)
+    void state.reload()
+    pick('agents')
+  }
+  const changeTheme = (t: ThemeName) => {
+    applyTheme(t)
+    setTheme(t)
+  }
+  // what every plug-in page may ask of the hub
+  const handlers = useMemo<LinkHandlers>(
+    () => ({
+      sheet: (d) => {
+        const r = parseSheet(d)
+        if (r) setSheet(r)
+      },
+      tab: (id) => {
+        if (typeof id === 'string') pick(tabOf(id))
+      },
+    }),
+    [pick],
+  )
+  const values = useMemo(() => ({ accounts, theme }), [accounts, theme])
+
+  return (
+    <div className="hub">
+      <Header
+        headRef={headRef}
+        tabs={tabs}
+        tab={tab}
+        onPick={pick}
+        offline={Boolean(state.error)}
+        alerts={alerts}
+        theme={theme}
+        onTheme={changeTheme}
+        onSky={() => {
+          setSky(true)
+        }}
+      />
+      <main className={tab === 'agents' || tab === 'backlog' ? 'wide' : ''}>
+        <AgentsTab
+          on={tab === 'agents'}
+          state={st}
+          opts={launch.data}
+          looks={looks}
+          everyday={everyday}
+          costs={costs}
+          plugin={term}
+          linkValues={values}
+          linkHandlers={handlers}
+          notice={notice}
+          onNotice={setNotice}
+          onReload={state.reload}
+        />
+        {opened.has('backlog') && (
+          <BacklogTab show={tab === 'backlog'} data={backlog.data} state={st} dark={theme === 'dark'} costs={costs} />
+        )}
+        {tab === 'todo' && <TodoTab data={todo.data} onChange={todo.set} reload={todo.reload} />}
+        {others
+          .filter((p) => opened.has(p.id))
+          .map((p) => (
+            <PluginFrame key={p.id} p={p} show={tab === p.id} values={values} handlers={handlers} />
+          ))}
+      </main>
+      {sky && <Sky onClose={closeSky} />}
+      {sheet && (
+        <StartSheet req={sheet} now={now} looks={looks} onClose={closeSheet} onStarted={started} costs={costs} />
+      )}
+    </div>
+  )
+}

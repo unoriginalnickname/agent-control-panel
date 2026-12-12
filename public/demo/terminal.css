@@ -1,0 +1,163 @@
+/* The demo's terminal stand-in: panes of agent output in a grid, dark in both themes like a real terminal. */
+:root {
+  --bg: #05080c;
+  --pane: #070b10;
+  --line: #1a2430;
+  --text: #d7e3ee;
+  --mut: #7f8fa0;
+  --ok: #6dfc9b;
+  --warn: #ffb35c;
+  --acc: #5cc8ff;
+  --mono: 'JetBrains Mono', ui-monospace, 'Cascadia Mono', 'SF Mono', Consolas, monospace;
+  --sans: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  color-scheme: dark;
+}
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font: 13px/1.55 var(--mono);
+  overflow: hidden;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 1), minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
+  gap: 10px;
+  height: 100%;
+  padding: 10px;
+}
+.pane {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--pane);
+  overflow: hidden;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+.pane.active {
+  border-color: var(--hue, var(--acc));
+  box-shadow:
+    0 0 0 1px var(--hue, var(--acc)),
+    0 0 24px -8px var(--hue, var(--acc));
+}
+.pane.min {
+  grid-row: span 1;
+  max-height: 38px;
+}
+.pane.min .out {
+  display: none;
+}
+.head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 6px 0 10px;
+  border-bottom: 1px solid var(--line);
+  font: 500 13px var(--sans);
+  color: var(--text);
+  cursor: default;
+  user-select: none;
+}
+.head img,
+.head .dot {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  flex: none;
+}
+.head .dot {
+  background: radial-gradient(circle at 35% 35%, #fff8, var(--hue, var(--acc)) 45%, #0008);
+}
+.head .name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.head .state {
+  font: 12px var(--mono);
+  color: var(--mut);
+}
+.head .state.run {
+  color: var(--ok);
+}
+.head button {
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--mut);
+  font: 15px var(--sans);
+  cursor: pointer;
+}
+.head button:hover,
+.head button:focus-visible {
+  background: #ffffff14;
+  color: var(--text);
+  outline: none;
+}
+.out {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 8px 14px 14px;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+.out .you {
+  color: var(--hue, var(--acc));
+}
+.out .ok {
+  color: var(--ok);
+}
+.out .tool {
+  color: #9fd2ff;
+}
+.out .verdict {
+  color: var(--warn);
+  font-weight: 600;
+}
+.cursor {
+  display: inline-block;
+  width: 0.6em;
+  height: 1.1em;
+  margin-left: 1px;
+  vertical-align: text-bottom;
+  background: var(--text);
+  animation: blink 1s steps(2) infinite;
+}
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cursor {
+    animation: none;
+  }
+}
+.alone {
+  max-width: 34em;
+  margin: 20vh auto;
+  font: 15px/1.6 var(--sans);
+  color: var(--mut);
+}
+.alone a {
+  color: var(--acc);
+}

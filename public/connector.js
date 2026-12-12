@@ -1,0 +1,88 @@
+// The hub connector (the plug-in contract). A plug-in page shown in the hub's frame loads this file from
+// the hub itself, so it never needs to know the hub's port:
+//
+//   if (window.parent !== window && document.referrer) {
+//     const s = document.createElement('script')
+//     s.src = new URL(document.referrer).origin + '/connector.js'
+//     s.onload = () => { hub.on('accounts', ...); hub.ready() }
+//     document.head.appendChild(s)
+//   }
+//
+// window.hub:
+//   hub.on(type, fn)     fn(data) for each message the hub sends (and at once for the last one already sent)
+//   hub.send(type, data) a message to the hub
+//   hub.ready()          tells the hub the page listens; the hub then sends everything the plug-in "uses". Said again
+//                        every 300 ms until the hub answers (the page may load before the hub listens to its frame)
+//
+// What the hub sends (the manifest's "uses" picks which):
+//   accounts  [{id, tag, label, colour, status, icon}]   the account slots, plus id '' = the everyday login (an agent's tab shows its account by id);
+//                                          icon = a still PNG data: URL of the account's planet (null without WebGL)
+//   theme     'dark' | 'light'
+//   shown     true | false                 whether the plug-in is on screen now
+//   tablist   'hub'                        the hub draws the page's tab list itself: hide your own
+//   select    {id}                         show this tab (the owner clicked its row in the hub's list)
+//   close     {id}                         close this tab (the hub already asked the owner when it still runs)
+//   view      'all' | 'single' | [ids]    the grid: every running tab, one, or these tabs side by side
+//   add       {id, at?, after?}          put this tab in the grid (before / after tab 'at', else at the end)
+//   rename    {id, name}                 the owner's own name for the tab ('' = the automatic name again)
+//   parent    {id, parent}                 a row moved under another ('' = top level): the page tells its server
+// What a page may send (the manifest's "gives" lists which; the hub ignores the rest):
+//   sheet     {card?, kind?, handoff?}     open the hub's Start agent sheet
+//   tab       '<tab id>'                   show one of the hub's tabs
+//   needs     [{key, text, tone}]          the page's own Needs you items (replaces its earlier ones)
+//   open      {id, name, account, alive}   what the page shows now (the terminal: its open tab)
+//   tabs      {active, view: [ids in the grid, [] = single], tabs: [{id, name, run, title, label, account, alive,
+//              exit, parent, unseen}],
+//              subs: [{id, parent, type, description, state}]}   the tab tree for the hub to draw (with "tablist")
+//
+// Only the hub that served this file is listened to and written to (its origin), and only from the parent window.
+;(function () {
+  if (window.hub) return
+  const me = document.currentScript && document.currentScript.src
+  const origin = me ? new URL(me).origin : ''
+  const fns = {},
+    last = {}
+  let heard = false,
+    again = null
+  window.addEventListener('message', (e) => {
+    if (e.source !== window.parent || e.origin !== origin) return
+    const m = e.data
+    if (!m || m.hub !== 1 || typeof m.type !== 'string') return
+    heard = true
+    if (again) {
+      clearInterval(again)
+      again = null
+    }
+    last[m.type] = m.data
+    for (const fn of fns[m.type] || []) {
+      try {
+        fn(m.data)
+      } catch (err) {
+        console.error(err)
+      }
+    }
+  })
+  const send = (type, data) => {
+    if (origin) window.parent.postMessage({ hub: 1, type, data }, origin)
+  }
+  window.hub = {
+    framed: true,
+    origin,
+    on(type, fn) {
+      ;(fns[type] = fns[type] || []).push(fn)
+      if (type in last) fn(last[type])
+    },
+    send,
+    ready() {
+      send('ready')
+      if (heard || again) return
+      let n = 0
+      again = setInterval(() => {
+        if (heard || ++n > 100) {
+          clearInterval(again)
+          again = null
+        } else send('ready')
+      }, 300)
+    },
+  }
+})()

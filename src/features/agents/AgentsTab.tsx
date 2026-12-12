@@ -1,0 +1,142 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import type { Notice } from '../../api/notice'
+import type { Costs, HubState, LaunchOptions, Plugin } from '../../api/types'
+import { framedPage } from '../../lib/watch'
+import { AccountRows } from '../accounts/AccountRows'
+import type { AccountLook } from '../accounts/accountView'
+import { Drivers } from '../drivers/Drivers'
+import { NewAgentDialog } from './NewAgentDialog'
+import { TerminalDropZone, type Box } from './TerminalDropZone'
+import { TerminalOff } from './TerminalOff'
+import { Toast } from './Toast'
+import { AgentTree } from './tree/AgentTree'
+import type { LinkHandlers, LinkValues } from '../plugins/usePluginLink'
+import { useTerminal } from './useTerminal'
+
+export interface AgentsTabProps {
+  on: boolean
+  state: HubState | null
+  opts: LaunchOptions | null
+  looks: readonly AccountLook[]
+  everyday: AccountLook
+  costs: Costs | null
+  plugin: Plugin | undefined
+  /** What the terminal page is kept told (accounts, theme). */
+  linkValues: LinkValues
+  /** What any plug-in page may ask of the hub (open the Start sheet, show a tab). */
+  linkHandlers: LinkHandlers
+  notice: Notice | null
+  onNotice: (n: Notice | null) => void
+  onReload: () => unknown
+}
+
+/**
+ * The Agents tab: the workspace fills the width (the agent list beside the terminal plug-in; the list's + opens New
+ * agent over it). Below it, the drivers beside one row per account with every detail and Log in.
+ */
+export function AgentsTab(p: AgentsTabProps) {
+  const { on, plugin, looks, everyday, notice, onNotice } = p
+  const frame = useRef<HTMLIFrameElement>(null)
+  const terminal = useTerminal(frame, plugin, p.linkValues, on, p.linkHandlers)
+  const [adding, setAdding] = useState(false)
+  // a row being dragged, and where the terminal's frame is (its drop zone lies over it)
+  const [drag, setDrag] = useState<{ id: string; box: Box } | null>(null)
+  const page = plugin?.running && plugin.page ? framedPage(plugin.page) : null
+  const tree = page ? terminal.tree : null
+
+  // opening the tab shows the workspace (it is at the top; drivers and accounts are below it)
+  useEffect(() => {
+    if (on) window.scrollTo({ top: 0 })
+  }, [on])
+
+  const onDrag = (id: string | null) => {
+    const f = frame.current
+    setDrag(
+      id && f
+        ? { id, box: { left: f.offsetLeft, top: f.offsetTop, width: f.offsetWidth, height: f.offsetHeight } }
+        : null,
+    )
+  }
+  const onDrop = (id: string, x: number, y: number) => {
+    const f = frame.current?.getBoundingClientRect()
+    setDrag(null)
+    if (id && f) terminal.add(id, { x: x - f.left, y: y - f.top })
+  }
+  const dismiss = useCallback(() => {
+    onNotice(null)
+  }, [onNotice])
+  const openAccount =
+    terminal.open && (terminal.open.account ? looks.find((v) => v.id === terminal.open?.account) : everyday)
+  const startNew = () => {
+    setAdding(true)
+  }
+
+  return (
+    <div className={'agents-tab' + (on ? '' : ' away')} aria-hidden={!on}>
+      <section
+        className={'term' + (page && openAccount ? ' lit' : '') + (page && tree ? ' has-tree' : '')}
+        style={openAccount ? { '--acc': openAccount.hex } : undefined}
+        aria-label="Agent terminals"
+      >
+        {page && tree && (
+          <AgentTree
+            tree={tree}
+            looks={looks}
+            everyday={everyday}
+            onPick={terminal.select}
+            onClose={terminal.close}
+            onView={terminal.view}
+            onAdd={terminal.add}
+            onRename={terminal.rename}
+            onMove={terminal.move}
+            onDrag={onDrag}
+            onNew={startNew}
+            adding={adding}
+          />
+        )}
+        {page && (
+          <iframe
+            ref={frame}
+            key={page}
+            title="Agent terminals"
+            src={page}
+            className="plugin-frame"
+            allow="clipboard-read; clipboard-write"
+          />
+        )}
+        {drag && <TerminalDropZone box={drag.box} dragging={drag.id} onDrop={onDrop} />}
+        {page && !tree && (
+          <button
+            type="button"
+            className="at-new term-new"
+            onClick={startNew}
+            aria-haspopup="dialog"
+            aria-expanded={adding}
+          >
+            <span className="at-plus" aria-hidden="true">
+              +
+            </span>
+            <span>New agent</span>
+          </button>
+        )}
+        {!page && <TerminalOff plugin={plugin} onNew={startNew} />}
+        {adding && (
+          <NewAgentDialog
+            state={p.state}
+            opts={p.opts}
+            looks={looks}
+            onStarted={onNotice}
+            onClose={() => {
+              setAdding(false)
+            }}
+          />
+        )}
+        {notice && <Toast notice={notice} onDismiss={dismiss} />}
+      </section>
+      <div className="below">
+        <Drivers on={on} looks={looks} />
+        <AccountRows looks={looks} costs={p.costs} onNotice={onNotice} onReload={p.onReload} />
+      </div>
+    </div>
+  )
+}

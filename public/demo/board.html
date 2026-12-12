@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Board (demo stand-in)</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="board.css" />
+  </head>
+  <body>
+    <header class="top">
+      <h1>Pantry board</h1>
+      <input id="find" type="search" placeholder="Filter cards" aria-label="Filter cards" />
+      <span id="count" class="count"></span>
+    </header>
+    <main id="cols" class="cols"></main>
+    <p id="alone" class="alone" hidden>
+      This page is the demo's stand-in for the Backlog.md board. It runs inside the control panel:
+      <a href="../#backlog">open the demo</a>.
+    </p>
+    <script src="board.js"></script>
+  </body>
+</html>
