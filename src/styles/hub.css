@@ -44,12 +44,6 @@ h2.big {
 .mut {
   color: var(--mut);
 }
-.fg {
-  color: var(--fg);
-}
-.block {
-  display: block;
-}
 .strong {
   font-weight: 600;
 }
@@ -82,10 +76,6 @@ h2.big {
   background: var(--mut);
   display: inline-block;
 }
-.dot.big {
-  width: 10px;
-  height: 10px;
-}
 .dot.ok {
   background: var(--ok);
 }
@@ -100,9 +90,6 @@ h2.big {
 }
 .dot.mut {
   background: var(--mut);
-}
-.dot.off {
-  background: var(--track);
 }
 .tag {
   font-size: 13px;
@@ -267,20 +254,8 @@ main {
 .row:last-child {
   border-bottom: 0;
 }
-.wrap {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 24px;
-  align-items: flex-start;
-}
-.grow1 {
-  flex: 1 1 300px;
-}
 .grow2 {
   flex: 2 1 320px;
-}
-.grow3 {
-  flex: 3 1 420px;
 }
 
 .status {
@@ -385,57 +360,12 @@ textarea:focus {
   border-radius: 4px;
   background: var(--c1);
 }
-.track.mini {
-  width: 48px;
-  height: 6px;
-}
 .track.wide {
   width: 120px;
   height: 6px;
 }
-.bar {
-  flex: 1 1 170px;
-  min-width: 150px;
-}
-.bar-head {
-  display: flex;
-  justify-content: space-between;
-  font-size: 13px;
-  color: var(--mut);
-}
-.bar-head .strong,
-.bar .strong {
-  color: var(--fg);
-}
-.bar .track {
-  margin: 6px 0 4px;
-}
 
 /* accounts */
-.account {
-  gap: 16px 32px;
-  padding: 20px 24px;
-}
-.account-name {
-  flex: 1 1 220px;
-  min-width: 0;
-}
-.account-name .line {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-.account-name .name {
-  font-size: 16px;
-  font-weight: 600;
-}
-.actions {
-  display: flex;
-  gap: 8px;
-  flex: 0 0 auto;
-  flex-wrap: wrap;
-}
 .advice {
   flex: 1 1 100%;
   font-size: 14px;
@@ -627,8 +557,7 @@ textarea:focus {
   }
 }
 
-/* the Agents tab: workspace first; left column Start agent, Drivers; right the
-   terminal pinned to the window height; the accounts below */
+/* the Agents tab: the terminal workspace pinned to the window height, drivers and accounts below it */
 .agents-tab {
   display: flex;
   flex-direction: column;
@@ -646,20 +575,6 @@ textarea:focus {
 /* the Agents tab uses the whole width: the terminal is the work */
 main.wide {
   max-width: none;
-}
-.agents {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 20px;
-  align-items: flex-start;
-}
-.side {
-  flex: 1 1 340px;
-  max-width: 420px;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  min-width: 0;
 }
 .term {
   position: relative;
@@ -689,52 +604,7 @@ main.wide {
     grid-template-columns: minmax(0, 1fr);
   }
 }
-.corner {
-  position: absolute;
-  top: 52px;
-  right: 18px;
-  width: 120px;
-  display: grid;
-  justify-items: center;
-  gap: 4px;
-  pointer-events: none;
-  text-align: center;
-  font:
-    600 12px/1.35 'JetBrains Mono',
-    monospace;
-  color: #e8f4ff;
-  opacity: 0.92;
-}
-.start {
-  padding: 14px 16px 16px;
-  display: grid;
-  gap: 10px;
-}
-.start h2 {
-  margin: 0;
-}
-.start .rec {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  font-size: 13px;
-  color: var(--mut);
-}
-.start .rec b {
-  color: var(--fg);
-  font-weight: 600;
-}
-.start form {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 10px;
-}
-.start form .folder,
-.start form button,
-.start form .pick {
-  grid-column: 1 / -1;
-}
-/* the chosen account under a Start dropdown: planet, tag in the account's colour, its state in the state's colour */
+/* the chosen account under an account dropdown: planet, tag in the account's colour, its state in the state's colour */
 .pick {
   display: flex;
   align-items: center;
@@ -893,18 +763,6 @@ main > .plugin-frame {
   gap: 8px;
   color: #e8f4ff;
 }
-.session {
-  display: flex;
-  gap: 10px;
-  align-items: flex-start;
-}
-.session .dot {
-  margin-top: 6px;
-}
-.session.ended {
-  opacity: 0.6;
-}
-.handoff,
 .driver {
   border: 1px solid var(--line);
   border-radius: 12px;
@@ -913,20 +771,7 @@ main > .plugin-frame {
   flex-direction: column;
   gap: 8px;
 }
-.handoff-head {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 8px;
-}
-.driver .line {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 6px 10px;
-}
 .decision,
-.handoff,
 .advice {
   overflow-wrap: anywhere;
 }
@@ -951,9 +796,6 @@ main > .plugin-frame {
   white-space: pre;
 }
 @media (max-width: 960px) {
-  .side {
-    max-width: none;
-  }
   .term {
     position: relative;
     top: auto;
@@ -1368,30 +1210,6 @@ details.driver .status.ok::before {
   }
 }
 
-/* half screen: the workspace order is Start agent, the terminal, then Drivers (the terminal was below
-   everything at 960 px) */
-@media (max-width: 960px) {
-  .agents {
-    flex-direction: column;
-    align-items: stretch;
-    flex-wrap: nowrap;
-  }
-  .side {
-    display: contents;
-  }
-  .agents .start {
-    order: 0;
-  }
-  .agents > .side > [role='status'] {
-    order: 1;
-  }
-  .agents .term {
-    order: 2;
-  }
-  .agents .side > section:not(.start) {
-    order: 3;
-  }
-}
 details.driver {
   padding: 6px 12px;
 }
@@ -1748,7 +1566,6 @@ h2.spread > :last-child {
   font-size: 13px;
   color: #dfe8f1;
 }
-.at-row.child .at-name,
 .at-row[data-depth]:not([data-depth='0']) .at-name {
   font-size: 12.5px;
 }
