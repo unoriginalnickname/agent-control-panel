@@ -130,7 +130,11 @@ export interface HubState {
   needs_you?: NeedItem[]
   accounts?: AccountsStatus
   drivers?: DriverSummary[]
-  backlog?: { tiles?: Partial<BacklogTiles> }
+  /** `tiles`: the first board's numbers; `other`: the second board's counts. */
+  backlog?: {
+    tiles?: Partial<BacklogTiles>
+    other?: { open?: number; awaiting_review?: number; blocked?: number } | null
+  }
   todo_now?: TodoItem[]
   /** `{ card number: sessions on it, newest first }` */
   on_card?: Record<string, CardSession[]>
@@ -173,7 +177,8 @@ export interface SheetRequest {
 
 export interface SheetDraft extends LaunchOptions {
   title?: string
-  card?: number | null
+  /** A TASK card's number, or another board's id (`'DEV-8'`). */
+  card?: number | string | null
   card_status?: string | null
   kind?: SheetKind | null
   handoff?: string | null
@@ -190,7 +195,7 @@ export interface LaunchRequest {
   folder: string
   profile: string
   account: string
-  card?: number | null
+  card?: number | string | null
   kind?: SheetKind | null
   handoff?: string | null
   message?: string

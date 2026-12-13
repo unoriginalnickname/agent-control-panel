@@ -1,4 +1,5 @@
 import type { NeedItem } from '../../api/types'
+import { cardName } from '../../lib/fmt'
 
 /**
  * One key per thing that needs the owner. Words that change while it is the same thing (a percent, a login text)
@@ -51,7 +52,7 @@ export function notesFor(fresh: readonly NeedItem[]): Note[] {
     return [{ title: `${fresh.length} new things need you`, body, tag: 'hub-many', item: null }]
   }
   return fresh.map((n) => ({
-    title: `${WHAT[n.kind] ?? 'Needs you'}${n.card != null ? `: TASK-${n.card}` : ''}`,
+    title: `${WHAT[n.kind] ?? 'Needs you'}${n.card != null ? `: ${cardName(n.card)}` : ''}`,
     body: n.text,
     tag: alertKey(n),
     item: n,

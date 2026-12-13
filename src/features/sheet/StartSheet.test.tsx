@@ -35,6 +35,12 @@ function setup(answer: unknown = draft) {
 }
 
 describe('StartSheet', () => {
+  it('names a card of another board by its id and offers it no driver', async () => {
+    setup({ ...draft, card: 'DEV-8', title: 'BOARD-SPACE: the board is narrow' })
+    expect(await screen.findByRole('heading', { name: 'DEV-8 BOARD-SPACE' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Start driver instead' })).not.toBeInTheDocument()
+  })
+
   it('shows the server draft: the card, its spend and who is on it', async () => {
     const { server } = setup()
     expect(await screen.findByRole('heading', { name: 'TASK-42 LOGIN-FIX' })).toBeInTheDocument()

@@ -44,6 +44,8 @@ describe('tabList', () => {
   it('keeps Backlog green with no cards waiting, amber when one is blocked', () => {
     expect(tabList(state({ backlog: { tiles: { open: 3 } } }), undefined, [])[1]).toMatchObject({ dot: 'ok', count: 3 })
     expect(tabList(state({ backlog: { tiles: { blocked: 1 } } }), undefined, [])[1]?.dot).toBe('warn')
+    const two = { tiles: { open: 3 }, other: { open: 2, awaiting_review: 1 } }
+    expect(tabList(state({ backlog: two }), undefined, [])[1]).toMatchObject({ dot: 'warn', count: 5 })
   })
   it('greys Agents while the terminal is off', () => {
     expect(tabList(state(), plugin({ running: false }), [])[0]?.dot).toBe('mut')

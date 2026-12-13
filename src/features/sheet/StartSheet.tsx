@@ -7,7 +7,7 @@ import { Status } from '../../components/Status'
 import { useApi } from '../../hooks/useApi'
 import { useKey } from '../../hooks/useKey'
 import { useRestoreFocus } from '../../hooks/useRestoreFocus'
-import { money, plural, splitTitle, whoText } from '../../lib/fmt'
+import { cardName, money, plural, splitTitle, whoText } from '../../lib/fmt'
 import { AccountOptions } from '../accounts/AccountOptions'
 import { AccountPick } from '../accounts/AccountPick'
 import { useAccounts } from '../accounts/AccountsContext'
@@ -25,8 +25,8 @@ export interface StartSheetProps {
 
 /**
  * The Start sheet: work on a card, review it, or continue from a handoff. The server drafts it (recommended account,
- * folder, a first message the owner may edit, who is on the card already); Start agent posts it. On a work card it can
- * start the card's driver instead.
+ * folder, a first message the owner may edit, who is on the card already); Start agent posts it. On a TASK work card
+ * it can start the card's driver instead (drivers run TASK cards only).
  */
 export function StartSheet({ request, now, onClose, onStarted }: StartSheetProps) {
   const { looks, costs } = useAccounts()
@@ -88,7 +88,7 @@ export function StartSheet({ request, now, onClose, onStarted }: StartSheetProps
         <div>
           <div className="sub">{data?.kind ? KIND_TITLE[data.kind] : 'Start an agent'}</div>
           <h2 id="sheet-h" className="big">
-            {data?.card != null ? `TASK-${data.card}` : 'Handoff'} {title.key}
+            {data?.card != null ? cardName(data.card) : 'Handoff'} {title.key}
           </h2>
           <div className="sub">
             {title.rest}
@@ -155,7 +155,7 @@ export function StartSheet({ request, now, onClose, onStarted }: StartSheetProps
             </label>
             {startError && <Status tone="alarm">{startError}</Status>}
             <div className="sheet-actions">
-              {data.kind === 'work' && data.card != null && (
+              {data.kind === 'work' && typeof data.card === 'number' && (
                 <button
                   type="button"
                   className="btn ghost"

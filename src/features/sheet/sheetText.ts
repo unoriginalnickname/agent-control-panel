@@ -14,7 +14,7 @@ export function draftUrl(req: SheetRequest): string {
 }
 
 /** What has been spent on the card so far, when it is at least a cent. */
-export function cardSpend(costs: Costs | null, card: number | null | undefined): CardSpend | null {
+export function cardSpend(costs: Costs | null, card: number | string | null | undefined): CardSpend | null {
   if (card == null) return null
   const c = costs?.cards?.find((x) => x.card === card)
   return c && c.usd >= 0.01 ? c : null
