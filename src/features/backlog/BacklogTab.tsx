@@ -3,9 +3,11 @@ import type { Backlog, BoardStatus, HubState } from '../../api/types'
 import { Status } from '../../components/Status'
 import { useApi } from '../../hooks/useApi'
 import { useStoredFlag } from '../../hooks/useStoredFlag'
+import { storage } from '../../lib/storage'
 import { Stats } from './Stats'
 
 const FOLD_KEY = 'hubStatsFolded'
+const PICK_KEY = 'hubBoard'
 
 export interface BacklogTabProps {
   shown: boolean
@@ -21,20 +23,47 @@ export interface BacklogTabProps {
  */
 export function BacklogTab({ shown, data, state, dark }: BacklogTabProps) {
   const board = useApi<BoardStatus>('/api/board', 5000, shown)
-  // the frame is made when the board first answers and then left alone: through a restart of the board the page
-  // keeps its place and reconnects by itself
-  const [url, setUrl] = useState<string | null>(null)
-  const live = board.data?.running ? board.data.url : null
-  if (live && live !== url) setUrl(live)
+  const boards = board.data ? [board.data, ...(board.data.more ?? [])] : []
+  const [picked, setPicked] = useState(() => storage.get(PICK_KEY))
+  const current = boards.find((b) => b.name === picked) ?? boards[0]
+  const main = current === boards[0]
+  // one frame per board that has been looked at, made when that board first answers and then left alone: through
+  // a restart of the board the page keeps its place and reconnects by itself
+  const [urls, setUrls] = useState<Record<string, string>>({})
+  const name = current?.name ?? ''
+  if (current?.running && urls[name] !== current.url) setUrls({ ...urls, [name]: current.url })
   const [folded, fold] = useStoredFlag(FOLD_KEY)
+  function pick(next: string) {
+    storage.set(PICK_KEY, next)
+    setPicked(next)
+  }
 
   return (
-    <div className={'backlog-tab' + (folded ? ' folded' : '')} hidden={!shown}>
-      {shown && <Stats data={data} state={state} dark={dark} folded={folded} onFold={fold} />}
+    <div className={'backlog-tab' + (!main ? ' wide' : folded ? ' folded' : '')} hidden={!shown}>
+      {/* the numbers are the first board's: another board gets the whole width */}
+      {shown && main && <Stats data={data} state={state} dark={dark} folded={folded} onFold={fold} />}
       <section className="bl-board" aria-label="Backlog.md board">
-        {board.data && !board.data.running && (
+        {boards.length > 1 && (
+          <div className="bl-pick" role="group" aria-label="Which board">
+            {boards.map((b) => (
+              <button
+                key={b.name}
+                type="button"
+                aria-pressed={b === current}
+                onClick={() => {
+                  pick(b.name ?? '')
+                }}
+              >
+                {b.name}
+              </button>
+            ))}
+          </div>
+        )}
+        {current && !current.running && (
           <Status tone="warn" className="bl-board-off" role="status">
-            <span>{board.data.error ?? (url ? 'The board stopped: starting it again…' : 'Starting the board…')}</span>
+            <span>
+              {current.error ?? (urls[name] ? 'The board stopped: starting it again…' : 'Starting the board…')}
+            </span>
           </Status>
         )}
         {board.error && !board.data && (
@@ -42,9 +71,16 @@ export function BacklogTab({ shown, data, state, dark }: BacklogTabProps) {
             <span>{board.error}</span>
           </Status>
         )}
-        {url && (
-          <iframe title="Backlog.md" src={url} className="plugin-frame" allow="clipboard-read; clipboard-write" />
-        )}
+        {Object.entries(urls).map(([key, url]) => (
+          <iframe
+            key={key}
+            title={key === (boards[0]?.name ?? '') ? 'Backlog.md' : `Backlog.md: ${key}`}
+            src={url}
+            className="plugin-frame"
+            allow="clipboard-read; clipboard-write"
+            hidden={key !== name}
+          />
+        ))}
       </section>
     </div>
   )

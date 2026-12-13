@@ -60,6 +60,40 @@
   border: 1px solid var(--line);
   background: var(--panel);
 }
+/* more than one board: a quiet row to pick one, over the frame */
+.backlog-tab.wide {
+  grid-template-columns: minmax(0, 1fr);
+}
+.bl-board {
+  display: flex;
+  flex-direction: column;
+}
+.bl-board .plugin-frame {
+  flex: 1;
+  min-height: 0;
+}
+.bl-pick {
+  display: flex;
+  gap: 4px;
+  padding: 6px 8px;
+}
+.bl-pick button {
+  border: 0;
+  background: none;
+  color: var(--mut);
+  font: inherit;
+  font-size: 13px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.bl-pick button[aria-pressed='true'] {
+  background: var(--panel2);
+  color: var(--fg);
+}
+.bl-pick ~ .bl-board-off {
+  top: 52px;
+}
 .bl-board-off {
   position: absolute;
   z-index: 2;

@@ -307,6 +307,10 @@ export interface Backlog {
 }
 
 export interface BoardStatus {
+  /** With more than one board: what the switch calls this one. */
+  name?: string
+  /** The other boards. */
+  more?: BoardStatus[]
   url: string
   running: boolean
   error: string | null

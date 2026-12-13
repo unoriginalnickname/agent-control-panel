@@ -70,6 +70,26 @@ describe('App', () => {
     expect(location.hash).toBe('')
   })
 
+  it('switches between the boards, keeps both loaded and remembers the choice', async () => {
+    const other = { name: 'Everything else', url: 'https://other.example/', running: true, error: null }
+    serve([], {
+      'GET /api/board': { name: 'Fallout', url: 'https://board.example/', running: true, error: null, more: [other] },
+    })
+    const user = userEvent.setup()
+    render(<App />)
+    await user.click(screen.getByRole('button', { name: /Backlog/ }))
+    expect(await screen.findByTitle('Backlog.md')).toHaveAttribute('src', 'https://board.example/')
+    expect(screen.queryByTitle('Backlog.md: Everything else')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Everything else' }))
+    expect(screen.getByTitle('Backlog.md: Everything else')).toHaveAttribute('src', 'https://other.example/')
+    expect(screen.getByTitle('Backlog.md')).not.toBeVisible()
+    expect(screen.queryByText('12 open')).not.toBeInTheDocument()
+    expect(localStorage.getItem('hubBoard')).toBe('Everything else')
+    await user.click(screen.getByRole('button', { name: 'Fallout' }))
+    expect(screen.getByTitle('Backlog.md')).toBeVisible()
+    expect(screen.getByTitle('Backlog.md: Everything else')).not.toBeVisible()
+  })
+
   it('follows the address hash, and sends an unknown tab back to Agents', async () => {
     serve()
     history.replaceState(null, '', '/#nowhere')
