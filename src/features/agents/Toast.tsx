@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import type { Notice } from '../../api/notice'
+import type { Notice } from '../../lib/notice'
 
 /** How long a message stays before it fades by itself (ms). */
 export const TOAST_MS = 12000

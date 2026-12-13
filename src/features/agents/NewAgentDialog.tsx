@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { post } from '../../api/client'
 import { errorText } from '../../lib/errors'
-import type { Notice } from '../../api/notice'
+import type { Notice } from '../../lib/notice'
 import type { LaunchOptions, LaunchResult } from '../../api/types'
 import { Status } from '../../components/Status'
 import { DEFAULT_FOLDER } from '../../config'

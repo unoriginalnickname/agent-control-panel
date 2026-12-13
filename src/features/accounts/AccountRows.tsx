@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { post } from '../../api/client'
 import { errorText } from '../../lib/errors'
-import type { Notice } from '../../api/notice'
+import type { Notice } from '../../lib/notice'
 import type { LoginResult, RefreshUsageResult } from '../../api/types'
 import { AccountRow } from './AccountRow'
 import { useAccounts } from './AccountsContext'

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { Notice } from '../../api/notice'
+import type { Notice } from '../../lib/notice'
 import type { LaunchOptions, Plugin } from '../../api/types'
 import { framedPage } from '../../lib/watch'
 import { AccountRows } from '../accounts/AccountRows'

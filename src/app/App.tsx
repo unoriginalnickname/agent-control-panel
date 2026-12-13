@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import type { Notice } from '../api/notice'
+import type { Notice } from '../lib/notice'
 import type { Backlog, HubState, LaunchOptions, PluginsAnswer, SheetRequest, TodoList } from '../api/types'
 import { useApi } from '../hooks/useApi'
 import { useNow } from '../hooks/useNow'

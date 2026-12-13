@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { post } from '../../api/client'
 import { errorText } from '../../lib/errors'
-import type { Notice } from '../../api/notice'
+import type { Notice } from '../../lib/notice'
 import type { DriverResult, LaunchResult, SheetDraft, SheetRequest } from '../../api/types'
 import { Status } from '../../components/Status'
 import { useApi } from '../../hooks/useApi'
