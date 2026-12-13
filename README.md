@@ -14,15 +14,19 @@ the browser on invented data**: there is no back end, no accounts and no real ag
 
 ## What it does
 
-- **Agents** – a tree of running agents and their helpers, a grid of live terminals, and a sheet to start a new agent
-  on a card with a chosen account, model and effort.
-- **Backlog** – a board of 200 cards with filters, stats folded into a side strip, a 30-day trend, and the cards that
-  wait on review.
+- **Agents** – a tree of running agents and their helpers, and a grid of live terminals. "New agent" starts one in a
+  chosen folder, with a chosen profile (model and effort) and account.
+- **Start sheet** – work on a card, review it, or continue from a handoff: the server drafts the account, the folder and
+  a first message you can edit, and says who is on the card already. In the demo, "Review" on a terminal opens it.
+- **Drivers** – each long-running driver with its card, state, jobs done and open questions; pause it, let it go on or
+  finish it.
+- **Backlog** – a board of 200 cards in a frame, with a text filter, and beside it the stats: what is open, blocked or
+  waiting for review, a 30-day trend and more, in a side strip that folds away.
 - **To-do** – a plain to-do list in parts (Now, Soon, Someday, Done) with add, tick and move, and conflict detection
   when the text changed under you.
 - **Accounts** – each account is drawn as a small three.js planet, next to the usage it has left.
-- **Plug-ins** – the terminal and the board are separate pages shown in a frame. They talk to the panel through a small
-  message contract (`public/connector.js`), so any page can become a tab.
+- **Plug-ins** – the terminal is a separate page shown in a frame. It talks to the panel through a small message
+  contract (`public/connector.js`), so any page can become a tab.
 
 ## Stack
 
@@ -47,7 +51,8 @@ flowchart LR
   (`useTabs()`). `App` provides both; a test provides accounts with `test/accounts.tsx`.
 - `src/features/*` – one folder per feature (agents, backlog, todo, accounts, drivers, sheet, 3d, alerts, theme, …),
   each with its own components, hooks and tests.
-- `src/api` – typed API client and the response types; the only place that calls `fetch`.
+- `src/api` – typed API client and the response types. The features call the server through it; the one other `fetch`
+  is the page trace (`src/features/trace`), which sends and forgets.
 - `src/hooks`, `src/lib` – small shared hooks (polling, focus, stored flags) and helpers (formatting, storage).
 - `src/demo` – the mock API. `installDemo()` wraps `window.fetch` and answers same-origin `/api/*` requests from a
   `DemoServer` that holds all state in memory, with 80–260 ms of fake latency.
@@ -56,7 +61,7 @@ flowchart LR
 
 - **A plug-in tab** needs no code here: a page with a manifest (`id`, `name`, `page`, and the messages it `uses` and
   `gives`) that the server lists under `/api/plugins` gets its own tab, framed, and talks through
-  `public/connector.js`. The hub sends it only what it uses and accepts only what it gives.
+  `public/connector.js`. The panel sends it only what it uses and accepts only what it gives.
 - **A core tab** is one entry in `CORE_TABS` (`src/app/tabs.ts`: id, label, whether it is wide, and its dot and count)
   plus its render in `src/app/App.tsx`, where each tab chooses when it mounts (always, once opened, or only while
   shown) and which data it loads.
@@ -96,7 +101,7 @@ with `npm run build:live`, so the demo and the real panel run the same code.
 ## Test
 
 ```sh
-npm test           # about 260 tests (Vitest + jsdom)
+npm test           # about 270 tests (Vitest + jsdom)
 npm run coverage   # with coverage
 npm run check      # typecheck, lint, format check, tests, build (CI also builds live)
 ```
