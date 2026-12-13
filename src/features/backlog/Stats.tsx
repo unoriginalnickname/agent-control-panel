@@ -53,7 +53,7 @@ export function Stats({ data, state, dark, folded, onFold }: StatsProps) {
   return (
     <aside className="bl-side" aria-label="Backlog stats">
       {galaxy}
-      <Summary t={data.tiles} counts={groupCounts(data.cards)} trend={data.trend} />
+      <Summary tiles={data.tiles} counts={groupCounts(data.cards)} trend={data.trend} />
       {head}
       <Spend slots={state?.accounts?.slots ?? []} />
       <OpenChart days={data.open_by_day} />
