@@ -1,7 +1,5 @@
 import { pct } from '../../lib/fmt'
-
-/** Under this many percent a usage bar turns to the warning colour. */
-const LOW = 10
+import { useAccounts } from './AccountsContext'
 
 /** One usage window: label and percent left, the bar, and when it resets. */
 export function UsageBar({
@@ -17,6 +15,7 @@ export function UsageBar({
   color: string
   className?: string
 }) {
+  const { warnUnder } = useAccounts()
   const width = Math.max(0, Math.min(100, value ?? 0))
   return (
     <div className={'bm ' + className}>
@@ -25,7 +24,7 @@ export function UsageBar({
         <span className="v">{pct(value)}</span>
       </div>
       <span className="track">
-        <i style={{ width: `${width}%`, background: value != null && value < LOW ? 'var(--warn)' : color }} />
+        <i style={{ width: `${width}%`, background: value != null && value < warnUnder ? 'var(--warn)' : color }} />
       </span>
       <div className="rs">{sub}</div>
     </div>

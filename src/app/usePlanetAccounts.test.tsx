@@ -57,16 +57,16 @@ beforeEach(() => {
 
 describe('usePlanetAccounts', () => {
   it('draws the slots and the everyday login, and gives nothing before the planets are built', () => {
-    const { result } = renderHook(() => usePlanetAccounts([look('a')], everyday))
+    const { result } = renderHook(() => usePlanetAccounts([look('a')], everyday, 20))
     expect(result.current).toBeUndefined()
     expect(loader.setPlanets).toHaveBeenCalledWith([
-      { id: 'a', hex: '#123456', five: 80, week: 60, next: false },
-      { id: 'everyday', hex: '#9fdcff', five: 80, week: 60, next: false },
+      { id: 'a', hex: '#123456', five: 80, week: 60, warnUnder: 20, next: false },
+      { id: 'everyday', hex: '#9fdcff', five: 80, week: 60, warnUnder: 20, next: false },
     ])
   })
 
   it('gives the accounts as plug-ins see them once built, each with its planet picture', () => {
-    const { result } = renderHook(() => usePlanetAccounts([look('a')], everyday))
+    const { result } = renderHook(() => usePlanetAccounts([look('a')], everyday, 20))
     act(() => {
       loader.build()
     })
@@ -77,7 +77,7 @@ describe('usePlanetAccounts', () => {
   })
 
   it('does not redraw when only a field the planets do not use changes', () => {
-    const { rerender } = renderHook(({ looks }) => usePlanetAccounts(looks, everyday), {
+    const { rerender } = renderHook(({ looks }) => usePlanetAccounts(looks, everyday, 20), {
       initialProps: { looks: [look('a')] },
     })
     rerender({ looks: [look('a', { fiveSub: 'resets in 2 h' })] })
@@ -86,8 +86,16 @@ describe('usePlanetAccounts', () => {
     expect(loader.setPlanets).toHaveBeenCalledTimes(2)
   })
 
+  it('redraws the planets when the warning setting changes', () => {
+    const looks = [look('a')]
+    const { rerender } = renderHook((warnUnder) => usePlanetAccounts(looks, everyday, warnUnder), { initialProps: 20 })
+    rerender(70)
+    expect(loader.setPlanets).toHaveBeenCalledTimes(2)
+    expect(loader.setPlanets.mock.calls[1]?.[0]).toMatchObject([{ warnUnder: 70 }, { warnUnder: 70 }])
+  })
+
   it('draws nothing without accounts', () => {
-    const { result } = renderHook(() => usePlanetAccounts([], everyday))
+    const { result } = renderHook(() => usePlanetAccounts([], everyday, 20))
     expect(loader.setPlanets).not.toHaveBeenCalled()
     expect(result.current).toBeUndefined()
   })

@@ -160,3 +160,28 @@ describe('App', () => {
     }
   })
 })
+
+describe('App header', () => {
+  it('is named by the build title', () => {
+    serve()
+    render(<App />)
+    expect(screen.getByRole('banner')).toHaveTextContent(import.meta.env.VITE_TITLE)
+  })
+
+  it('keeps the warning setting across a reload, and the accounts follow it', async () => {
+    serve()
+    const user = userEvent.setup()
+    const first = render(<App />)
+    const box = () => screen.getByRole('spinbutton', { name: /Warn when usage left is under/ })
+    expect(box()).toHaveValue(20)
+    const bars = () => [...document.querySelectorAll<HTMLElement>('.track i')].map((i) => i.style.background)
+    await screen.findByText('Aurora')
+    expect(bars()).not.toContain('var(--warn)')
+    await user.clear(box())
+    await user.type(box(), '100')
+    expect(bars()).toContain('var(--warn)')
+    first.unmount()
+    render(<App />)
+    expect(box()).toHaveValue(100)
+  })
+})

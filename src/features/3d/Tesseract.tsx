@@ -31,7 +31,7 @@ export function Tesseract({ size = 44 }: { size?: number }) {
       height={size * 2}
       style={{ width: size, height: size }}
       role="img"
-      aria-label="Hub logo: a tesseract turning through the fourth dimension"
+      aria-label="Logo: a tesseract turning through the fourth dimension"
     />
   )
 }

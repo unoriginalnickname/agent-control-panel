@@ -1,5 +1,6 @@
 import type { RefObject } from 'react'
 import { Tesseract } from '../features/3d/Tesseract'
+import { WarnUnderField } from '../features/accounts/WarnUnderField'
 import type { Alerts } from '../features/alerts/useAlerts'
 import { otherTheme, THEMES, type ThemeName } from '../features/theme/themes'
 import { Clock } from './Clock'
@@ -12,16 +13,18 @@ export interface HeaderProps {
   alerts: Alerts
   theme: ThemeName
   onTheme: (t: ThemeName) => void
+  warnUnder: number
+  onWarnUnder: (percent: number) => void
   onSky: () => void
 }
 
-export function Header({ headRef, offline, alerts, theme, onTheme, onSky }: HeaderProps) {
+export function Header({ headRef, offline, alerts, theme, onTheme, warnUnder, onWarnUnder, onSky }: HeaderProps) {
   const next = otherTheme(theme)
   return (
     <header className="top" ref={headRef}>
       <div className="brand">
         <Tesseract />
-        <span>Hub</span>
+        <span>{import.meta.env.VITE_TITLE}</span>
       </div>
       <TabBar />
       <div className="top-right">
@@ -41,6 +44,7 @@ export function Header({ headRef, offline, alerts, theme, onTheme, onSky }: Head
             {alerts.on ? 'Alerts on' : 'Alerts off'}
           </button>
         )}
+        <WarnUnderField value={warnUnder} onChange={onWarnUnder} />
         <button
           type="button"
           className="btn ghost small"

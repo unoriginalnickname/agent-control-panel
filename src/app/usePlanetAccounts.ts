@@ -31,7 +31,11 @@ const lookOf = (v: AccountLook, id: string, planet: string): Look => ({
  * Draws the account planets (the shared renderer) for the slots and the everyday login, and gives the accounts as
  * plug-in pages get them, each with a still picture of its planet. Nothing is redrawn while the accounts look the same.
  */
-export function usePlanetAccounts(looks: readonly AccountLook[], everyday: AccountLook): LinkAccount[] | undefined {
+export function usePlanetAccounts(
+  looks: readonly AccountLook[],
+  everyday: AccountLook,
+  warnUnder: number,
+): LinkAccount[] | undefined {
   // the account slots, then the everyday login (id '' on a terminal tab)
   const [all] = useStableJson(
     looks.length ? [...looks.map((look) => lookOf(look, look.id, look.id)), lookOf(everyday, '', EVERYDAY)] : [],
@@ -39,11 +43,19 @@ export function usePlanetAccounts(looks: readonly AccountLook[], everyday: Accou
   useEffect(() => {
     if (all.length)
       setPlanets(
-        all.map((look) => ({ id: look.planet, hex: look.hex, five: look.five, week: look.week, next: look.rec })),
+        all.map((look) => ({
+          id: look.planet,
+          hex: look.hex,
+          five: look.five,
+          week: look.week,
+          warnUnder,
+          next: look.rec,
+        })),
       )
-  }, [all])
+  }, [all, warnUnder])
   // the pictures can be taken once the planets are built (and again after the renderer was rebuilt)
   const built = useSyncExternalStore(subscribePlanets, planetsVersion)
+  // `built` changes with every redraw, so the pictures follow the setting
   return useMemo(
     () =>
       built && all.length

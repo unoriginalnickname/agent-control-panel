@@ -9,12 +9,13 @@ export function useAccountsValue(
   now: number,
   costs: Costs | null,
   reload: () => unknown,
+  warnUnder: number,
 ): Accounts {
   const looks = useMemo(() => accountLooks(state, now), [state, now])
   const everyday = useMemo(() => everydayLook(state, looks), [state, looks])
   const recommendedId = state?.recommended?.id
   return useMemo(
-    () => ({ looks, everyday, recommendedId, costs, reload }),
-    [looks, everyday, recommendedId, costs, reload],
+    () => ({ looks, everyday, recommendedId, costs, reload, warnUnder }),
+    [looks, everyday, recommendedId, costs, reload, warnUnder],
   )
 }

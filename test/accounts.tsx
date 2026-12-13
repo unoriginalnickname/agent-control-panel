@@ -13,6 +13,7 @@ export function accounts(over: Partial<Accounts> = {}): Accounts {
     recommendedId: 'a1',
     costs: null,
     reload: vi.fn(),
+    warnUnder: 20,
     ...over,
   }
 }

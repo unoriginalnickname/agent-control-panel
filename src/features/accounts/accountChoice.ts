@@ -3,8 +3,6 @@ import type { AccountView } from './accountView'
 
 /** Under this many percent usable an account is spent (matches server.py SPENT_LEFT). */
 export const SPENT = 5
-/** Under this many percent usable a choice is shown amber, so a nearly spent account stands out before it is chosen. */
-export const LOW = 20
 
 export interface Choice {
   text: string
@@ -13,10 +11,12 @@ export interface Choice {
 
 /**
  * What an account choice says next to its name in a Start dropdown, so its state shows while choosing:
- * `{ text, tone }`, where tone is the colour word the page uses.
+ * `{ text, tone }`, where tone is the colour word the page uses. With under `warnUnder` percent usable (the user's
+ * setting) the choice is amber, so a nearly spent account stands out before it is chosen.
  */
 export function accountChoice(
   v: AccountView | undefined,
+  warnUnder: number,
   startable = true,
   reason: string | null | undefined = null,
 ): Choice {
@@ -34,5 +34,5 @@ export function accountChoice(
   const which = weekLow ? ' (week)' : v.five != null && v.week != null ? ' (5h)' : ''
   const tail = `${Math.round(use)}% usable${which}`
   if (v.rec) return { text: `recommended, ${tail}`, tone: 'ok' }
-  return { text: tail, tone: use < LOW ? 'warn' : 'mut' }
+  return { text: tail, tone: use < warnUnder ? 'warn' : 'mut' }
 }

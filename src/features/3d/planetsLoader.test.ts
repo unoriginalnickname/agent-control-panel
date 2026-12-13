@@ -8,7 +8,7 @@ const scene = {
   planetsVersion: vi.fn(() => 3),
   planetPicture: vi.fn(() => 'data:x'),
 }
-const items = [{ id: 'a', hex: '#fff', five: 50, week: 50, next: false }]
+const items = [{ id: 'a', hex: '#fff', five: 50, week: 50, warnUnder: 20, next: false }]
 const cv = document.createElement('canvas')
 
 /** A fresh loader, as on a new page, with planets.ts replaced. */

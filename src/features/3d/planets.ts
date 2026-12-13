@@ -20,6 +20,8 @@ export interface PlanetSpec {
   /** Percent left of the 5-hour and the week window (null = unknown). */
   five: number | null
   week: number | null
+  /** The user's setting: a ring with less than this many percent left is amber. */
+  warnUnder: number
   /** The recommended account: its sparks turn faster and its stage has a beam. */
   next: boolean
 }
@@ -145,7 +147,7 @@ function reactor(a: PlanetSpec, i: number) {
       ),
     )
     const frac = v == null ? 0.0001 : Math.max(0.0001, v / 100)
-    const colour = v == null ? '#55636b' : v < 10 ? '#ffb347' : c
+    const colour = v == null ? '#55636b' : v < a.warnUnder ? '#ffb347' : c
     const arc = new THREE.Mesh(
       new THREE.TorusGeometry(r, 0.09, 12, 220, frac * Math.PI * 2),
       new THREE.MeshBasicMaterial({ color: colour, ...additive }),
@@ -276,9 +278,12 @@ function world(a: PlanetSpec, i: number, sig: string, r3: THREE.WebGLRenderer): 
   }
 }
 
+/** Which rings the setting turns amber (so changing it rebuilds only the planets that look different). */
+const amber = (a: PlanetSpec): boolean[] => [a.five, a.week].map((v) => v != null && v < a.warnUnder)
+
 /** What makes a planet look different: a world is rebuilt only when this changes. */
 export const planetSig = (a: PlanetSpec, i: number): string =>
-  JSON.stringify([a.hex, Math.round(a.five ?? -1), Math.round(a.week ?? -1), a.next, i])
+  JSON.stringify([a.hex, Math.round(a.five ?? -1), Math.round(a.week ?? -1), ...amber(a), a.next, i])
 
 /** The accounts to draw. Rebuilds only the planets that changed and drops the ones that are gone. */
 export function setPlanets(items: readonly PlanetSpec[]): void {

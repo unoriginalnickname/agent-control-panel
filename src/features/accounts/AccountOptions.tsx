@@ -1,5 +1,6 @@
 import type { LaunchAccount } from '../../api/types'
 import { accountChoice } from './accountChoice'
+import { useAccounts } from './AccountsContext'
 import type { AccountLook } from './accountView'
 
 /**
@@ -15,11 +16,13 @@ export function AccountOptions({
   looks: readonly AccountLook[]
   fallback?: (account: LaunchAccount) => string
 }) {
+  const { warnUnder } = useAccounts()
   return (
     <>
       {accounts.map((account) => {
         const choice = accountChoice(
           looks.find((look) => look.id === account.id),
+          warnUnder,
           account.startable,
           account.reason,
         )

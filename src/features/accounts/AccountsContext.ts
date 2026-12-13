@@ -10,6 +10,8 @@ export interface Accounts {
   /** The account the server recommends, also when its login is bad (its look then does not say `rec`). */
   recommendedId: string | undefined
   costs: Costs | null
+  /** The user's setting: warn when usage left is under this many percent. */
+  warnUnder: number
   /** Ask the server for the state again, after something changed an account. */
   reload: () => unknown
 }

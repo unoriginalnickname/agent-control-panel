@@ -5,6 +5,7 @@ import { useApi } from '../hooks/useApi'
 import { useNow } from '../hooks/useNow'
 import { AccountsContext } from '../features/accounts/AccountsContext'
 import { useAccountsValue } from '../features/accounts/useAccountsValue'
+import { savedWarnUnder, saveWarnUnder } from '../features/accounts/warnUnder'
 import { AgentsTab } from '../features/agents/AgentsTab'
 import { useAlerts } from '../features/alerts/useAlerts'
 import { BacklogTab } from '../features/backlog/BacklogTab'
@@ -40,6 +41,7 @@ export function App() {
   const todo = useApi<TodoList>('/api/todo', 30000, opened.has('todo'))
   const costs = useCosts()
   const [theme, setTheme] = useState<ThemeName>(savedTheme)
+  const [warnUnder, setWarnUnder] = useState(savedWarnUnder)
   const [sheet, setSheet] = useState<SheetRequest | null>(null)
   const [sky, setSky] = useState(false)
   const [notice, setNotice] = useState<Notice | null>(null)
@@ -49,8 +51,8 @@ export function App() {
   const allPlugins = plugins.data?.plugins ?? []
   const terminalPlugin = allPlugins.find((p) => p.place === 'agents')
   const tabPlugins = allPlugins.filter((p) => p !== terminalPlugin)
-  const accounts = useAccountsValue(hubState, now, costs, state.reload)
-  const planetAccounts = usePlanetAccounts(accounts.looks, accounts.everyday)
+  const accounts = useAccountsValue(hubState, now, costs, state.reload, warnUnder)
+  const planetAccounts = usePlanetAccounts(accounts.looks, accounts.everyday, warnUnder)
 
   const tabs = tabList(hubState, terminalPlugin, tabPlugins)
   // an unknown #tab (a typo, a plug-in that is gone) would show an empty page: once the plug-ins are known, go to Agents
@@ -82,6 +84,10 @@ export function App() {
     applyTheme(t)
     setTheme(t)
   }, [])
+  const changeWarnUnder = useCallback((percent: number) => {
+    saveWarnUnder(percent)
+    setWarnUnder(percent)
+  }, [])
   // what every plug-in page may ask of the hub
   const handlers = useMemo<LinkHandlers>(
     () => ({
@@ -110,6 +116,8 @@ export function App() {
             alerts={alerts}
             theme={theme}
             onTheme={changeTheme}
+            warnUnder={warnUnder}
+            onWarnUnder={changeWarnUnder}
             onSky={openSky}
           />
           <main className={isWide(tab) ? 'wide' : ''}>

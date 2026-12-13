@@ -9,21 +9,23 @@ const reload = vi.fn()
 
 describe('useAccountsValue', () => {
   it('works out the looks and the recommended account from the state', () => {
-    const { result } = renderHook(() => useAccountsValue(state(), NOW, null, reload))
+    const { result } = renderHook(() => useAccountsValue(state(), NOW, null, reload, 20))
     expect(result.current.looks.map((l) => l.id)).toEqual(['a1'])
     expect(result.current.recommendedId).toBe('a1')
     expect(result.current.everyday).toBeDefined()
   })
 
   it('has no accounts before the first state', () => {
-    const { result } = renderHook(() => useAccountsValue(null, NOW, null, reload))
+    const { result } = renderHook(() => useAccountsValue(null, NOW, null, reload, 20))
     expect(result.current.looks).toEqual([])
     expect(result.current.recommendedId).toBeUndefined()
   })
 
   it('stays the same object until something it is made from changes', () => {
     const first = state({ accounts: { slots: [slot()] } })
-    const { result, rerender } = renderHook((st) => useAccountsValue(st, NOW, null, reload), { initialProps: first })
+    const { result, rerender } = renderHook((st) => useAccountsValue(st, NOW, null, reload, 20), {
+      initialProps: first,
+    })
     const before = result.current
     rerender(first)
     expect(result.current).toBe(before)
