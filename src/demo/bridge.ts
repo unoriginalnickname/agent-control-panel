@@ -12,6 +12,8 @@ export interface DemoTab {
   parent: string
   alive: boolean
   exit?: number | null
+  /** The card it works on, when that work can be sent to review (the pane then offers the Start sheet). */
+  reviewCard?: number
   /** What the agent prints, line by line (the page types it out). */
   lines: string[]
 }

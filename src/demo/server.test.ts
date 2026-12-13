@@ -132,6 +132,22 @@ describe('launch', () => {
     expect(res).toMatchObject({ name: 'New agent', account: RECOMMENDED })
   })
 
+  it('offers a review from the tabs that work on a card, not from a review', () => {
+    const s = make()
+    const spawned: DemoTab[] = []
+    s.bridge().onSpawn((t) => spawned.push(t))
+    expect(
+      s
+        .bridge()
+        .terminal()
+        .tabs.filter((t) => t.reviewCard),
+    ).toHaveLength(2)
+    post(s, '/api/launch', { card: 7, kind: 'work' })
+    post(s, '/api/launch', { card: 7, kind: 'review' })
+    post(s, '/api/launch', { folder: '~/x' })
+    expect(spawned.map((t) => t.reviewCard)).toEqual([7, undefined, undefined])
+  })
+
   it('reads a card number given as text, and ignores a kind it does not know', () => {
     const s = make()
     const res = post(s, '/api/launch', { card: '150', kind: 'party' }).body as LaunchResult

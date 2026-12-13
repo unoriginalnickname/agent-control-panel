@@ -1,7 +1,7 @@
 // The demo's stand-in for the agent terminal plug-in. The real one is a separate server that runs Claude Code in
 // pseudo-terminals; this page only types out scripted sessions. It speaks the same plug-in contract
 // (../connector.js): the hub sends accounts, theme, select, close, view, add, rename and parent; the page sends its
-// tab tree ("tabs") and what it shows ("open"). The scripts and the tabs a "New agent" starts come from the demo's
+// tab tree ("tabs"), what it shows ("open") and asks for the hub's Start sheet ("sheet"). The scripts and the tabs a "New agent" starts come from the demo's
 // mock API in the parent page (window.parent.acpDemo, same origin).
 ;(function () {
   'use strict'
@@ -20,7 +20,7 @@
   }
 
   /** @type {Map<string, {id: string, name: string, label: string, account: string, parent: string, alive: boolean,
-   *  exit: number | null, lines: string[], line: number, char: number, wait: number, unseen: boolean,
+   *  exit: number | null, reviewCard?: number, lines: string[], line: number, char: number, wait: number, unseen: boolean,
    *  el: HTMLElement | null, out: HTMLElement | null}>} */
   const tabs = new Map()
   const start = bridge.terminal()
@@ -40,6 +40,7 @@
       parent: t.parent,
       alive: t.alive,
       exit: t.exit ?? null,
+      reviewCard: t.reviewCard,
       lines: t.lines,
       // an ended tab shows its whole output at once; a running one types it out
       line: t.alive ? 0 : t.lines.length,
@@ -197,6 +198,13 @@
     return b
   }
 
+  // the hub drafts the review (account, folder, first message); nothing starts until the owner says so there
+  function reviewButton(card) {
+    const b = button('Review', `Review TASK-${card}…`, () => send('sheet', { card, kind: 'review' }))
+    b.className = 'ask'
+    return b
+  }
+
   function build(t) {
     const el = document.createElement('section')
     el.className = 'pane'
@@ -209,10 +217,9 @@
     name.className = 'name'
     const state = document.createElement('span')
     state.className = 'state'
+    head.append(icon, name, state)
+    if (t.reviewCard) head.append(reviewButton(t.reviewCard))
     head.append(
-      icon,
-      name,
-      state,
       button('_', 'Minimize', () => {
         min = min.includes(t.id) ? min.filter((x) => x !== t.id) : [...min, t.id]
         render()

@@ -103,6 +103,12 @@ body {
   font: 15px var(--sans);
   cursor: pointer;
 }
+.head button.ask {
+  width: auto;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  font-size: 12px;
+}
 .head button:hover,
 .head button:focus-visible {
   background: #ffffff14;

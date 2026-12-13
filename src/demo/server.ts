@@ -302,7 +302,8 @@ export class DemoServer {
         ? reviewScript(card)
         : workScript(card)
       : newAgentScript(str(body, 'folder') ?? FOLDERS[0] ?? '.', profile ?? 'worker')
-    const tab = this.spawn({ name, account, parent: '', alive: true, lines })
+    const reviewCard = kind === 'review' ? undefined : card?.n
+    const tab = this.spawn({ name, account, parent: '', alive: true, lines, ...(reviewCard && { reviewCard }) })
     if (card) {
       const list = (this.onCard[String(card.n)] ??= [])
       list.unshift({ account, kind: kind ?? 'work', at: stampOf(Date.now()), tab })

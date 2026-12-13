@@ -167,9 +167,20 @@ export function startTerminal(work: readonly DemoCard[], review: DemoCard | unde
       account: 'ember',
       parent: '1',
       alive: true,
+      reviewCard: a.n,
       lines: workScript(a),
     })
-  if (b) tabs.push({ id: '3', name: cardName(b), account: 'tide', parent: '1', alive: true, lines: workScript(b) })
+  if (b) {
+    tabs.push({
+      id: '3',
+      name: cardName(b),
+      account: 'tide',
+      parent: '1',
+      alive: true,
+      reviewCard: b.n,
+      lines: workScript(b),
+    })
+  }
   if (review) {
     tabs.push({
       id: '4',
