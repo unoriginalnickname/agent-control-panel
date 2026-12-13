@@ -1,5 +1,4 @@
 import type { BacklogCard } from '../../api/types'
-import { day } from '../../lib/fmt'
 import { seeded } from '../3d/seeded'
 
 /**
@@ -115,6 +114,3 @@ export function skyLayout(cards: readonly BacklogCard[]): SkyLayout {
   const best = dayAt.reduce<SkyDay | null>((b, x) => (!b || x.n > b.n ? x : b), null)
   return { stars, links, days: dayAt, open, best, first: days[0], last: days[days.length - 1] }
 }
-
-/** The sky's day labels: `'8 Dec'`. */
-export const dayText = (d: string | undefined): string => day(d)

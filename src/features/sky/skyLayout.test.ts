@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { BacklogCard } from '../../api/types'
 import { starNear } from './drawSky'
-import { dayText, skyLayout } from './skyLayout'
+import { skyLayout } from './skyLayout'
 
 const card = (n: number, closed: string | null, over: Partial<BacklogCard> = {}): BacklogCard => ({
   n,
@@ -65,8 +65,4 @@ describe('skyLayout', () => {
     expect(starNear(sky, W / 2 + s.x * R + 3, H / 2 + s.y * R, W, H, R)).toBe(s)
     expect(starNear(sky, 0, 0, W, H, R)).toBeNull()
   })
-})
-
-it('dayText', () => {
-  expect(dayText('2026-03-01')).toBe('1 Mar')
 })

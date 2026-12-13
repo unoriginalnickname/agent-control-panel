@@ -2,9 +2,10 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Backlog } from '../../api/types'
 import { useApi } from '../../hooks/useApi'
 import { useKey } from '../../hooks/useKey'
+import { day } from '../../lib/fmt'
 import { prefersReducedMotion } from '../../lib/motion'
 import { drawSky, starNear } from './drawSky'
-import { dayText, skyLayout, type Star } from './skyLayout'
+import { skyLayout, type Star } from './skyLayout'
 
 /** The owner's sky, opened from the header clock: every finished card is a star (see skyLayout). */
 export function Sky({ onClose }: { onClose: () => void }) {
@@ -79,11 +80,11 @@ export function Sky({ onClose }: { onClose: () => void }) {
           <>
             <div className="sky-big">{sky.stars.length}</div>
             <div className="sky-sub">
-              things you finished, {dayText(sky.first)} to {dayText(sky.last)}
+              things you finished, {day(sky.first)} to {day(sky.last)}
             </div>
             <div className="sky-line">
               Each light is one of them. Every day you finished something is a constellation; your biggest is{' '}
-              {dayText(sky.best?.d)}, with {sky.best?.n}.
+              {day(sky.best?.d)}, with {sky.best?.n}.
             </div>
             <div className="sky-line mut">
               {sky.open.length} still wait on the rim, unlit
@@ -102,7 +103,7 @@ export function Sky({ onClose }: { onClose: () => void }) {
         >
           <b>TASK-{hover.s.c.n}</b> {hover.s.c.title}
           <br />
-          <span>finished {dayText(hover.s.c.closed ?? undefined)}</span>
+          <span>finished {day(hover.s.c.closed)}</span>
         </div>
       )}
       <button type="button" className="btn ghost small sky-close" onClick={onClose}>

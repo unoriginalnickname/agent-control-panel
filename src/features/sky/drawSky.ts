@@ -1,4 +1,5 @@
-import { dayText, type SkyLayout, type Star } from './skyLayout'
+import { day } from '../../lib/fmt'
+import type { SkyLayout, Star } from './skyLayout'
 
 /** How the sky is drawn this frame. */
 export interface SkyFrame {
@@ -93,7 +94,7 @@ export function drawSky(sky: SkyLayout, f: SkyFrame): void {
     if (placed.some(([x, y]) => Math.abs(x - lx) < 110 && Math.abs(y - ly) < 16)) return
     placed.push([lx, ly])
     ctx.fillStyle = hover?.day === i ? 'rgba(0,232,194,0.95)' : 'rgba(200,210,230,0.45)'
-    ctx.fillText(`${dayText(d.d)} · ${d.n}`, lx, ly)
+    ctx.fillText(`${day(d.d)} · ${d.n}`, lx, ly)
   })
 }
 
