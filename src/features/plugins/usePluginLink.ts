@@ -92,10 +92,16 @@ export function usePluginLink(
   // the watchdog: ping a ready page; reload the frame of one that answered before and has gone silent
   useEffect(() => {
     if (!origin || !page) return
+    let last = Date.now()
     const tick = setInterval(() => {
       const now = Date.now()
+      // timers that stalled (PC sleep, a throttled background tab, a debugger) say nothing about the frame:
+      // start the silence count again and ping, instead of reloading a frame that may be fine
+      const stalled = now - last > 3 * LINK_PING_MS
+      last = now
       const f = frameRef.current
       const w = f?.contentWindow
+      if (stalled) heard.current = now
       if (!f || !w || !ready.current || document.hidden) {
         heard.current = now
         return

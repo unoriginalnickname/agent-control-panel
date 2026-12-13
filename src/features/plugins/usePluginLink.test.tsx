@@ -141,4 +141,21 @@ describe('usePluginLink watchdog (TASK-718: a dead frame is reloaded, the hub pa
     hidden.mockRestore()
     vi.useRealTimers()
   })
+
+  it('does not reload a live frame after the timers stalled (sleep, throttled tab): it pings first', () => {
+    const { posted, from, reloads } = watch()
+    from({ hub: 1, type: 'ready' })
+    from({ hub: 1, type: 'pong' })
+    later(LINK_PING_MS)
+    // the clock runs on 60 s while no tick fires, as after PC sleep or a throttled background tab
+    vi.setSystemTime(Date.now() + 2 * LINK_DEAD_MS)
+    posted.mockClear()
+    later(LINK_PING_MS)
+    expect(reloads).not.toHaveBeenCalled()
+    expect(pings(posted)).toBe(1)
+    // a frame that then stays silent is still reloaded, LINK_DEAD_MS after the stall
+    later(LINK_DEAD_MS + LINK_PING_MS)
+    expect(reloads).toHaveBeenCalledTimes(1)
+    vi.useRealTimers()
+  })
 })
