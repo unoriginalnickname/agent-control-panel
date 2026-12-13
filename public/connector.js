@@ -26,6 +26,8 @@
 //   add       {id, at?, after?}          put this tab in the grid (before / after tab 'at', else at the end)
 //   rename    {id, name}                 the owner's own name for the tab ('' = the automatic name again)
 //   parent    {id, parent}                 a row moved under another ('' = top level): the page tells its server
+//   ping                                   the hub asks whether the page still lives: this file answers 'pong' by itself
+//                                          (a page that answered once and then goes silent for 30 s is reloaded)
 // What a page may send (the manifest's "gives" lists which; the hub ignores the rest):
 //   sheet     {card?, kind?, handoff?}     open the hub's Start agent sheet
 //   tab       '<tab id>'                   show one of the hub's tabs
@@ -52,6 +54,11 @@
     if (again) {
       clearInterval(again)
       again = null
+    }
+    // the hub's watchdog: answered here, never passed on (a page that stops answering is reloaded by the hub)
+    if (m.type === 'ping') {
+      send('pong')
+      return
     }
     last[m.type] = m.data
     for (const fn of fns[m.type] || []) {

@@ -2,7 +2,7 @@ import { act, render } from '@testing-library/react'
 import { useEffect, useRef } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import type { Plugin } from '../../api/types'
-import { usePluginLink, type LinkHandlers, type LinkSend } from './usePluginLink'
+import { LINK_DEAD_MS, LINK_PING_MS, usePluginLink, type LinkHandlers, type LinkSend } from './usePluginLink'
 
 const PAGE = 'https://terminal.example/page'
 const ORIGIN = 'https://terminal.example'
@@ -70,5 +70,75 @@ describe('usePluginLink', () => {
     send('close', { id: 'a' })
     expect(posted).toHaveBeenCalledTimes(1)
     expect(posted).toHaveBeenCalledWith({ hub: 1, type: 'select', data: { id: 'a' } }, ORIGIN)
+  })
+})
+
+describe('usePluginLink watchdog (TASK-718: a dead frame is reloaded, the hub page lives on)', () => {
+  const pings = (posted: ReturnType<typeof setup>['posted']) =>
+    posted.mock.calls.filter(([m]) => (m as { type?: string }).type === 'ping').length
+  const watch = () => {
+    vi.useFakeTimers()
+    const s = setup()
+    const frame = s.view.container.querySelector('iframe')
+    if (!frame) throw new Error('no frame')
+    const reloads = vi.fn()
+    Object.defineProperty(frame, 'src', { get: () => PAGE, set: reloads, configurable: true })
+    return { ...s, reloads }
+  }
+  const later = (ms: number) => {
+    act(() => {
+      vi.advanceTimersByTime(ms)
+    })
+  }
+
+  it('pings a ready page (ping is not in "uses") and keeps a page that answers', () => {
+    const { posted, from, reloads } = watch()
+    from({ hub: 1, type: 'ready' })
+    later(LINK_PING_MS)
+    expect(pings(posted)).toBe(1)
+    expect(posted).toHaveBeenLastCalledWith({ hub: 1, type: 'ping' }, ORIGIN)
+    for (let i = 0; i < 20; i++) {
+      from({ hub: 1, type: 'pong' })
+      later(LINK_PING_MS)
+    }
+    expect(reloads).not.toHaveBeenCalled()
+    vi.useRealTimers()
+  })
+
+  it('reloads the frame once a page that answered goes silent, then waits for it to be ready again', () => {
+    const { posted, from, reloads } = watch()
+    from({ hub: 1, type: 'ready' })
+    from({ hub: 1, type: 'pong' })
+    later(LINK_DEAD_MS - LINK_PING_MS)
+    expect(reloads).not.toHaveBeenCalled()
+    later(2 * LINK_PING_MS)
+    expect(reloads).toHaveBeenCalledTimes(1)
+    expect(reloads).toHaveBeenCalledWith(PAGE)
+    posted.mockClear()
+    later(5 * LINK_DEAD_MS)
+    expect(posted).not.toHaveBeenCalled()
+    expect(reloads).toHaveBeenCalledTimes(1)
+    vi.useRealTimers()
+  })
+
+  it('never reloads a page that never answered a ping (an older connector)', () => {
+    const { from, reloads } = watch()
+    from({ hub: 1, type: 'ready' })
+    later(10 * LINK_DEAD_MS)
+    expect(reloads).not.toHaveBeenCalled()
+    vi.useRealTimers()
+  })
+
+  it('does not count time while the hub page is hidden', () => {
+    const { from, reloads } = watch()
+    const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true)
+    from({ hub: 1, type: 'ready' })
+    from({ hub: 1, type: 'pong' })
+    later(10 * LINK_DEAD_MS)
+    hidden.mockReturnValue(false)
+    later(LINK_DEAD_MS - LINK_PING_MS)
+    expect(reloads).not.toHaveBeenCalled()
+    hidden.mockRestore()
+    vi.useRealTimers()
   })
 })

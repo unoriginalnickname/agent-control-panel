@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, type RefObject } from 'react'
 import type { Plugin } from '../../api/types'
+import { traceEvent } from '../trace/trace'
 import { isEnvelope, pageOrigin } from './messages'
 
 /** Values the hub keeps a page up to date with (each one sent at `ready` and again when it changes). */
@@ -9,6 +10,11 @@ export type LinkHandlers = Partial<Record<string, (data: unknown) => void>>
 /** Sends a one-off message to the page (e.g. `select`), with the same checks as the values. */
 export type LinkSend = (type: string, data?: unknown) => void
 
+/** How often the hub asks a ready page whether it still lives (`ping`; connector.js answers `pong` by itself). */
+export const LINK_PING_MS = 5000
+/** A page that answered before and is silent this long (while the hub is on screen) is dead: its frame is reloaded. */
+export const LINK_DEAD_MS = 30000
+
 /**
  * The hub's half of the plug-in contract (the page's half is public/connector.js). A frame is linked only to the
  * plug-in whose page it shows: a message counts only when it comes from that frame's window AND that page's origin;
@@ -16,6 +22,10 @@ export type LinkSend = (type: string, data?: unknown) => void
  *   const frameRef = useRef<HTMLIFrameElement>(null)
  *   const send = usePluginLink(frameRef, plugin, { accounts, theme, shown }, { open: fn, sheet: fn })
  *   <iframe ref={frameRef} ... />
+ * Watchdog (TASK-718): a plug-in page runs on another site than the hub, so Chrome gives it a renderer process of its
+ * own; when that process dies the hub page lives on with a dead frame. The hub pings a ready page every LINK_PING_MS
+ * and reloads the frame after LINK_DEAD_MS of silence while the hub is on screen. Only a page that has answered a ping
+ * is ever reloaded, so a page with an older connector is left alone, and a reloaded page is not pinged until ready.
  */
 export function usePluginLink(
   frameRef: RefObject<HTMLIFrameElement | null>,
@@ -24,6 +34,9 @@ export function usePluginLink(
   handlers: LinkHandlers,
 ): LinkSend {
   const ready = useRef(false)
+  // the page answered a ping since it was (re)loaded, and when it was last heard
+  const answers = useRef(false)
+  const heard = useRef(0)
   const page = plugin?.page
   const origin = useMemo(() => pageOrigin(page), [page])
   const usesKey = (plugin?.uses ?? []).join('\n')
@@ -50,6 +63,7 @@ export function usePluginLink(
   // a new page (or origin) has to say it is ready again before it is sent anything
   useEffect(() => {
     ready.current = false
+    answers.current = false
     if (!origin || !page) return
     const gives = givesKey.split('\n')
     const onMessage = (e: MessageEvent) => {
@@ -57,6 +71,11 @@ export function usePluginLink(
       if (!w || e.source !== w || e.origin !== origin) return
       const m: unknown = e.data
       if (!isEnvelope(m)) return
+      heard.current = Date.now()
+      if (m.type === 'pong') {
+        answers.current = true
+        return
+      }
       if (m.type === 'ready') {
         ready.current = true
         sendAll()
@@ -69,6 +88,32 @@ export function usePluginLink(
       window.removeEventListener('message', onMessage)
     }
   }, [frameRef, origin, page, givesKey, sendAll])
+
+  // the watchdog: ping a ready page; reload the frame of one that answered before and has gone silent
+  useEffect(() => {
+    if (!origin || !page) return
+    const tick = setInterval(() => {
+      const now = Date.now()
+      const f = frameRef.current
+      const w = f?.contentWindow
+      if (!f || !w || !ready.current || document.hidden) {
+        heard.current = now
+        return
+      }
+      if (answers.current && now - heard.current > LINK_DEAD_MS) {
+        ready.current = false
+        answers.current = false
+        traceEvent('frame-reload', { frame: origin, silent: Math.round((now - heard.current) / 1000) })
+        const src = f.src
+        f.src = src
+        return
+      }
+      w.postMessage({ hub: 1, type: 'ping' }, origin)
+    }, LINK_PING_MS)
+    return () => {
+      clearInterval(tick)
+    }
+  }, [frameRef, origin, page])
 
   // a changed value goes to the page at once
   const sig = JSON.stringify(values)
