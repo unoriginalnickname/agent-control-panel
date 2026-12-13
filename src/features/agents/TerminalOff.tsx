@@ -12,14 +12,14 @@ export function TerminalOff({ plugin, onNew }: { plugin: Plugin | undefined; onN
             <>
               <div className="sub">Start it with</div>
               <code className="code">{plugin.start}</code>
-              <div className="sub">Starting an agent from the hub starts it too.</div>
+              <div className="sub">Starting an agent from the panel starts it too.</div>
             </>
           )}
         </>
       )}
       {!plugin && (
         <div className="sub">
-          No plug-in with &quot;place&quot;: &quot;agents&quot; in hub/plugins: the terminal is not plugged in.
+          No plug-in with &quot;place&quot;: &quot;agents&quot;: the terminal is not plugged in.
         </div>
       )}
       <div>

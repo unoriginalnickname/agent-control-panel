@@ -6,7 +6,7 @@ see which account still has usage left, and keep a to-do list next to it all.
 A typical round: an agent finishes a task, you press "Review" on its terminal, the panel suggests an account and a first
 message, and a second agent checks the work while the others carry on.
 
-Built by Adam Matthews, solo.
+Built by Adam Matthews with AI coding agents.
 
 **Live demo:** not deployed yet. Run it locally with [two commands](#quick-start).
 
