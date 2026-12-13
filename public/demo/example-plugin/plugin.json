@@ -1,0 +1,7 @@
+{
+  "id": "example",
+  "name": "Example plug-in",
+  "page": "index.html",
+  "uses": ["theme", "accounts"],
+  "gives": ["sheet", "tab"]
+}

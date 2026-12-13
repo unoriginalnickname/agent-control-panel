@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import manifest from '../../public/demo/example-plugin/plugin.json'
 import type {
   Backlog,
   DriversAnswer,
@@ -54,6 +55,19 @@ describe('routes', () => {
     const [terminal] = (get(s, '/api/plugins') as PluginsAnswer).plugins
     expect(terminal?.page).toBe('https://demo.example/app/demo/terminal.html')
     expect(terminal?.place).toBe('agents')
+  })
+
+  it('lists the example plug-in from its folder, so it gets a tab', () => {
+    const s = make()
+    s.addPlugin('demo/example-plugin/', manifest)
+    const [, example] = (get(s, '/api/plugins') as PluginsAnswer).plugins
+    expect(example).toMatchObject({
+      id: 'example',
+      name: 'Example plug-in',
+      running: true,
+      page: 'https://demo.example/app/demo/example-plugin/index.html',
+    })
+    expect(example?.place).toBeUndefined()
   })
 })
 

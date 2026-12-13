@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Example plug-in</title>
+    <link rel="icon" href="data:," />
+    <style>
+      :root {
+        --bg: #0b1118;
+        --card: #152130;
+        --line: #213041;
+        --text: #dce7f1;
+        --mut: #8597a8;
+        color-scheme: dark;
+      }
+      :root[data-theme='light'] {
+        --bg: #f4f6f9;
+        --card: #ffffff;
+        --line: #d3dae3;
+        --text: #17212b;
+        --mut: #5b6b7a;
+        color-scheme: light;
+      }
+      body {
+        margin: 0;
+        padding: 24px;
+        background: var(--bg);
+        color: var(--text);
+        font:
+          14px/1.5 Inter,
+          system-ui,
+          sans-serif;
+      }
+      main {
+        max-width: 34em;
+      }
+      h1 {
+        margin: 0 0 4px;
+        font-size: 18px;
+      }
+      p {
+        color: var(--mut);
+      }
+      ul {
+        padding: 0;
+        list-style: none;
+      }
+      li {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 8px;
+        padding: 8px 12px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--card);
+      }
+      li img {
+        width: 32px;
+        height: 32px;
+      }
+      li span {
+        margin-left: auto;
+        color: var(--mut);
+      }
+      button {
+        min-height: 36px;
+        margin-right: 8px;
+        padding: 0 14px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--card);
+        color: var(--text);
+        font: inherit;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Example plug-in</h1>
+      <p>
+        This tab is one folder, <code>public/demo/example-plugin</code>: a manifest and this page. The panel sends it
+        the theme and the accounts, and the buttons send messages back.
+      </p>
+      <ul id="accounts" aria-label="Accounts sent by the panel"></ul>
+      <button type="button" id="start">Start an agent on TASK-200</button>
+      <button type="button" id="agents">Show the agents</button>
+      <p id="alone" hidden>Opened on its own, so nothing is sent here. <a href="../../">Open the demo</a>.</p>
+    </main>
+    <!-- The demo serves this page from the panel's own site, so a relative path finds the connector. A plug-in served
+         from another address loads it from the panel's address: see the top of public/connector.js. -->
+    <script src="../../connector.js"></script>
+    <script src="plugin.js"></script>
+  </body>
+</html>

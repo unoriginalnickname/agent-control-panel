@@ -48,6 +48,9 @@ const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'obj
 
 // Request fields are read one by one and checked, the way the real server must: the body is whatever was posted.
 type Body = Record<string, unknown>
+
+/** What a plug-in folder's plugin.json says. */
+export type PluginManifest = Pick<Plugin, 'id' | 'name' | 'uses' | 'gives'> & { page: string }
 /** A text field, or undefined. */
 const str = (body: Body, key: string): string | undefined => {
   const v = body[key]
@@ -76,6 +79,7 @@ const TODO_OPS: readonly TodoAction['op'][] = ['add', 'tick', 'move']
  * POST changes that data, and new agent tabs appear in the terminal stand-in. Nothing leaves the browser.
  */
 export class DemoServer {
+  private readonly folderPlugins: Plugin[] = []
   readonly now: number
   private readonly cards: DemoCard[]
   private todo: TodoList
@@ -232,7 +236,13 @@ export class DemoServer {
       uses: TERMINAL_USES,
       gives: TERMINAL_GIVES,
     }
-    return { plugins: [terminal] }
+    return { plugins: [terminal, ...this.folderPlugins] }
+  }
+
+  /** A plug-in read from its folder under the build base: its manifest, with the page's address made absolute. */
+  addPlugin(folder: string, manifest: PluginManifest) {
+    const page = new URL(manifest.page, new URL(folder, this.base)).href
+    this.folderPlugins.push({ ...manifest, running: true, page })
   }
 
   private launchAccounts() {

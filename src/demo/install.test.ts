@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import type { TodoList } from '../api/types'
+import manifest from '../../public/demo/example-plugin/plugin.json'
+import type { PluginsAnswer, TodoList } from '../api/types'
 import { installDemo } from './install'
 
 let network: ReturnType<typeof vi.fn>
@@ -42,6 +43,18 @@ it('leaves other requests, and other origins, to the network', async () => {
   await fetch('/fonts/inter.woff2')
   await fetch('https://elsewhere.example/api/state')
   expect(network).toHaveBeenCalledTimes(2)
+})
+
+it("reads the example plug-in's manifest from its folder, once", async () => {
+  network.mockResolvedValue(new Response(JSON.stringify(manifest)))
+  installDemo(window)
+  const ids = async () => {
+    const answer = (await (await fetch('/api/plugins')).json()) as PluginsAnswer
+    return answer.plugins.map((p) => p.id)
+  }
+  expect(await ids()).toEqual(['agent-terminals', 'example'])
+  expect(await ids()).toEqual(['agent-terminals', 'example'])
+  expect(network).toHaveBeenCalledTimes(1)
 })
 
 it('hands the stand-in plug-in pages their bridge', () => {
