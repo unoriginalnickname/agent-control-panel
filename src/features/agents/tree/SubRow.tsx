@@ -4,7 +4,7 @@ import type { PlacedRow } from './treeRows'
 
 interface SubRowProps {
   row: PlacedRow
-  s: TermSub
+  sub: TermSub
   active: boolean
   hex: string
   onPick: (e: MouseEvent | KeyboardEvent) => void
@@ -12,12 +12,12 @@ interface SubRowProps {
 }
 
 /** A Claude built-in sub-agent: a moon that pulses while it runs; a click shows its transcript (read only). */
-export function SubRow({ row, s, active, hex, onPick, onClose }: SubRowProps) {
-  const run = s.state !== 'done'
-  const name = s.description || s.type || row.id
+export function SubRow({ row, sub, active, hex, onPick, onClose }: SubRowProps) {
+  const running = sub.state !== 'done'
+  const name = sub.description || sub.type || row.id
   return (
     <div
-      className={'at-row sub' + (active ? ' on' : '') + (run ? '' : ' ended')}
+      className={'at-row sub' + (active ? ' on' : '') + (running ? '' : ' ended')}
       data-id={row.id}
       data-depth={row.depth}
       data-kind="sub"
@@ -30,11 +30,11 @@ export function SubRow({ row, s, active, hex, onPick, onClose }: SubRowProps) {
         aria-current={active || undefined}
         onClick={onPick}
         onKeyDown={onPick}
-        title={`Built-in sub-agent ${s.type ?? ''}: ${s.description ?? ''} (${run ? 'running' : 'done'}). Click: its transcript, read only.`}
+        title={`Built-in sub-agent ${sub.type ?? ''}: ${sub.description ?? ''} (${running ? 'running' : 'done'}). Click: its transcript, read only.`}
       >
-        <span className={'moon' + (run ? ' run' : '')} />
+        <span className={'moon' + (running ? ' run' : '')} />
         <span className="at-name">{name}</span>
-        <span className="at-kind mono">{run ? 'running' : 'done'}</span>
+        <span className="at-kind mono">{running ? 'running' : 'done'}</span>
       </div>
       {/* takes the row away; the sub-agent itself is not stopped */}
       <button

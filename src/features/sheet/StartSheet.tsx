@@ -17,7 +17,7 @@ import { cardSpend, draftUrl, KIND_TITLE } from './sheetText'
 type Field = 'account' | 'profile' | 'folder' | 'message'
 
 export interface StartSheetProps {
-  req: SheetRequest
+  request: SheetRequest
   now: number
   onClose: () => void
   onStarted: (n: Notice) => void
@@ -28,49 +28,49 @@ export interface StartSheetProps {
  * folder, a first message the owner may edit, who is on the card already); Start agent posts it. On a work card it can
  * start the card's driver instead.
  */
-export function StartSheet({ req, now, onClose, onStarted }: StartSheetProps) {
+export function StartSheet({ request, now, onClose, onStarted }: StartSheetProps) {
   const { looks, costs } = useAccounts()
-  const { data, error } = useApi<SheetDraft>(draftUrl(req), 0)
+  const { data, error } = useApi<SheetDraft>(draftUrl(request), 0)
   const [edits, setEdits] = useState<Partial<Record<Field, string>>>({})
   const [busy, setBusy] = useState(false)
-  const [err, setErr] = useState<string | null>(null)
+  const [startError, setStartError] = useState<string | null>(null)
   const box = useRestoreFocus<HTMLDivElement>()
   useKey('Escape', (e) => {
     if (!(e.target instanceof HTMLSelectElement)) onClose()
   })
 
-  const v = (k: Field): string => edits[k] ?? data?.[k] ?? ''
+  const field = (k: Field): string => edits[k] ?? data?.[k] ?? ''
   const edit = (k: Field) => (x: string) => {
     setEdits({ ...edits, [k]: x })
   }
   const title = splitTitle(data?.title)
   const spent = cardSpend(costs, data?.card)
 
-  const go = async (driver: boolean) => {
+  const start = async (driver: boolean) => {
     if (!data) return
     setBusy(true)
-    setErr(null)
+    setStartError(null)
     try {
       let n: Notice
       if (driver) {
-        const r = await post<DriverResult>('/api/driver', { card: data.card, op: 'start', account: v('account') })
+        const r = await post<DriverResult>('/api/driver', { card: data.card, op: 'start', account: field('account') })
         n = { text: `Driver started on TASK-${r.card} (${r.account ?? ''}).` }
       } else {
         const r = await post<LaunchResult>('/api/launch', {
           card: data.card,
           kind: data.kind,
           handoff: data.handoff,
-          message: v('message'),
-          account: v('account'),
-          profile: v('profile'),
-          folder: v('folder'),
+          message: field('message'),
+          account: field('account'),
+          profile: field('profile'),
+          folder: field('folder'),
         })
         n = { text: `Started "${r.name}" in Agent terminals. The card shows it while it runs.`, tab: r.tab }
       }
       onStarted(n)
       onClose()
     } catch (e) {
-      setErr(errorText(e))
+      setStartError(errorText(e))
     } finally {
       setBusy(false)
     }
@@ -109,7 +109,7 @@ export function StartSheet({ req, now, onClose, onStarted }: StartSheetProps) {
               <label className="field">
                 Account
                 <select
-                  value={v('account')}
+                  value={field('account')}
                   onChange={(e) => {
                     edit('account')(e.target.value)
                   }}
@@ -122,14 +122,14 @@ export function StartSheet({ req, now, onClose, onStarted }: StartSheetProps) {
                   />
                 </select>
                 <AccountPick
-                  v={looks.find((x) => x.id === v('account'))}
-                  a={data.accounts.find((x) => x.id === v('account'))}
+                  look={looks.find((x) => x.id === field('account'))}
+                  launch={data.accounts.find((x) => x.id === field('account'))}
                 />
               </label>
               <label className="field">
                 Profile
                 <select
-                  value={v('profile')}
+                  value={field('profile')}
                   onChange={(e) => {
                     edit('profile')(e.target.value)
                   }}
@@ -141,19 +141,19 @@ export function StartSheet({ req, now, onClose, onStarted }: StartSheetProps) {
                   ))}
                 </select>
               </label>
-              <FolderField className="field grow2" value={v('folder')} onChange={edit('folder')} />
+              <FolderField className="field grow2" value={field('folder')} onChange={edit('folder')} />
             </div>
             <label className="field">
               First message to the agent
               <textarea
                 rows={7}
-                value={v('message')}
+                value={field('message')}
                 onChange={(e) => {
                   edit('message')(e.target.value)
                 }}
               />
             </label>
-            {err && <Status tone="alarm">{err}</Status>}
+            {startError && <Status tone="alarm">{startError}</Status>}
             <div className="sheet-actions">
               {data.kind === 'work' && data.card != null && (
                 <button
@@ -161,7 +161,7 @@ export function StartSheet({ req, now, onClose, onStarted }: StartSheetProps) {
                   className="btn ghost"
                   disabled={busy}
                   title="Runs the card's driver with the chosen account"
-                  onClick={() => void go(true)}
+                  onClick={() => void start(true)}
                 >
                   Start driver instead
                 </button>
@@ -173,8 +173,8 @@ export function StartSheet({ req, now, onClose, onStarted }: StartSheetProps) {
               <button
                 type="button"
                 className="btn primary"
-                disabled={busy || !v('message').trim()}
-                onClick={() => void go(false)}
+                disabled={busy || !field('message').trim()}
+                onClick={() => void start(false)}
               >
                 Start agent
               </button>

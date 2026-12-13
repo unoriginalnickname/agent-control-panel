@@ -56,12 +56,12 @@ export function AgentTree(props: AgentTreeProps) {
 
   const { tabs, subs } = tree
   const { at, rows, height } = placeRows(treeRows(byOrder(tabs, order), subs), folded ? 6 : 22)
-  const acc = (id: string | undefined) => (id ? looks.find((v) => v.id === id) : everyday) // '' = the everyday login
+  const accountOf = (id: string | undefined) => (id ? looks.find((v) => v.id === id) : everyday) // '' = the everyday login
   const tabOf = (r: PlacedRow): TermTab | undefined => {
     const row = r.kind === 'tab' ? r : r.parent ? at.get(r.parent) : undefined
     return row?.kind === 'tab' ? row.t : undefined
   }
-  const hexOf = (r: PlacedRow) => acc(tabOf(r)?.account)?.hex ?? EVERYDAY_HEX
+  const hexOf = (r: PlacedRow) => accountOf(tabOf(r)?.account)?.hex ?? EVERYDAY_HEX
   const running = tabs.filter((t) => t.alive).length
   const inView = new Set(tree.view)
   const grid = inView.size > 1
@@ -93,59 +93,59 @@ export function AgentTree(props: AgentTreeProps) {
   }
 
   const tabRow = (r: PlacedRow & { kind: 'tab' }) => {
-    const t = r.t
-    const a = acc(t.account)
+    const tab = r.t
+    const account = accountOf(tab.account)
     const moons: Moon[] = [
       ...tabs
-        .filter((k) => k.parent === t.id && at.has(k.id))
-        .map((k) => ({ id: k.id, hex: acc(k.account)?.hex ?? EVERYDAY_HEX, live: k.alive })),
+        .filter((k) => k.parent === tab.id && at.has(k.id))
+        .map((k) => ({ id: k.id, hex: accountOf(k.account)?.hex ?? EVERYDAY_HEX, live: k.alive })),
       ...subs
-        .filter((x) => x.parent === t.id)
+        .filter((x) => x.parent === tab.id)
         .map((x) => ({ id: x.id, hex: '#ffffff', live: x.state !== 'done', sub: true })),
     ]
     return (
       <TabRow
         key={r.id}
         row={r}
-        t={t}
-        account={a}
+        tab={tab}
+        account={account}
         hex={hexOf(r)}
         moons={moons}
-        running={subs.filter((s) => s.parent === t.id && s.state !== 'done').length}
+        running={subs.filter((s) => s.parent === tab.id && s.state !== 'done').length}
         active={tree.active === r.id}
-        orphan={Boolean(t.parent && !at.has(t.parent))}
-        inGrid={grid && inView.has(t.id)}
-        minimized={mins.has(t.id)}
-        moving={moving === t.id}
-        mark={mark?.id === t.id ? mark.to : null}
-        naming={naming === t.id}
+        orphan={Boolean(tab.parent && !at.has(tab.parent))}
+        inGrid={grid && inView.has(tab.id)}
+        minimized={mins.has(tab.id)}
+        moving={moving === tab.id}
+        mark={mark?.id === tab.id ? mark.to : null}
+        naming={naming === tab.id}
         folded={folded}
         onPick={pick(r.id)}
         onClose={() => {
-          if (t.alive && !window.confirm(`Stop ${t.name}? (the agent is killed)`)) return
-          onClose(t.id)
+          if (tab.alive && !window.confirm(`Stop ${tab.name}? (the agent is killed)`)) return
+          onClose(tab.id)
         }}
         onAdd={
           onAdd &&
           (() => {
-            onAdd(t.id)
+            onAdd(tab.id)
           })
         }
         onStartRename={
           onRename &&
           (() => {
-            setNaming(t.id)
+            setNaming(tab.id)
           })
         }
-        onRenamed={(v) => {
+        onRenamed={(name) => {
           setNaming(null)
-          if (v !== null && v !== (t.label ?? '')) onRename?.(t.id, v)
+          if (name !== null && name !== (tab.label ?? '')) onRename?.(tab.id, name)
         }}
         onDragStart={(e) => {
-          e.dataTransfer.setData('text/plain', DRAG_PREFIX + t.id)
+          e.dataTransfer.setData('text/plain', DRAG_PREFIX + tab.id)
           e.dataTransfer.effectAllowed = 'copyMove'
-          setMoving(t.id)
-          onDrag?.(t.id)
+          setMoving(tab.id)
+          onDrag?.(tab.id)
         }}
         onDragEnd={dragEnd}
         onDragOver={(e) => {
@@ -222,7 +222,7 @@ export function AgentTree(props: AgentTreeProps) {
             <SubRow
               key={r.id}
               row={r}
-              s={r.s}
+              sub={r.s}
               active={tree.active === r.id}
               hex={hexOf(r)}
               onPick={pick(r.id)}

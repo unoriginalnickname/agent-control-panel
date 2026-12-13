@@ -13,20 +13,20 @@ export function AccountOptions({
 }: {
   accounts: readonly LaunchAccount[]
   looks: readonly AccountLook[]
-  fallback?: (a: LaunchAccount) => string
+  fallback?: (account: LaunchAccount) => string
 }) {
   return (
     <>
-      {accounts.map((a) => {
-        const c = accountChoice(
-          looks.find((x) => x.id === a.id),
-          a.startable,
-          a.reason,
+      {accounts.map((account) => {
+        const choice = accountChoice(
+          looks.find((look) => look.id === account.id),
+          account.startable,
+          account.reason,
         )
-        const said = c.text || fallback?.(a) || ''
+        const said = choice.text || fallback?.(account) || ''
         return (
-          <option key={a.id} value={a.id} disabled={!a.startable}>
-            {a.label}
+          <option key={account.id} value={account.id} disabled={!account.startable}>
+            {account.label}
             {said ? ` · ${said}` : ''}
           </option>
         )

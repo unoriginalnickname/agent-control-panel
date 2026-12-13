@@ -8,7 +8,7 @@ import type { LaunchOptions } from '../../api/types'
 import type { Accounts } from '../accounts/AccountsContext'
 import { NewAgentDialog } from './NewAgentDialog'
 
-const opts: LaunchOptions = {
+const launchOptions: LaunchOptions = {
   folder: '/work/site',
   profile: 'lean',
   profiles: [
@@ -24,7 +24,7 @@ const opts: LaunchOptions = {
 const looks = [look({ rec: true }), look({ id: 'a2', name: 'Borealis', bad: true, status: 'expired' })]
 
 function setup(over: Partial<Accounts> = {}) {
-  const props = { opts, onStarted: vi.fn(), onClose: vi.fn() }
+  const props = { launchOptions, onStarted: vi.fn(), onClose: vi.fn() }
   renderWithAccounts(<NewAgentDialog {...props} />, accounts({ looks, ...over }))
   return { ...props, user: userEvent.setup() }
 }

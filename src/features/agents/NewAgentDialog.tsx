@@ -13,8 +13,8 @@ import { AccountOptions } from '../accounts/AccountOptions'
 import { useAccounts } from '../accounts/AccountsContext'
 import { FolderField } from './FolderField'
 
-export interface NewAgentProps {
-  opts: LaunchOptions | null
+export interface NewAgentDialogProps {
+  launchOptions: LaunchOptions | null
   onStarted: (n: Notice) => void
   onClose: () => void
 }
@@ -24,30 +24,30 @@ export interface NewAgentProps {
  * (recommended account, last folder, lean profile), so Start is one press. Esc or a click outside closes it; starting
  * closes it too.
  */
-export function NewAgentDialog({ opts, onStarted, onClose }: NewAgentProps) {
-  const { looks, recommendedId: recId } = useAccounts()
-  const rec = looks.find((v) => v.id === recId)
+export function NewAgentDialog({ launchOptions, onStarted, onClose }: NewAgentDialogProps) {
+  const { looks, recommendedId } = useAccounts()
+  const recommended = looks.find((look) => look.id === recommendedId)
   const [form, setForm] = useState<{ folder?: string; profile?: string; account?: string }>({})
   const [busy, setBusy] = useState(false)
-  const [err, setErr] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
   const submit = useFocusOnMount<HTMLButtonElement>()
   useKey('Escape', onClose)
 
-  const folder = form.folder ?? opts?.folder ?? DEFAULT_FOLDER
-  const profile = form.profile ?? opts?.profile ?? ''
-  const account = form.account ?? opts?.account ?? recId ?? ''
-  const chosen = looks.find((x) => x.id === account)
+  const folder = form.folder ?? launchOptions?.folder ?? DEFAULT_FOLDER
+  const profile = form.profile ?? launchOptions?.profile ?? ''
+  const account = form.account ?? launchOptions?.account ?? recommendedId ?? ''
+  const chosen = looks.find((look) => look.id === account)
 
   const start = async () => {
     setBusy(true)
-    setErr(null)
+    setError(null)
     try {
-      const r = await post<LaunchResult>('/api/launch', { folder, profile, account })
-      const on = looks.find((v) => v.id === r.account)?.name ?? r.account
-      onStarted({ text: `Started ${r.name} on ${on}.`, tab: r.tab })
+      const result = await post<LaunchResult>('/api/launch', { folder, profile, account })
+      const accountName = looks.find((look) => look.id === result.account)?.name ?? result.account
+      onStarted({ text: `Started ${result.name} on ${accountName}.`, tab: result.tab })
       onClose()
     } catch (e) {
-      setErr(errorText(e))
+      setError(errorText(e))
     } finally {
       setBusy(false)
     }
@@ -66,10 +66,12 @@ export function NewAgentDialog({ opts, onStarted, onClose }: NewAgentProps) {
           <div className="na-title">
             <h2 id="na-h">New agent</h2>
             <div className="sub">
-              {rec ? (
+              {recommended ? (
                 <>
-                  Recommended <b style={{ color: rec.hex }}>{rec.name}</b>
-                  {rec.five != null && rec.week != null ? ` · ${pct(Math.min(rec.five, rec.week))} usable` : ''}
+                  Recommended <b style={{ color: recommended.hex }}>{recommended.name}</b>
+                  {recommended.five != null && recommended.week != null
+                    ? ` · ${pct(Math.min(recommended.five, recommended.week))} usable`
+                    : ''}
                 </>
               ) : (
                 <span className="alarm">No account can start now: see Accounts below.</span>
@@ -88,8 +90,8 @@ export function NewAgentDialog({ opts, onStarted, onClose }: NewAgentProps) {
         >
           <FolderField
             value={folder}
-            onChange={(x) => {
-              setForm((f) => ({ ...f, folder: x }))
+            onChange={(value) => {
+              setForm((current) => ({ ...current, folder: value }))
             }}
           />
           <div className="na-two">
@@ -98,13 +100,13 @@ export function NewAgentDialog({ opts, onStarted, onClose }: NewAgentProps) {
               <select
                 value={profile}
                 onChange={(e) => {
-                  const v = e.target.value
-                  setForm((f) => ({ ...f, profile: v }))
+                  const value = e.target.value
+                  setForm((current) => ({ ...current, profile: value }))
                 }}
               >
-                {(opts?.profiles ?? []).map((p) => (
-                  <option key={p.id} value={p.id} title={p.about}>
-                    {p.label}
+                {(launchOptions?.profiles ?? []).map((choice) => (
+                  <option key={choice.id} value={choice.id} title={choice.about}>
+                    {choice.label}
                   </option>
                 ))}
               </select>
@@ -114,8 +116,8 @@ export function NewAgentDialog({ opts, onStarted, onClose }: NewAgentProps) {
               <select
                 value={account}
                 onChange={(e) => {
-                  const v = e.target.value
-                  setForm((f) => ({ ...f, account: v }))
+                  const value = e.target.value
+                  setForm((current) => ({ ...current, account: value }))
                 }}
               >
                 {/* with no default the browser would show the first account as if it were picked */}
@@ -124,7 +126,7 @@ export function NewAgentDialog({ opts, onStarted, onClose }: NewAgentProps) {
                     Pick an account
                   </option>
                 )}
-                <AccountOptions accounts={opts?.accounts ?? []} looks={looks} />
+                <AccountOptions accounts={launchOptions?.accounts ?? []} looks={looks} />
               </select>
             </label>
           </div>
@@ -132,7 +134,7 @@ export function NewAgentDialog({ opts, onStarted, onClose }: NewAgentProps) {
             {busy ? 'Starting…' : 'Start agent'}
           </button>
         </form>
-        {(err ?? opts?.error) && <Status tone="alarm">{err ?? opts?.error}</Status>}
+        {(error ?? launchOptions?.error) && <Status tone="alarm">{error ?? launchOptions?.error}</Status>}
       </section>
     </>
   )

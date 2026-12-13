@@ -39,10 +39,10 @@ export function Drivers({ shown }: { shown: boolean }) {
       {listed.map((d) => (
         <DriverRow
           key={d.card}
-          d={d}
-          act={(req) => void act(req)}
+          driver={d}
+          onAct={(req) => void act(req)}
           busy={busy}
-          acc={looks.find((a) => a.id === d.account?.slot)}
+          account={looks.find((a) => a.id === d.account?.slot)}
         />
       ))}
       {list.length > listed.length && (

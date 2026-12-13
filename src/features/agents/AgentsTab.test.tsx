@@ -23,7 +23,7 @@ function setup(over: Partial<AgentsTabProps> = {}) {
   fakeServer({ 'GET /api/drivers': { drivers: [] } })
   const props: AgentsTabProps = {
     shown: true,
-    opts: null,
+    launchOptions: null,
     plugin: terminal,
     linkValues: { theme: 'dark' },
     linkHandlers: {},
@@ -68,7 +68,7 @@ describe('AgentsTab with the terminal plug-in', () => {
     renderWithAccounts(
       <AgentsTab
         shown
-        opts={null}
+        launchOptions={null}
         plugin={{ ...terminal, running: false, start: 'terminal serve', why: 'nothing on its port' }}
         linkValues={{}}
         linkHandlers={{}}

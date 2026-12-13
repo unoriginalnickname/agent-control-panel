@@ -11,28 +11,28 @@ import { DRIVER_TONE } from './driverOrder'
  * Finish).
  */
 export function DriverRow({
-  d,
-  act,
+  driver,
+  onAct,
   busy,
-  acc,
+  account,
 }: {
-  d: Driver
-  act: (req: DriverRequest) => void
+  driver: Driver
+  onAct: (req: DriverRequest) => void
   busy: boolean
-  acc: AccountLook | undefined
+  account: AccountLook | undefined
 }) {
   const [why, setWhy] = useState('')
   const [words, setWords] = useState<Record<string, string>>({})
-  const asks = d.decisions.length
+  const asks = driver.decisions.length
   return (
     <details className="driver">
       <summary>
-        <Planet id={acc?.id} hex={acc?.hex} size={26} ring={false} label={acc?.name} />
-        <span className="strong">TASK-{d.card}</span>
-        <span className={'status ' + DRIVER_TONE[d.state]}>{d.state}</span>
-        {d.jobs.total > 0 && (
-          <span className="sub mono" title={`${d.jobs.done} of ${d.jobs.total} jobs done`}>
-            {d.jobs.done}/{d.jobs.total}
+        <Planet id={account?.id} hex={account?.hex} size={26} ring={false} label={account?.name} />
+        <span className="strong">TASK-{driver.card}</span>
+        <span className={'status ' + DRIVER_TONE[driver.state]}>{driver.state}</span>
+        {driver.jobs.total > 0 && (
+          <span className="sub mono" title={`${driver.jobs.done} of ${driver.jobs.total} jobs done`}>
+            {driver.jobs.done}/{driver.jobs.total}
           </span>
         )}
         {asks > 0 && (
@@ -41,29 +41,29 @@ export function DriverRow({
           </span>
         )}
       </summary>
-      {d.account?.everyday && <div className="sub alarm">Ran on your everyday login.</div>}
-      {d.pause && (
+      {driver.account?.everyday && <div className="sub alarm">Ran on your everyday login.</div>}
+      {driver.pause && (
         <div className="sub">
-          Paused {stamp(d.pause.at)}: {d.pause.why}
+          Paused {stamp(driver.pause.at)}: {driver.pause.why}
         </div>
       )}
-      {d.decisions.map((q, i) => (
+      {driver.decisions.map((decision, i) => (
         <DecisionView
           // a decision has no id of its own; its place in the list is stable while the row is open
-          key={`${i}:${q.job ?? ''}`}
-          q={q}
-          card={d.card}
+          key={`${i}:${decision.job ?? ''}`}
+          decision={decision}
+          card={driver.card}
           busy={busy}
-          words={(q.job && words[q.job]) || ''}
-          onWords={(v) => {
-            if (q.job) setWords({ ...words, [q.job]: v })
+          words={(decision.job && words[decision.job]) || ''}
+          onWords={(text) => {
+            if (decision.job) setWords({ ...words, [decision.job]: text })
           }}
-          act={act}
+          onAct={onAct}
         />
       ))}
-      {d.state !== 'done' && (
+      {driver.state !== 'done' && (
         <div className="form-row tight">
-          {d.state === 'running' && (
+          {driver.state === 'running' && (
             <>
               <input
                 placeholder="Why pause (needed)"
@@ -78,32 +78,32 @@ export function DriverRow({
                 className="btn small ghost"
                 disabled={busy || !why.trim()}
                 onClick={() => {
-                  act({ card: d.card, op: 'pause', why })
+                  onAct({ card: driver.card, op: 'pause', why })
                 }}
               >
                 Pause
               </button>
             </>
           )}
-          {d.state === 'paused' && (
+          {driver.state === 'paused' && (
             <button
               type="button"
               className="btn small primary"
               disabled={busy}
               onClick={() => {
-                act({ card: d.card, op: 'go' })
+                onAct({ card: driver.card, op: 'go' })
               }}
             >
               Go
             </button>
           )}
-          {d.state !== 'finishing' && (
+          {driver.state !== 'finishing' && (
             <button
               type="button"
               className="btn small ghost"
               disabled={busy}
               onClick={() => {
-                act({ card: d.card, op: 'finish' })
+                onAct({ card: driver.card, op: 'finish' })
               }}
             >
               Finish

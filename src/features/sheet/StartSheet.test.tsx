@@ -30,7 +30,7 @@ function setup(answer: unknown = draft) {
   })
   const props = { onClose: vi.fn(), onStarted: vi.fn() }
   const costs = { cards: [{ card: 42, usd: 12.5, usd_week: 2, sessions: 3 }] }
-  renderWithAccounts(<StartSheet req={{ card: 42, kind: 'work' }} now={NOW} {...props} />, accounts({ costs }))
+  renderWithAccounts(<StartSheet request={{ card: 42, kind: 'work' }} now={NOW} {...props} />, accounts({ costs }))
   return { server, ...props, user: userEvent.setup() }
 }
 

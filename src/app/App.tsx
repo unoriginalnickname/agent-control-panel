@@ -45,20 +45,20 @@ export function App() {
   const [notice, setNotice] = useState<Notice | null>(null)
   const headRef = useHeadHeight<HTMLElement>()
 
-  const st = state.data
-  const all = plugins.data?.plugins ?? []
-  const term = all.find((p) => p.place === 'agents')
-  const others = all.filter((p) => p !== term)
-  const accounts = useAccountsValue(st, now, costs, state.reload)
+  const hubState = state.data
+  const allPlugins = plugins.data?.plugins ?? []
+  const terminalPlugin = allPlugins.find((p) => p.place === 'agents')
+  const tabPlugins = allPlugins.filter((p) => p !== terminalPlugin)
+  const accounts = useAccountsValue(hubState, now, costs, state.reload)
   const planetAccounts = usePlanetAccounts(accounts.looks, accounts.everyday)
 
-  const tabs = tabList(st, term, others)
+  const tabs = tabList(hubState, terminalPlugin, tabPlugins)
   // an unknown #tab (a typo, a plug-in that is gone) would show an empty page: once the plug-ins are known, go to Agents
   const unknownTab = Boolean(plugins.data) && !tabs.some((t) => t.id === tab)
   useEffect(() => {
     if (unknownTab) pick('agents')
   }, [unknownTab, pick])
-  const alerts = useAlerts(st?.needs_you, pick)
+  const alerts = useAlerts(hubState?.needs_you, pick)
 
   const openSky = useCallback(() => {
     setSky(true)
@@ -115,25 +115,25 @@ export function App() {
           <main className={isWide(tab) ? 'wide' : ''}>
             <AgentsTab
               shown={tab === 'agents'}
-              opts={launch.data}
-              plugin={term}
+              launchOptions={launch.data}
+              plugin={terminalPlugin}
               linkValues={values}
               linkHandlers={handlers}
               notice={notice}
               onNotice={setNotice}
             />
             {opened.has('backlog') && (
-              <BacklogTab shown={tab === 'backlog'} data={backlog.data} state={st} dark={theme === 'dark'} />
+              <BacklogTab shown={tab === 'backlog'} data={backlog.data} state={hubState} dark={theme === 'dark'} />
             )}
             {tab === 'todo' && <TodoTab data={todo.data} onChange={todo.set} reload={todo.reload} />}
-            {others
+            {tabPlugins
               .filter((p) => opened.has(p.id))
               .map((p) => (
-                <PluginFrame key={p.id} p={p} shown={tab === p.id} values={values} handlers={handlers} />
+                <PluginFrame key={p.id} plugin={p} shown={tab === p.id} values={values} handlers={handlers} />
               ))}
           </main>
           {sky && <Sky onClose={closeSky} />}
-          {sheet && <StartSheet req={sheet} now={now} onClose={closeSheet} onStarted={started} />}
+          {sheet && <StartSheet request={sheet} now={now} onClose={closeSheet} onStarted={started} />}
         </div>
       </TabsContext>
     </AccountsContext>

@@ -47,14 +47,14 @@ export function TodoTab({ data, onChange, reload }: TodoTabProps) {
               {p.name}
               <span className="mono sub">{partCount(p)}</span>
             </h2>
-            {p.items.map((it, i) => (
+            {p.items.map((item, i) => (
               <TodoItemRow
-                key={`${i}:${it.text}`}
-                it={it}
+                key={`${i}:${item.text}`}
+                item={item}
                 part={p.name}
                 busy={busy}
-                onTick={() => void act({ op: 'tick', part: p.name, index: i, text: it.text })}
-                onMove={(to) => void act({ op: 'move', part: p.name, index: i, text: it.text, to })}
+                onTick={() => void act({ op: 'tick', part: p.name, index: i, text: item.text })}
+                onMove={(to) => void act({ op: 'move', part: p.name, index: i, text: item.text, to })}
               />
             ))}
             {canAdd(p.name) && <AddBox part={p.name} onAdd={(text) => act({ op: 'add', part: p.name, text })} />}

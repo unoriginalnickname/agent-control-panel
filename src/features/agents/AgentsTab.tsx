@@ -16,7 +16,7 @@ import { useTerminal } from './useTerminal'
 export interface AgentsTabProps {
   /** Whether the Agents tab is the one on screen. */
   shown: boolean
-  opts: LaunchOptions | null
+  launchOptions: LaunchOptions | null
   plugin: Plugin | undefined
   /** What the terminal page is kept told (accounts, theme). */
   linkValues: LinkValues
@@ -30,11 +30,18 @@ export interface AgentsTabProps {
  * The Agents tab: the workspace fills the width (the agent list beside the terminal plug-in; the list's + opens New
  * agent over it). Below it, the drivers beside one row per account with every detail and Log in.
  */
-export function AgentsTab(p: AgentsTabProps) {
-  const { shown, plugin, notice, onNotice } = p
+export function AgentsTab({
+  shown,
+  launchOptions,
+  plugin,
+  linkValues,
+  linkHandlers,
+  notice,
+  onNotice,
+}: AgentsTabProps) {
   const { looks, everyday } = useAccounts()
   const frame = useRef<HTMLIFrameElement>(null)
-  const terminal = useTerminal(frame, plugin, p.linkValues, shown, p.linkHandlers)
+  const terminal = useTerminal(frame, plugin, linkValues, shown, linkHandlers)
   const [adding, setAdding] = useState(false)
   // a row being dragged, and where the terminal's frame is (its drop zone lies over it)
   const [drag, setDrag] = useState<{ id: string; box: Box } | null>(null)
@@ -63,7 +70,7 @@ export function AgentsTab(p: AgentsTabProps) {
     onNotice(null)
   }, [onNotice])
   const openAccount =
-    terminal.open && (terminal.open.account ? looks.find((v) => v.id === terminal.open?.account) : everyday)
+    terminal.open && (terminal.open.account ? looks.find((look) => look.id === terminal.open?.account) : everyday)
   const startNew = () => {
     setAdding(true)
   }
@@ -117,7 +124,7 @@ export function AgentsTab(p: AgentsTabProps) {
         {!page && <TerminalOff plugin={plugin} onNew={startNew} />}
         {adding && (
           <NewAgentDialog
-            opts={p.opts}
+            launchOptions={launchOptions}
             onStarted={onNotice}
             onClose={() => {
               setAdding(false)

@@ -4,15 +4,15 @@ import { accountChoice } from './accountChoice'
 import type { AccountLook } from './accountView'
 
 /** The chosen account under a dropdown: its planet, its name in its colour, and its state in one coloured line. */
-export function AccountPick({ v, a }: { v: AccountLook | undefined; a: LaunchAccount | undefined }) {
-  if (!v) return null
-  const c = accountChoice(v, a?.startable ?? true, a?.reason)
+export function AccountPick({ look, launch }: { look: AccountLook | undefined; launch: LaunchAccount | undefined }) {
+  if (!look) return null
+  const choice = accountChoice(look, launch?.startable ?? true, launch?.reason)
   return (
-    <div className={`pick ${c.tone}`} aria-live="polite">
-      <Planet id={v.id} hex={v.hex} size={22} label={v.name} />
-      <span style={{ color: v.hex }}>{v.tag || v.name}</span>
+    <div className={`pick ${choice.tone}`} aria-live="polite">
+      <Planet id={look.id} hex={look.hex} size={22} label={look.name} />
+      <span style={{ color: look.hex }}>{look.tag || look.name}</span>
       <span className="dot" />
-      <span>{c.text}</span>
+      <span>{choice.text}</span>
     </div>
   )
 }

@@ -5,25 +5,25 @@ import { framedPage } from '../lib/watch'
 
 /** A plug-in with a tab of its own: its page in a frame, or how to start it when it does not run. */
 export function PluginFrame({
-  p,
+  plugin,
   shown,
   values,
   handlers,
 }: {
-  p: Plugin
+  plugin: Plugin
   shown: boolean
   values: LinkValues
   handlers: LinkHandlers
 }) {
   const frame = useRef<HTMLIFrameElement>(null)
-  usePluginLink(frame, p, { ...values, shown }, handlers)
-  if (p.running && p.page) {
+  usePluginLink(frame, plugin, { ...values, shown }, handlers)
+  if (plugin.running && plugin.page) {
     return (
       <iframe
         ref={frame}
-        key={p.id + p.page}
-        title={p.name}
-        src={framedPage(p.page)}
+        key={plugin.id + plugin.page}
+        title={plugin.name}
+        src={framedPage(plugin.page)}
         className="plugin-frame"
         hidden={!shown}
         allow="clipboard-read; clipboard-write"
@@ -33,16 +33,16 @@ export function PluginFrame({
   if (!shown) return null
   return (
     <div className="plugin-off">
-      <div className="strong">{p.name}</div>
-      {p.error ? (
-        <div className="alarm">Plug-in file problem: {p.error}</div>
+      <div className="strong">{plugin.name}</div>
+      {plugin.error ? (
+        <div className="alarm">Plug-in file problem: {plugin.error}</div>
       ) : (
-        <div className="sub">Not running{p.why ? `: ${p.why}` : ''}</div>
+        <div className="sub">Not running{plugin.why ? `: ${plugin.why}` : ''}</div>
       )}
-      {p.start && (
+      {plugin.start && (
         <>
           <div className="sub">Start it with</div>
-          <code className="code">{p.start}</code>
+          <code className="code">{plugin.start}</code>
           <div className="sub">This tab shows it by itself once it runs.</div>
         </>
       )}

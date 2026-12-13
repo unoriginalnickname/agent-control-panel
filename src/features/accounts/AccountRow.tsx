@@ -5,7 +5,7 @@ import type { AccountLook } from './accountView'
 import { UsageBar } from './UsageBar'
 
 export interface AccountRowProps {
-  v: AccountLook
+  account: AccountLook
   spend: AccountSpend | undefined
   spendNote: string | undefined
   /** Why the last Refresh got no numbers for it. */
@@ -16,35 +16,41 @@ export interface AccountRowProps {
 }
 
 /** One account with every detail: planet, state, plan, spend, both usage windows, Log in and the advice line. */
-export function AccountRow({ v, spend, spendNote, failed, opening, onLogin }: AccountRowProps) {
+export function AccountRow({ account, spend, spendNote, failed, opening, onLogin }: AccountRowProps) {
   return (
-    <div className="arow" style={{ '--acc': v.hex }}>
-      <Planet id={v.id} hex={v.hex} size={60} label={v.name} />
+    <div className="arow" style={{ '--acc': account.hex }}>
+      <Planet id={account.id} hex={account.hex} size={60} label={account.name} />
       <div className="who">
         <div className="nm">
-          <b style={{ color: v.hex }}>{v.name}</b>
-          <span className={'status ' + v.tone}>{v.status}</span>
+          <b style={{ color: account.hex }}>{account.name}</b>
+          <span className={'status ' + account.tone}>{account.status}</span>
         </div>
-        <div className="sub">{v.plan}</div>
+        <div className="sub">{account.plan}</div>
         {spend && (
           <div className="sub" title={spendNote}>
             Spent today {money(spend.usd_today)}, 7 days {money(spend.usd_week)}
           </div>
         )}
-        <div className={'sub numbers' + (v.bad ? ' alarm' : '')}>{v.numbers}</div>
+        <div className={'sub numbers' + (account.bad ? ' alarm' : '')}>{account.numbers}</div>
         {failed && <div className="sub alarm">Refresh got no numbers: {failed}</div>}
       </div>
-      <UsageBar className="five" label="5 hours left" value={v.five} sub={v.fiveSub} color="var(--accent)" />
-      <UsageBar className="week" label="Week left" value={v.week} sub={v.weekSub} color="var(--ok)" />
+      <UsageBar
+        className="five"
+        label="5 hours left"
+        value={account.five}
+        sub={account.fiveSub}
+        color="var(--accent)"
+      />
+      <UsageBar className="week" label="Week left" value={account.week} sub={account.weekSub} color="var(--ok)" />
       <button
         type="button"
-        className={'btn ' + (v.bad ? 'danger' : 'ghost')}
+        className={'btn ' + (account.bad ? 'danger' : 'ghost')}
         disabled={Boolean(opening)}
         onClick={onLogin}
       >
-        {opening === v.id ? 'Opening…' : 'Log in'}
+        {opening === account.id ? 'Opening…' : 'Log in'}
       </button>
-      {v.advice && <div className={'advice ' + v.adviceTone}>{v.advice}</div>}
+      {account.advice && <div className={'advice ' + account.adviceTone}>{account.advice}</div>}
     </div>
   )
 }

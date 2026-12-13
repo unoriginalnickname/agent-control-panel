@@ -9,7 +9,7 @@ import type { DropMark, PlacedRow } from './treeRows'
 
 export interface TabRowProps {
   row: PlacedRow
-  t: TermTab
+  tab: TermTab
   account: AccountLook | undefined
   hex: string
   moons: Moon[]
@@ -36,28 +36,28 @@ export interface TabRowProps {
   onDrop: (e: DragEvent) => void
 }
 
-export const tabStateText = (t: TermTab): string => {
-  if (t.alive) return 'running'
-  return t.exit != null ? `ended, exit ${t.exit}` : 'ended'
+export const tabStateText = (tab: TermTab): string => {
+  if (tab.alive) return 'running'
+  return tab.exit != null ? `ended, exit ${tab.exit}` : 'ended'
 }
 
 /**
  * One agent tab: its account's live planet (an agent started by another agent is a moon of its parent), its name
  * (double click renames), account tag and state; + shows it beside the others, × stops or closes it.
  */
-export function TabRow(p: TabRowProps) {
-  const { row, t, account, hex } = p
-  const state = tabStateText(t)
-  const who = account ? account.name : t.account
+export function TabRow(props: TabRowProps) {
+  const { row, tab, account, hex } = props
+  const state = tabStateText(tab)
+  const who = account ? account.name : tab.account
   const cls = [
     'at-row tab',
-    p.active && 'on',
-    !t.alive && 'ended',
-    t.unseen && 'unseen',
-    p.inGrid && 'inview',
-    p.minimized && 'minimized',
-    p.moving && 'moving',
-    p.mark && `drop-${p.mark}`,
+    props.active && 'on',
+    !tab.alive && 'ended',
+    tab.unseen && 'unseen',
+    props.inGrid && 'inview',
+    props.minimized && 'minimized',
+    props.moving && 'moving',
+    props.mark && `drop-${props.mark}`,
   ]
     .filter(Boolean)
     .join(' ')
@@ -69,53 +69,53 @@ export function TabRow(p: TabRowProps) {
       data-kind="tab"
       style={{ height: row.h, paddingLeft: row.pad, '--acc': hex }}
       draggable
-      onDragStart={p.onDragStart}
-      onDragEnd={p.onDragEnd}
-      onDragOver={p.onDragOver}
-      onDragLeave={p.onDragLeave}
-      onDrop={p.onDrop}
+      onDragStart={props.onDragStart}
+      onDragEnd={props.onDragEnd}
+      onDragOver={props.onDragOver}
+      onDragLeave={props.onDragLeave}
+      onDrop={props.onDrop}
     >
       <div
         className="at-body"
         role="button"
         tabIndex={0}
-        aria-current={p.active || undefined}
-        onClick={p.onPick}
-        onKeyDown={p.onPick}
-        title={`${t.name}: ${who}, ${state}${p.orphan ? ` (started from tab ${t.parent ?? ''}, which is gone)` : ''}`}
+        aria-current={props.active || undefined}
+        onClick={props.onPick}
+        onKeyDown={props.onPick}
+        title={`${tab.name}: ${who}, ${state}${props.orphan ? ` (started from tab ${tab.parent ?? ''}, which is gone)` : ''}`}
       >
         <span className="at-sys" style={{ width: row.size, height: row.size }}>
-          {row.depth > 0 && !p.orphan ? (
-            <span className={'moon tabmoon' + (t.alive ? ' run' : '')} role="img" aria-label={who} />
+          {row.depth > 0 && !props.orphan ? (
+            <span className={'moon tabmoon' + (tab.alive ? ' run' : '')} role="img" aria-label={who} />
           ) : (
-            <Planet id={t.account || EVERYDAY} hex={hex} size={row.size} label={who} />
+            <Planet id={tab.account || EVERYDAY} hex={hex} size={row.size} label={who} />
           )}
-          <Orbit size={row.size} moons={p.moons} />
+          <Orbit size={row.size} moons={props.moons} />
         </span>
         <span className="at-text">
-          {p.naming ? (
-            <NameBox t={t} onDone={p.onRenamed} />
+          {props.naming ? (
+            <NameBox tab={tab} onDone={props.onRenamed} />
           ) : (
             <span
               className="at-name"
               onDoubleClick={
-                p.onStartRename
+                props.onStartRename
                   ? (e) => {
                       e.stopPropagation()
-                      p.onStartRename?.()
+                      props.onStartRename?.()
                     }
                   : undefined
               }
-              title={p.onStartRename ? 'Double click to rename' : undefined}
+              title={props.onStartRename ? 'Double click to rename' : undefined}
             >
-              {t.name}
+              {tab.name}
             </span>
           )}
           <span className="at-meta mono">
-            <b style={{ color: hex }}>{account?.tag ?? t.account}</b>
-            <span className={t.alive ? 'ok' : 'mut'}>{state}</span>
-            {p.running > 0 && <span>{p.running === 1 ? '1 sub-agent' : `${p.running} sub-agents`}</span>}
-            {p.minimized && (
+            <b style={{ color: hex }}>{account?.tag ?? tab.account}</b>
+            <span className={tab.alive ? 'ok' : 'mut'}>{state}</span>
+            {props.running > 0 && <span>{props.running === 1 ? '1 sub-agent' : `${props.running} sub-agents`}</span>}
+            {props.minimized && (
               <span className="mut" title="Minimized to its title bar: click to open it">
                 minimized
               </span>
@@ -123,15 +123,15 @@ export function TabRow(p: TabRowProps) {
           </span>
         </span>
       </div>
-      {p.onAdd && !p.folded && !p.inGrid && (
+      {props.onAdd && !props.folded && !props.inGrid && (
         <button
           type="button"
           className="at-add"
-          aria-label={`Show ${t.name} beside the others`}
+          aria-label={`Show ${tab.name} beside the others`}
           title="Show beside the others (or drag it onto the terminal)"
           onClick={(e) => {
             e.stopPropagation()
-            p.onAdd?.()
+            props.onAdd?.()
           }}
         >
           +
@@ -140,11 +140,11 @@ export function TabRow(p: TabRowProps) {
       <button
         type="button"
         className="at-x"
-        aria-label={`Close ${t.name}`}
-        title={t.alive ? 'Stop this agent' : 'Close this tab'}
+        aria-label={`Close ${tab.name}`}
+        title={tab.alive ? 'Stop this agent' : 'Close this tab'}
         onClick={(e) => {
           e.stopPropagation()
-          p.onClose()
+          props.onClose()
         }}
       >
         ×

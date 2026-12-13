@@ -3,30 +3,30 @@ import { moveTargets } from './parts'
 
 /** One to-do: tick box, text with its topic, and a Move menu. */
 export function TodoItemRow({
-  it,
+  item,
   part,
   busy,
   onTick,
   onMove,
 }: {
-  it: TodoItem
+  item: TodoItem
   part: string
   busy: boolean
   onTick: () => void
   onMove: (to: string) => void
 }) {
   return (
-    <div className={'todo-item' + (it.done ? ' done' : '')}>
+    <div className={'todo-item' + (item.done ? ' done' : '')}>
       <input
         type="checkbox"
-        checked={it.done}
+        checked={item.done}
         disabled={busy}
-        aria-label={(it.done ? 'Untick ' : 'Tick ') + it.text}
+        aria-label={(item.done ? 'Untick ' : 'Tick ') + item.text}
         onChange={onTick}
       />
       <span className="todo-text">
-        {it.text}
-        {it.topic && <span className="tag mut">{it.topic}</span>}
+        {item.text}
+        {item.topic && <span className="tag mut">{item.topic}</span>}
       </span>
       <select
         value=""

@@ -24,8 +24,8 @@ export function AccountRows({ onNotice }: AccountRowsProps) {
     setRefreshing(true)
     setFailed({})
     try {
-      const r = await post<RefreshUsageResult>('/api/refresh-usage', {})
-      setFailed(r.failed)
+      const result = await post<RefreshUsageResult>('/api/refresh-usage', {})
+      setFailed(result.failed)
     } catch (e) {
       onNotice({ error: true, text: `Refresh failed: ${errorText(e)}` })
     }
@@ -36,13 +36,13 @@ export function AccountRows({ onNotice }: AccountRowsProps) {
     }
   }
 
-  const login = async (v: AccountLook) => {
+  const login = async (account: AccountLook) => {
     if (opening) return
-    setOpening(v.id)
+    setOpening(account.id)
     try {
-      await post<LoginResult>('/api/login', { account: v.id })
+      await post<LoginResult>('/api/login', { account: account.id })
       onNotice({
-        text: `Opened a log-in tab for ${v.name} in the terminal: type /login there and sign in as ${v.email ?? ''}.`,
+        text: `Opened a log-in tab for ${account.name} in the terminal: type /login there and sign in as ${account.email ?? ''}.`,
         tab: true,
       })
     } catch (e) {
@@ -65,15 +65,15 @@ export function AccountRows({ onNotice }: AccountRowsProps) {
           {refreshing ? 'Refreshing…' : 'Refresh'}
         </button>
       </div>
-      {looks.map((v) => (
+      {looks.map((look) => (
         <AccountRow
-          key={v.id}
-          v={v}
-          spend={costs?.accounts?.[v.id]}
+          key={look.id}
+          account={look}
+          spend={costs?.accounts?.[look.id]}
           spendNote={costs?.note}
-          failed={failed[v.id]}
+          failed={failed[look.id]}
           opening={opening}
-          onLogin={() => void login(v)}
+          onLogin={() => void login(look)}
         />
       ))}
       {!looks.length && <div className="row sub">Reading the accounts…</div>}
