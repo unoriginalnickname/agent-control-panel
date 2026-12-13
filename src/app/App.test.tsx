@@ -73,7 +73,7 @@ describe('App', () => {
   it('switches between the boards, keeps both loaded and remembers the choice', async () => {
     const other = { name: 'Everything else', url: 'https://other.example/', running: true, error: null }
     serve([], {
-      'GET /api/board': { name: 'Fallout', url: 'https://board.example/', running: true, error: null, more: [other] },
+      'GET /api/board': { name: 'Main', url: 'https://board.example/', running: true, error: null, more: [other] },
     })
     const user = userEvent.setup()
     render(<App />)
@@ -85,7 +85,7 @@ describe('App', () => {
     expect(screen.getByTitle('Backlog.md')).not.toBeVisible()
     expect(screen.queryByText('12 open')).not.toBeInTheDocument()
     expect(localStorage.getItem('hubBoard')).toBe('Everything else')
-    await user.click(screen.getByRole('button', { name: 'Fallout' }))
+    await user.click(screen.getByRole('button', { name: 'Main' }))
     expect(screen.getByTitle('Backlog.md')).toBeVisible()
     expect(screen.getByTitle('Backlog.md: Everything else')).not.toBeVisible()
   })
