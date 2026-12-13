@@ -45,3 +45,10 @@ it('never breaks the page when the post fails', () => {
     traceEvent('resize')
   }).not.toThrow()
 })
+
+it('says in every event how many seconds ago the last beat went (lb: are the timers alive?)', () => {
+  traceEvent('resize')
+  const lb = bodies()[0]?.lb
+  expect(typeof lb).toBe('number')
+  expect(lb).toBeGreaterThanOrEqual(0)
+})

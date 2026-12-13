@@ -7,7 +7,9 @@
  *          long tasks since the last beat, which overlay is open, what is at the middle and the top of the window,
  *          every probe (the planets' WebGL state) and what the beat itself cost (ms)
  *   ev     at once: visibility, pagehide/pageshow, freeze/resume, a pixel-ratio change (another monitor), a resize, a lost
- *          or restored WebGL context, a page error (at most MAX_EV a minute; the goodbye and the return always go)
+ *          or restored WebGL context, a page error (at most MAX_EV a minute; the goodbye and the return always go);
+ *          lb = seconds since the last beat's timer fired (since load before the first), so an event shows whether the
+ *          page's timers still run
  * A watch page (?watch=1, or driven by a test: headless / webdriver) says so on every line and is never judged broken:
  * a test closes it without a goodbye.
  * Cost: nothing per frame; a beat is a few DOM reads plus 500 ms of counting animation frames the page draws anyway.
@@ -38,6 +40,8 @@ let errs = 0
 let evMinute = 0
 let evCount = 0
 let started = false
+/** When the last beat's timer fired; an event says how long ago that was (lb). */
+let lastBeat = t0
 
 /** Another module adds a value to every beat: `traceProbe('gl', () => 'ok')`. */
 export function traceProbe(name: string, fn: () => unknown): void {
@@ -71,7 +75,7 @@ export function traceEvent(name: string, data: Fields = {}): void {
     evCount = 0
   }
   if (!LIFE.has(name) && ++evCount > MAX_EV) return
-  send({ k: 'ev', ev: name, ...base(), ...data })
+  send({ k: 'ev', ev: name, ...base(), lb: Math.max(0, Math.round((performance.now() - lastBeat) / 1000)), ...data })
 }
 
 const short = (el: Element | null | EventTarget): string => {
@@ -104,6 +108,7 @@ interface MemoryInfo {
 }
 
 async function beat(): Promise<void> {
+  lastBeat = performance.now()
   const raf = document.hidden ? -1 : await frames(500)
   const c0 = performance.now()
   const memory = (performance as Performance & { memory?: MemoryInfo }).memory
