@@ -1,6 +1,6 @@
 import { useState, type DragEvent, type KeyboardEvent, type MouseEvent } from 'react'
 import { useStoredFlag } from '../../../hooks/useStoredFlag'
-import { storage } from '../../../lib/storage'
+import { isStringList, storage } from '../../../lib/storage'
 import { useAccounts } from '../../accounts/AccountsContext'
 import { EVERYDAY_HEX } from '../../accounts/accountView'
 import type { TermTab, TermTree } from '../../plugins/messages'
@@ -15,8 +15,6 @@ const FOLD_KEY = 'hub-agent-tree-folded'
 const ORDER_KEY = 'hub-agent-order'
 /** The drag data of a row: the terminal's drop zone reads the tab id from it. */
 export const DRAG_PREFIX = 'agent-tab:'
-
-const isStringList = (v: unknown): v is string[] => Array.isArray(v) && v.every((x) => typeof x === 'string')
 
 export interface AgentTreeProps {
   tree: TermTree

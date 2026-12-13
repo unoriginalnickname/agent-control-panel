@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { NeedItem } from '../../api/types'
-import { storage } from '../../lib/storage'
+import { isStringList, storage } from '../../lib/storage'
 import { alertTab, freshNeeds, notesFor } from './alertKey'
 
 /**
@@ -14,8 +14,6 @@ import { alertTab, freshNeeds, notesFor } from './alertKey'
 const SEEN = 'hub-alerts-seen'
 const ON = 'hub-alerts'
 const TITLE = import.meta.env.VITE_TITLE
-
-const isStringList = (v: unknown): v is string[] => Array.isArray(v) && v.every((x) => typeof x === 'string')
 
 export interface Alerts {
   supported: boolean

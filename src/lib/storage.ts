@@ -1,3 +1,7 @@
+/** For `storage.getJson`: a stored list of ids or keys. */
+export const isStringList = (value: unknown): value is string[] =>
+  Array.isArray(value) && value.every((item) => typeof item === 'string')
+
 /**
  * localStorage that never throws: in a private window or with storage blocked, a value is just not kept.
  */

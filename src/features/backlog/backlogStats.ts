@@ -1,5 +1,5 @@
 import type { AccountSlot, Backlog, Costs, CardSpend, HubState } from '../../api/types'
-import { DEFAULT_HEX } from '../accounts/accountView'
+import { DEFAULT_HEX, EVERYDAY } from '../accounts/accountView'
 import type { GalaxyMark } from '../3d/galaxyLayout'
 
 /** Cards closed and created in the last `days` days of the trend. */
@@ -17,6 +17,9 @@ export function openLine(days: Backlog['open_by_day']): string {
   const n = Math.max(1, days.length - 1)
   return days.map((d, i) => `${((i / n) * 300).toFixed(1)},${(70 - (d.open / top) * 70).toFixed(1)}`).join(' ')
 }
+
+/** The bar colour of the everyday login's spend: a grey, as it is not one of the account slots. */
+const EVERYDAY_SPEND_HEX = '#9aa7b4'
 
 export interface SpendRow {
   id: string
@@ -36,8 +39,8 @@ export function spendRows(costs: Costs, slots: readonly AccountSlot[]): { accoun
     hex: s.colour,
     ...all[s.id],
   }))
-  const everyday = all.everyday
-  if (everyday) accounts.push({ id: 'everyday', name: 'everyday', hex: '#9aa7b4', ...everyday })
+  const everyday = all[EVERYDAY]
+  if (everyday) accounts.push({ id: EVERYDAY, name: EVERYDAY, hex: EVERYDAY_SPEND_HEX, ...everyday })
   const cards = (costs.cards ?? [])
     .filter((c) => c.usd_week >= 0.01)
     .sort((a, b) => b.usd_week - a.usd_week)
