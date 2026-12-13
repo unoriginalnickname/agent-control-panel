@@ -1,4 +1,4 @@
-import { DRAG_PREFIX } from './tree/AgentTree'
+import { droppedTab } from './tree/drag'
 
 /** Where the terminal's frame is, relative to its section (px). */
 export interface Box {
@@ -6,11 +6,6 @@ export interface Box {
   top: number
   width: number
   height: number
-}
-
-/** The tab id a drop carries (`agent-tab:<id>`), else the row being dragged. */
-export function droppedTab(data: string, dragging: string): string {
-  return data.startsWith(DRAG_PREFIX) ? data.slice(DRAG_PREFIX.length) || dragging : dragging
 }
 
 /**

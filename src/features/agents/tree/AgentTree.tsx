@@ -10,11 +10,10 @@ import { SubRow } from './SubRow'
 import { TabRow } from './TabRow'
 import { byOrder, dropTarget, isUnder, moved, placeRows, treeRows, type DropMark, type PlacedRow } from './treeRows'
 import { ViewSwitch } from './ViewSwitch'
+import { dragData } from './drag'
 
 const FOLD_KEY = 'hub-agent-tree-folded'
 const ORDER_KEY = 'hub-agent-order'
-/** The drag data of a row: the terminal's drop zone reads the tab id from it. */
-export const DRAG_PREFIX = 'agent-tab:'
 
 export interface AgentTreeProps {
   tree: TermTree
@@ -140,7 +139,7 @@ export function AgentTree(props: AgentTreeProps) {
           if (name !== null && name !== (tab.label ?? '')) onRename?.(tab.id, name)
         }}
         onDragStart={(e) => {
-          e.dataTransfer.setData('text/plain', DRAG_PREFIX + tab.id)
+          e.dataTransfer.setData('text/plain', dragData(tab.id))
           e.dataTransfer.effectAllowed = 'copyMove'
           setMoving(tab.id)
           onDrag?.(tab.id)

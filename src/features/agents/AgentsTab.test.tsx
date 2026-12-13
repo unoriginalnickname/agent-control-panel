@@ -6,7 +6,7 @@ import { fakeServer } from '../../../test/api'
 import { tab } from '../../../test/fixtures'
 import type { Plugin } from '../../api/types'
 import { AgentsTab, type AgentsTabProps } from './AgentsTab'
-import { droppedTab } from './TerminalDropZone'
+import { droppedTab } from './tree/drag'
 
 const ORIGIN = 'https://terminal.example'
 const terminal: Plugin = {
