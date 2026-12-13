@@ -6,17 +6,17 @@ import { framedPage } from '../lib/watch'
 /** A plug-in with a tab of its own: its page in a frame, or how to start it when it does not run. */
 export function PluginFrame({
   p,
-  show,
+  shown,
   values,
   handlers,
 }: {
   p: Plugin
-  show: boolean
+  shown: boolean
   values: LinkValues
   handlers: LinkHandlers
 }) {
   const frame = useRef<HTMLIFrameElement>(null)
-  usePluginLink(frame, p, { ...values, shown: show }, handlers)
+  usePluginLink(frame, p, { ...values, shown }, handlers)
   if (p.running && p.page) {
     return (
       <iframe
@@ -25,12 +25,12 @@ export function PluginFrame({
         title={p.name}
         src={framedPage(p.page)}
         className="plugin-frame"
-        hidden={!show}
+        hidden={!shown}
         allow="clipboard-read; clipboard-write"
       />
     )
   }
-  if (!show) return null
+  if (!shown) return null
   return (
     <div className="plugin-off">
       <div className="strong">{p.name}</div>

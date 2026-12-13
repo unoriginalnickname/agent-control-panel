@@ -8,7 +8,7 @@ import { Stats } from './Stats'
 const FOLD_KEY = 'hubStatsFolded'
 
 export interface BacklogTabProps {
-  show: boolean
+  shown: boolean
   data: Backlog | null
   state: HubState | null
   dark: boolean
@@ -19,8 +19,8 @@ export interface BacklogTabProps {
  * are read and acted on as in Backlog.md. Beside it, the hub's own numbers. The tab stays mounted once opened, so the
  * board keeps its place.
  */
-export function BacklogTab({ show, data, state, dark }: BacklogTabProps) {
-  const board = useApi<BoardStatus>('/api/board', 5000, show)
+export function BacklogTab({ shown, data, state, dark }: BacklogTabProps) {
+  const board = useApi<BoardStatus>('/api/board', 5000, shown)
   // the frame is made when the board first answers and then left alone: through a restart of the board the page
   // keeps its place and reconnects by itself
   const [url, setUrl] = useState<string | null>(null)
@@ -29,8 +29,8 @@ export function BacklogTab({ show, data, state, dark }: BacklogTabProps) {
   const [folded, fold] = useStoredFlag(FOLD_KEY)
 
   return (
-    <div className={'backlog-tab' + (folded ? ' folded' : '')} hidden={!show}>
-      {show && <Stats data={data} state={state} dark={dark} folded={folded} onFold={fold} />}
+    <div className={'backlog-tab' + (folded ? ' folded' : '')} hidden={!shown}>
+      {shown && <Stats data={data} state={state} dark={dark} folded={folded} onFold={fold} />}
       <section className="bl-board" aria-label="Backlog.md board">
         {board.data && !board.data.running && (
           <Status tone="warn" className="bl-board-off" role="status">

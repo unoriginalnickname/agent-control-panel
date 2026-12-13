@@ -14,7 +14,8 @@ import type { LinkHandlers, LinkValues } from '../plugins/usePluginLink'
 import { useTerminal } from './useTerminal'
 
 export interface AgentsTabProps {
-  on: boolean
+  /** Whether the Agents tab is the one on screen. */
+  shown: boolean
   opts: LaunchOptions | null
   plugin: Plugin | undefined
   /** What the terminal page is kept told (accounts, theme). */
@@ -30,10 +31,10 @@ export interface AgentsTabProps {
  * agent over it). Below it, the drivers beside one row per account with every detail and Log in.
  */
 export function AgentsTab(p: AgentsTabProps) {
-  const { on, plugin, notice, onNotice } = p
+  const { shown, plugin, notice, onNotice } = p
   const { looks, everyday } = useAccounts()
   const frame = useRef<HTMLIFrameElement>(null)
-  const terminal = useTerminal(frame, plugin, p.linkValues, on, p.linkHandlers)
+  const terminal = useTerminal(frame, plugin, p.linkValues, shown, p.linkHandlers)
   const [adding, setAdding] = useState(false)
   // a row being dragged, and where the terminal's frame is (its drop zone lies over it)
   const [drag, setDrag] = useState<{ id: string; box: Box } | null>(null)
@@ -42,8 +43,8 @@ export function AgentsTab(p: AgentsTabProps) {
 
   // opening the tab shows the workspace (it is at the top; drivers and accounts are below it)
   useEffect(() => {
-    if (on) window.scrollTo({ top: 0 })
-  }, [on])
+    if (shown) window.scrollTo({ top: 0 })
+  }, [shown])
 
   const onDrag = (id: string | null) => {
     const f = frame.current
@@ -68,7 +69,7 @@ export function AgentsTab(p: AgentsTabProps) {
   }
 
   return (
-    <div className={'agents-tab' + (on ? '' : ' away')} aria-hidden={!on}>
+    <div className={'agents-tab' + (shown ? '' : ' away')} aria-hidden={!shown}>
       <section
         className={'term' + (page && openAccount ? ' lit' : '') + (page && tree ? ' has-tree' : '')}
         style={openAccount ? { '--acc': openAccount.hex } : undefined}
@@ -126,7 +127,7 @@ export function AgentsTab(p: AgentsTabProps) {
         {notice && <Toast notice={notice} onDismiss={dismiss} />}
       </section>
       <div className="below">
-        <Drivers on={on} />
+        <Drivers shown={shown} />
         <AccountRows onNotice={onNotice} />
       </div>
     </div>

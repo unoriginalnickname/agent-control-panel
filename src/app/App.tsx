@@ -114,7 +114,7 @@ export function App() {
           />
           <main className={isWide(tab) ? 'wide' : ''}>
             <AgentsTab
-              on={tab === 'agents'}
+              shown={tab === 'agents'}
               opts={launch.data}
               plugin={term}
               linkValues={values}
@@ -123,13 +123,13 @@ export function App() {
               onNotice={setNotice}
             />
             {opened.has('backlog') && (
-              <BacklogTab show={tab === 'backlog'} data={backlog.data} state={st} dark={theme === 'dark'} />
+              <BacklogTab shown={tab === 'backlog'} data={backlog.data} state={st} dark={theme === 'dark'} />
             )}
             {tab === 'todo' && <TodoTab data={todo.data} onChange={todo.set} reload={todo.reload} />}
             {others
               .filter((p) => opened.has(p.id))
               .map((p) => (
-                <PluginFrame key={p.id} p={p} show={tab === p.id} values={values} handlers={handlers} />
+                <PluginFrame key={p.id} p={p} shown={tab === p.id} values={values} handlers={handlers} />
               ))}
           </main>
           {sky && <Sky onClose={closeSky} />}

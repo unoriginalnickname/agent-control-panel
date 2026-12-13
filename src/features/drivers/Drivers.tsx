@@ -9,9 +9,9 @@ import { DriverRow } from './DriverRow'
 import { isShown, lastLine, sortDrivers } from './driverOrder'
 
 /** The Drivers panel: every driver, the busiest first; finished ones fold away unless they still ask something. */
-export function Drivers({ on }: { on: boolean }) {
+export function Drivers({ shown }: { shown: boolean }) {
   const { looks } = useAccounts()
-  const { data, error, reload } = useApi<DriversAnswer>('/api/drivers', 15000, on)
+  const { data, error, reload } = useApi<DriversAnswer>('/api/drivers', 15000, shown)
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState<{ text: string; error?: boolean } | null>(null)
   const [showDone, setShowDone] = useState(false)
@@ -30,13 +30,13 @@ export function Drivers({ on }: { on: boolean }) {
   }
 
   const list = sortDrivers(data?.drivers ?? [])
-  const shown = list.filter((d) => isShown(d, showDone))
+  const listed = list.filter((d) => isShown(d, showDone))
   return (
     <section className="panel pad" aria-labelledby="drv-h">
       <h2 id="drv-h">Drivers</h2>
       {error && <Status tone="alarm">{error}</Status>}
       {msg && <Status tone={msg.error ? 'alarm' : 'ok'}>{msg.text}</Status>}
-      {shown.map((d) => (
+      {listed.map((d) => (
         <DriverRow
           key={d.card}
           d={d}
@@ -45,7 +45,7 @@ export function Drivers({ on }: { on: boolean }) {
           acc={looks.find((a) => a.id === d.account?.slot)}
         />
       ))}
-      {list.length > shown.length && (
+      {list.length > listed.length && (
         <button
           type="button"
           className="btn ghost small"
@@ -53,10 +53,10 @@ export function Drivers({ on }: { on: boolean }) {
             setShowDone(true)
           }}
         >
-          Show {list.length - shown.length} finished drivers
+          Show {list.length - listed.length} finished drivers
         </button>
       )}
-      {data && !shown.length && list.length === shown.length && (
+      {data && !listed.length && list.length === listed.length && (
         <div className="sub">No driver is running. Start one from a card&apos;s Start sheet.</div>
       )}
     </section>

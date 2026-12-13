@@ -18,7 +18,7 @@ const driver = (over: Partial<Driver>): Driver => ({
 
 function setup(drivers: Driver[], actions: Record<string, unknown> = {}) {
   const server = fakeServer({ 'GET /api/drivers': { drivers }, ...actions })
-  renderWithAccounts(<Drivers on />)
+  renderWithAccounts(<Drivers shown />)
   return { server, user: userEvent.setup() }
 }
 
