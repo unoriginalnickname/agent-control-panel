@@ -12,25 +12,10 @@ import {
   type GalaxyInput,
   type Vec3,
 } from './galaxyLayout'
+import { additive, glowTexture } from './glow'
 
 /** Satellite trails: this many past positions, fading out. */
 const TRAIL = 28
-const additive = { transparent: true, blending: THREE.AdditiveBlending, depthWrite: false } as const
-
-function dotTexture(): THREE.Texture {
-  const gc = document.createElement('canvas')
-  gc.width = gc.height = 64
-  const g = gc.getContext('2d')
-  if (g) {
-    const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32)
-    grad.addColorStop(0, 'rgba(255,255,255,1)')
-    grad.addColorStop(0.3, 'rgba(255,255,255,0.5)')
-    grad.addColorStop(1, 'rgba(255,255,255,0)')
-    g.fillStyle = grad
-    g.fillRect(0, 0, 64, 64)
-  }
-  return new THREE.CanvasTexture(gc)
-}
 
 /**
  * Draws the backlog galaxy into `canvas` until the returned function is called (which also gives the WebGL context
@@ -51,7 +36,7 @@ export function startGalaxy(canvas: HTMLCanvasElement, input: GalaxyInput): (() 
   const scene = new THREE.Scene()
   scene.background = new THREE.Color('#04060a')
   const camera = new THREE.PerspectiveCamera(45, 2, 0.1, 200)
-  const dot = dotTexture()
+  const dot = glowTexture(64, 0.3, 0.5)
   const galaxy = new THREE.Group()
   scene.add(galaxy)
 

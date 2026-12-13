@@ -12,6 +12,7 @@ import * as THREE from 'three'
 import { prefersReducedMotion } from '../../lib/motion'
 import { traceEvent, traceProbe } from '../trace/trace'
 import { disposeTree } from './dispose'
+import { additive, glowTexture } from './glow'
 
 export interface PlanetSpec {
   id: string
@@ -45,8 +46,8 @@ const SRC = 320
 const FRAME_MS = 1000 / 30
 /** An icon crops the stage's edge a little. */
 const ICON_CROP = SRC * 0.03
-const additive = { transparent: true, blending: THREE.AdditiveBlending, depthWrite: false } as const
 const reduce = prefersReducedMotion()
+const newGlow = () => glowTexture(128, 0.25, 0.45)
 
 let shared: THREE.WebGLRenderer | null = null
 let failed = false
@@ -77,29 +78,13 @@ function built(): void {
   for (const fn of listeners) fn()
 }
 
-function glowTexture(px = 128): THREE.Texture {
-  const gc = document.createElement('canvas')
-  gc.width = gc.height = px
-  const g = gc.getContext('2d')
-  if (g) {
-    const r = px / 2
-    const grad = g.createRadialGradient(r, r, 0, r, r, r)
-    grad.addColorStop(0, 'rgba(255,255,255,1)')
-    grad.addColorStop(0.25, 'rgba(255,255,255,0.45)')
-    grad.addColorStop(1, 'rgba(255,255,255,0)')
-    g.fillStyle = grad
-    g.fillRect(0, 0, px, px)
-  }
-  return new THREE.CanvasTexture(gc)
-}
-
 function renderer(): THREE.WebGLRenderer | null {
   if (shared || failed) return shared
   try {
     const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true })
     r.setPixelRatio(1)
     r.setSize(SRC, SRC, false)
-    glowTex = glowTexture()
+    glowTex = newGlow()
     // after sleep, a GPU reset or a driver update the context is lost: every planet is built again once it is back
     // (a dashboard left open for days must not end with black planets until a reload)
     r.domElement.addEventListener('webglcontextlost', (e) => {
@@ -108,7 +93,7 @@ function renderer(): THREE.WebGLRenderer | null {
     })
     r.domElement.addEventListener('webglcontextrestored', () => {
       traceEvent('webgl-back', { what: 'planets' })
-      glowTex = glowTexture()
+      glowTex = newGlow()
       worlds.clear()
       setPlanets(lastItems)
     })
