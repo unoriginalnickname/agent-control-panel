@@ -34,23 +34,26 @@ const lookOf = (v: AccountLook, id: string, planet: string): Look => ({
 export function usePlanetAccounts(looks: readonly AccountLook[], everyday: AccountLook): LinkAccount[] | undefined {
   // the account slots, then the everyday login (id '' on a terminal tab)
   const [all] = useStableJson(
-    looks.length ? [...looks.map((v) => lookOf(v, v.id, v.id)), lookOf(everyday, '', EVERYDAY)] : [],
+    looks.length ? [...looks.map((look) => lookOf(look, look.id, look.id)), lookOf(everyday, '', EVERYDAY)] : [],
   )
   useEffect(() => {
-    if (all.length) setPlanets(all.map((v) => ({ id: v.planet, hex: v.hex, five: v.five, week: v.week, next: v.rec })))
+    if (all.length)
+      setPlanets(
+        all.map((look) => ({ id: look.planet, hex: look.hex, five: look.five, week: look.week, next: look.rec })),
+      )
   }, [all])
   // the pictures can be taken once the planets are built (and again after the renderer was rebuilt)
   const built = useSyncExternalStore(subscribePlanets, planetsVersion)
   return useMemo(
     () =>
       built && all.length
-        ? all.map((v) => ({
-            id: v.id,
-            tag: v.tag,
-            label: v.name,
-            colour: v.hex,
-            status: v.status,
-            icon: planetPicture(v.planet),
+        ? all.map((look) => ({
+            id: look.id,
+            tag: look.tag,
+            label: look.name,
+            colour: look.hex,
+            status: look.status,
+            icon: planetPicture(look.planet),
           }))
         : undefined,
     [all, built],

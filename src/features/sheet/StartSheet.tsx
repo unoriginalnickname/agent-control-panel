@@ -118,12 +118,12 @@ export function StartSheet({ request, now, onClose, onStarted }: StartSheetProps
                   <AccountOptions
                     accounts={data.accounts}
                     looks={looks}
-                    fallback={(a) => (a.id === data.account ? 'recommended' : '')}
+                    fallback={(look) => (look.id === data.account ? 'recommended' : '')}
                   />
                 </select>
                 <AccountPick
-                  look={looks.find((x) => x.id === field('account'))}
-                  launch={data.accounts.find((x) => x.id === field('account'))}
+                  look={looks.find((look) => look.id === field('account'))}
+                  launch={data.accounts.find((launch) => launch.id === field('account'))}
                 />
               </label>
               <label className="field">

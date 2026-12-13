@@ -131,7 +131,7 @@ export function accountLooks(state: HubState | null | undefined, now: number): A
  * a planet: that of the slot with the same login (usage belongs to the login), else a plain one.
  */
 export function everydayLook(state: HubState | null | undefined, looks: readonly AccountLook[]): AccountLook {
-  const same = looks.find((v) => v.id === state?.accounts?.everyday)
+  const same = looks.find((look) => look.id === state?.accounts?.everyday)
   if (same) return { ...same, name: `${same.name} (everyday login)`, rec: false }
   return {
     id: EVERYDAY,

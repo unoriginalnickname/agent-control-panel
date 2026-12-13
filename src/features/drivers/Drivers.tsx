@@ -42,7 +42,7 @@ export function Drivers({ shown }: { shown: boolean }) {
           driver={d}
           onAct={(req) => void act(req)}
           busy={busy}
-          account={looks.find((a) => a.id === d.account?.slot)}
+          account={looks.find((look) => look.id === d.account?.slot)}
         />
       ))}
       {list.length > listed.length && (

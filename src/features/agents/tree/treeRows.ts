@@ -2,8 +2,8 @@ import type { TermSub, TermTab } from '../../plugins/messages'
 
 /** One row of the agent list: a terminal tab, or a built-in sub-agent one step in under its tab. */
 export type TreeRow =
-  | { kind: 'tab'; id: string; t: TermTab; depth: number; parent: string | null }
-  | { kind: 'sub'; id: string; s: TermSub; depth: number; parent: string }
+  | { kind: 'tab'; id: string; tab: TermTab; depth: number; parent: string | null }
+  | { kind: 'sub'; id: string; sub: TermSub; depth: number; parent: string }
 
 /** The owner's own order of the rows: tabs in `order` first, in that order; the rest keep the server's order. */
 export function byOrder(tabs: readonly TermTab[], order: readonly string[]): TermTab[] {
@@ -31,15 +31,17 @@ export function treeRows(tabs: readonly TermTab[], subs: readonly TermSub[]): Tr
   }
   const out: TreeRow[] = []
   const seen = new Set<string>()
-  const walk = (t: TermTab, depth: number, parent: string | null) => {
-    if (seen.has(t.id)) return
-    seen.add(t.id)
-    out.push({ kind: 'tab', id: t.id, t, depth, parent })
-    for (const s of subs) if (s.parent === t.id) out.push({ kind: 'sub', id: s.id, s, depth: depth + 1, parent: t.id })
-    for (const k of kids.get(t.id) ?? []) walk(k, depth + 1, t.id)
+  const walk = (tab: TermTab, depth: number, parent: string | null) => {
+    if (seen.has(tab.id)) return
+    seen.add(tab.id)
+    out.push({ kind: 'tab', id: tab.id, tab, depth, parent })
+    for (const sub of subs)
+      if (sub.parent === tab.id) out.push({ kind: 'sub', id: sub.id, sub, depth: depth + 1, parent: tab.id })
+    for (const child of kids.get(tab.id) ?? []) walk(child, depth + 1, tab.id)
   }
-  for (const r of roots) walk(r, 0, null)
-  for (const t of tabs) walk(t, 0, null)
+  for (const root of roots) walk(root, 0, null)
+  // whatever no root leads to (a loop of parents)
+  for (const tab of tabs) walk(tab, 0, null)
   return out
 }
 

@@ -4,7 +4,7 @@ import type { PlacedRow } from './treeRows'
 const reduce = prefersReducedMotion()
 
 /** Whether a row's agent still works (a tab that runs, a sub-agent not done). */
-export const rowLive = (r: PlacedRow): boolean => (r.kind === 'sub' ? r.s.state !== 'done' : r.t.alive)
+export const rowLive = (r: PlacedRow): boolean => (r.kind === 'sub' ? r.sub.state !== 'done' : r.tab.alive)
 
 /**
  * The orbit line from each parent's planet down to its child's; a slow current flows along it while a started agent

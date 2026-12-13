@@ -56,10 +56,10 @@ export function AgentTree(props: AgentTreeProps) {
 
   const { tabs, subs } = tree
   const { at, rows, height } = placeRows(treeRows(byOrder(tabs, order), subs), folded ? 6 : 22)
-  const accountOf = (id: string | undefined) => (id ? looks.find((v) => v.id === id) : everyday) // '' = the everyday login
+  const accountOf = (id: string | undefined) => (id ? looks.find((look) => look.id === id) : everyday) // '' = the everyday login
   const tabOf = (r: PlacedRow): TermTab | undefined => {
     const row = r.kind === 'tab' ? r : r.parent ? at.get(r.parent) : undefined
-    return row?.kind === 'tab' ? row.t : undefined
+    return row?.kind === 'tab' ? row.tab : undefined
   }
   const hexOf = (r: PlacedRow) => accountOf(tabOf(r)?.account)?.hex ?? EVERYDAY_HEX
   const running = tabs.filter((t) => t.alive).length
@@ -78,7 +78,7 @@ export function AgentTree(props: AgentTreeProps) {
     Boolean(movingRow && moving !== r.id && (movingRow.parent ?? null) === (r.parent ?? null))
   // not its parent already, and neither itself nor under it (a loop)
   const canAdopt = (r: PlacedRow) =>
-    Boolean(onMove && moving && movingRow && r.kind === 'tab' && r.t.alive && movingRow.parent !== r.id) &&
+    Boolean(onMove && moving && movingRow && r.kind === 'tab' && r.tab.alive && movingRow.parent !== r.id) &&
     !isUnder(at, r.id, moving ?? '')
   const dropAt = (r: PlacedRow, e: DragEvent): DropMark | null => {
     const b = e.currentTarget.getBoundingClientRect()
@@ -93,7 +93,7 @@ export function AgentTree(props: AgentTreeProps) {
   }
 
   const tabRow = (r: PlacedRow & { kind: 'tab' }) => {
-    const tab = r.t
+    const tab = r.tab
     const account = accountOf(tab.account)
     const moons: Moon[] = [
       ...tabs
@@ -222,7 +222,7 @@ export function AgentTree(props: AgentTreeProps) {
             <SubRow
               key={r.id}
               row={r}
-              sub={r.s}
+              sub={r.sub}
               active={tree.active === r.id}
               hex={hexOf(r)}
               onPick={pick(r.id)}
