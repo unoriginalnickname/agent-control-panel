@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dayOf } from '../clock'
+import { dayOf, stampOf } from '../clock'
 import { CARD_COUNT, backlogAnswer, backlogCards } from './backlog'
 
 const NOW = new Date('2026-03-14T12:00:00').getTime()
@@ -11,6 +11,15 @@ describe('backlogCards', () => {
     expect(cards).toHaveLength(CARD_COUNT)
     expect(cards.map((c) => c.n)).toEqual(Array.from({ length: CARD_COUNT }, (_, i) => i + 1))
     expect(backlogCards(NOW)).toEqual(cards)
+  })
+
+  it('makes the same cards at any time of day, none of them dated later than the load', () => {
+    for (const time of ['00:05:00', '09:00:00', '23:55:00']) {
+      const now = new Date(`2026-03-14T${time}`).getTime()
+      const loaded = backlogCards(now)
+      expect(loaded, time).toEqual(cards)
+      expect(loaded.every((c) => c.updated <= stampOf(now))).toBe(true)
+    }
   })
 
   it('keeps every card consistent with itself', () => {

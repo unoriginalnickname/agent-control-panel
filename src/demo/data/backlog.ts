@@ -1,11 +1,11 @@
 import type { Backlog, BacklogCard, CardRow } from '../../api/types'
-import { DAY, dayOf, dayStart, stampOf } from '../clock'
+import { DAY, HOUR, dayOf, dayStart, stampOf } from '../clock'
 import { between, pick, random, type Random } from '../random'
 
 /**
  * An invented backlog for an invented product ("Pantry", a recipe and shopping-list app): 200 cards over the last
  * 90 days, most of them finished. Seeded, so the galaxy and the sky look the same on every load; dated relative to
- * now, so the charts always end today.
+ * today, so the charts always end today.
  */
 export const CARD_COUNT = 200
 const HISTORY_DAYS = 90
@@ -138,16 +138,19 @@ function title(r: Random): { title: string; label: string; area: Area } {
 /** Every card, oldest first. */
 export function backlogCards(now: number): DemoCard[] {
   const r = random(20260314)
+  // The history stops at last midnight, not at `now`: a card's age decides how many random numbers it draws, so with
+  // ages measured to the minute every later card would change with the time of day.
+  const today = dayStart(now)
   const first = dayStart(now, HISTORY_DAYS)
   return Array.from({ length: CARD_COUNT }, (_, i) => {
     const n = i + 1
-    const born = first + Math.floor((i / CARD_COUNT) * HISTORY_DAYS * DAY) + between(r, 0, 20) * 3600_000
-    const age = (now - born) / DAY
+    const born = Math.min(today, first + Math.floor((i / CARD_COUNT) * HISTORY_DAYS * DAY) + between(r, 0, 20) * HOUR)
+    const age = (today - born) / DAY
     const done = r() < Math.min(0.9, age / 30)
     const { title: t, label, area } = title(r)
-    const closed = done ? Math.min(now, born + between(r, 1, Math.max(1, Math.min(age, 14))) * DAY) : null
+    const closed = done ? Math.min(today, born + between(r, 1, Math.max(1, Math.min(age, 14))) * DAY) : null
     const status = closed !== null ? 'Done' : pick(r, OPEN_STATUS)
-    const updated = closed ?? born + r() * (now - born)
+    const updated = closed ?? born + r() * (today - born)
     return {
       n,
       title: t,
