@@ -1,0 +1,64 @@
+/* The Agents tab: the terminal workspace and what sits below it. */
+/* the Agents tab: the terminal workspace pinned to the window height, drivers and accounts below it */
+.agents-tab {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+/* a hidden Agents tab keeps its size off screen: display none would shrink the terminal to nothing, and it came back
+   unscrolled with its typing line out of view */
+.agents-tab.away {
+  position: fixed;
+  left: -20000px;
+  top: 0;
+  width: calc(100vw - 48px);
+  visibility: hidden;
+}
+.term {
+  position: relative;
+  min-width: 0;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: #070a0e;
+  height: calc(100vh - var(--head, 70px) - 48px);
+  min-height: 460px;
+}
+.term.lit {
+  border-color: color-mix(in srgb, var(--acc) 38%, var(--line));
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--acc) 10%, transparent),
+    0 18px 60px -30px var(--acc);
+}
+/* below the workspace: the drivers beside the accounts (one column when narrow) */
+.below {
+  display: grid;
+  grid-template-columns: minmax(300px, 400px) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+@media (max-width: 1100px) {
+  .below {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 960px) {
+  .term {
+    position: relative;
+    top: auto;
+    height: 75vh;
+  }
+}
+/* the terminal: a frame lit in the open tab's account colour */
+.term {
+  --acc: var(--accent);
+  transition:
+    box-shadow 0.4s var(--ease),
+    border-color 0.4s;
+}
+.term.lit {
+  border-color: color-mix(in srgb, var(--acc) 55%, var(--line));
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--acc) 25%, transparent),
+    0 24px 60px -30px var(--acc);
+}

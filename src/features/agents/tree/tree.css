@@ -1,0 +1,595 @@
+/* The agent list beside the terminal. */
+/*The agent list beside the terminal, drawn by the hub (AgentTree.tsx). A strip of night sky like the 3D stages (kept dark in both
+   themes, as the terminal beside it): live account planets, orbit lines from parent to child with a slow current,
+   sub-agents as moons that pulse while they run; the open row glows in its account colour. */
+.term.has-tree {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: 100%;
+}
+.atree {
+  position: relative;
+  width: 250px;
+  min-width: 0;
+  height: 100%;
+  overflow: hidden auto;
+  color: #dfe8f1;
+  border-right: 1px solid rgba(120, 160, 200, 0.14);
+  transition: width 0.3s var(--ease);
+  background:
+    radial-gradient(260px 220px at 0% 0%, color-mix(in srgb, var(--a1) 20%, transparent), transparent 70%),
+    radial-gradient(240px 260px at 100% 55%, color-mix(in srgb, var(--a2) 11%, transparent), transparent 70%),
+    radial-gradient(260px 240px at 20% 105%, color-mix(in srgb, var(--a3) 13%, transparent), transparent 70%), #060910;
+}
+.atree::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.5;
+  background-image:
+    radial-gradient(1px 1px at 14% 18%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 78% 9%, #cfe 50%, transparent 51%),
+    radial-gradient(1px 1px at 42% 64%, #fff 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 86% 47%, #e9dcff 50%, transparent 51%),
+    radial-gradient(1px 1px at 24% 88%, #fff 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 60% 30%, #ffd9f3 50%, transparent 51%);
+  background-size: 250px 230px;
+  animation: drift 240s linear infinite;
+}
+.atree.folded {
+  width: 68px;
+}
+.at-head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 8px 8px 14px;
+  min-height: 44px;
+}
+.atree.folded .at-head {
+  padding: 12px 0 8px;
+  justify-content: center;
+}
+.at-head h2 {
+  margin: 0;
+  font:
+    600 12px 'JetBrains Mono',
+    monospace;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: #c9d6e2;
+}
+.at-head h2::before {
+  content: '';
+  display: inline-block;
+  width: 4px;
+  height: 0.9em;
+  margin-right: 9px;
+  border-radius: 2px;
+  vertical-align: -1px;
+  background: linear-gradient(var(--a2), var(--a1));
+}
+.at-head .sub {
+  color: #7f8d9b;
+  font-size: 12px;
+}
+.at-fold {
+  margin-left: auto;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  border: 1px solid rgba(160, 200, 240, 0.16);
+  background: rgba(255, 255, 255, 0.03);
+  color: #a9b7c5;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    color 0.2s,
+    border-color 0.2s,
+    background 0.2s;
+}
+.atree.folded .at-fold {
+  margin: 0;
+}
+.at-fold:hover {
+  color: #fff;
+  border-color: color-mix(in srgb, var(--a2) 60%, transparent);
+  background: rgba(0, 232, 194, 0.08);
+}
+.at-rows {
+  position: relative;
+  padding-bottom: 12px;
+}
+.at-orbits {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+  overflow: visible;
+}
+.at-orbits .orbit {
+  fill: none;
+  stroke: var(--acc);
+  stroke-width: 1.2;
+  opacity: 0.28;
+}
+.at-orbits .orbit.live {
+  opacity: 0.5;
+  filter: drop-shadow(0 0 3px var(--acc));
+}
+.at-orbits .orbit.moonpath {
+  stroke-dasharray: 2 4;
+}
+.at-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding-right: 6px;
+  box-sizing: border-box;
+}
+.at-row::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 2px;
+  bottom: 2px;
+  border-radius: 0 12px 12px 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s var(--ease);
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--acc) 14%, transparent),
+    color-mix(in srgb, var(--acc) 3%, transparent) 70%,
+    transparent
+  );
+}
+.at-row::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 8px;
+  bottom: 8px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  opacity: 0;
+  background: var(--acc);
+  box-shadow: 0 0 5px var(--acc);
+  transition: opacity 0.3s var(--ease);
+}
+.at-row:hover::before {
+  opacity: 0.45;
+}
+.at-row.on::before,
+.at-row.on::after {
+  opacity: 1;
+}
+.at-body {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  border-radius: 10px;
+  outline: none;
+}
+.at-body:focus-visible {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+.at-row canvas.pl {
+  transition:
+    transform 0.3s var(--ease),
+    box-shadow 0.3s var(--ease),
+    filter 0.3s;
+}
+.at-row.on canvas.pl {
+  transform: scale(1.1);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--acc) 45%, transparent),
+    0 0 8px color-mix(in srgb, var(--acc) 50%, transparent);
+}
+.at-row.ended canvas.pl {
+  filter: grayscale(0.85) brightness(0.6);
+}
+.at-text {
+  display: grid;
+  min-width: 0;
+  line-height: 1.25;
+}
+.at-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  color: #dfe8f1;
+}
+.at-row[data-depth]:not([data-depth='0']) .at-name {
+  font-size: 12.5px;
+}
+.at-row.ended .at-name {
+  color: #7f8d9b;
+}
+.at-row.on .at-name {
+  color: #fff;
+}
+.at-row.unseen .at-name {
+  font-weight: 700;
+}
+.at-row.unseen .at-name::after {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-left: 6px;
+  border-radius: 50%;
+  vertical-align: 1px;
+  background: var(--acc);
+  box-shadow: 0 0 8px var(--acc);
+}
+.at-meta {
+  display: flex;
+  gap: 7px;
+  font-size: 10.5px;
+  color: #8d9aa8;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.at-meta .ok {
+  color: #6fdc95;
+}
+.at-meta .mut {
+  color: #7f8d9b;
+}
+.at-row[data-depth]:not([data-depth='0']) .at-meta b {
+  display: none;
+}
+.at-x {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #6f7c89;
+  font-size: 16px;
+  cursor: pointer;
+  opacity: 0;
+  transition:
+    opacity 0.2s,
+    color 0.2s,
+    background 0.2s;
+}
+.at-row:hover .at-x,
+.at-row.on .at-x,
+.at-x:focus-visible {
+  opacity: 1;
+}
+.at-x:hover {
+  color: #ff6b81;
+  background: rgba(255, 107, 129, 0.1);
+}
+.at-rename {
+  width: 100%;
+  box-sizing: border-box;
+  height: 22px;
+  padding: 0 6px;
+  border: 1px solid var(--acc);
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.4);
+  color: #fff;
+  font:
+    13px Inter,
+    sans-serif;
+  outline: none;
+}
+/* a hub row dragged over the terminal: a clear drop zone over the frame (the frame is another origin's page) */
+.term-drop {
+  position: absolute;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  pointer-events: auto;
+  background: rgba(59, 158, 230, 0.04);
+  outline: 1px dashed rgba(59, 158, 230, 0.45);
+  outline-offset: -6px;
+  border-radius: 12px;
+}
+.term-drop span {
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: rgba(7, 10, 14, 0.8);
+  color: #cfe3f5;
+  font:
+    600 13px Inter,
+    sans-serif;
+  opacity: 0.8;
+}
+.term-drop.over {
+  background: rgba(59, 158, 230, 0.1);
+  outline-color: #3b9ee6;
+}
+/* the grid: All / Single in the list head; + on a row puts it beside the others; a row in view has a ring mark */
+.at-views {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px 8px 14px;
+  flex-wrap: wrap;
+}
+.at-view {
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(160, 200, 240, 0.16);
+  background: rgba(255, 255, 255, 0.03);
+  color: #a9b7c5;
+  font:
+    600 12px Inter,
+    sans-serif;
+  cursor: pointer;
+  transition:
+    color 0.2s,
+    border-color 0.2s,
+    background 0.2s;
+}
+.at-view:hover:not(:disabled) {
+  color: #fff;
+  border-color: color-mix(in srgb, var(--a2) 60%, transparent);
+  background: rgba(0, 232, 194, 0.08);
+}
+.at-view.on {
+  color: #fff;
+  border-color: color-mix(in srgb, var(--a2) 55%, transparent);
+  background: rgba(0, 232, 194, 0.1);
+  cursor: default;
+}
+.at-views-hint {
+  font-size: 11px;
+  color: #7f8d9b;
+}
+.at-add {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #6f7c89;
+  font-size: 16px;
+  cursor: pointer;
+  opacity: 0;
+  transition:
+    opacity 0.2s,
+    color 0.2s,
+    background 0.2s;
+}
+.at-row:hover .at-add,
+.at-add:focus-visible {
+  opacity: 1;
+}
+.at-add:hover {
+  color: #fff;
+  background: color-mix(in srgb, var(--acc) 18%, transparent);
+}
+.at-row.tab[draggable='true'] .at-body {
+  cursor: grab;
+}
+.at-row.inview .at-sys::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 1px dashed var(--acc);
+  opacity: 0.8;
+  pointer-events: none;
+}
+/* a built-in sub-agent: a small moon in its tab's colour; running = it pulses with a halo, done = dim and still */
+.at-row.sub .at-name {
+  font-size: 12px;
+  color: #b9c6d3;
+}
+.at-row.sub.ended .at-name {
+  color: #6f7c89;
+}
+.at-kind {
+  font-size: 10px;
+  color: #7f8d9b;
+  flex: none;
+}
+.moon {
+  position: relative;
+  flex: none;
+  width: 10px;
+  height: 10px;
+  margin: 0 2px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 35% 35%,
+    color-mix(in srgb, var(--acc) 65%, #fff),
+    var(--acc) 35%,
+    color-mix(in srgb, var(--acc) 40%, #000)
+  );
+  box-shadow: 0 0 6px var(--acc);
+  opacity: 0.45;
+  filter: grayscale(0.7);
+}
+.moon.run {
+  opacity: 1;
+  filter: none;
+  animation: moonbeat 4s ease-in-out infinite;
+}
+.moon.run::after {
+  content: '';
+  position: absolute;
+  inset: -5px;
+  border-radius: 50%;
+  border: 1px solid var(--acc);
+  opacity: 0;
+  animation: moonring 4s ease-out infinite;
+}
+/* an agent started by another agent: a moon too, a little bigger than a built-in sub-agent's, centred in its slot */
+.at-sys > .moon.tabmoon {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+}
+.at-sys > .moon.tabmoon.run {
+  animation-name: tabmoonbeat;
+}
+@keyframes tabmoonbeat {
+  50% {
+    transform: scale(1.06);
+    box-shadow: 0 0 9px var(--acc);
+  }
+}
+@keyframes moonbeat {
+  50% {
+    transform: scale(1.08);
+    box-shadow: 0 0 9px var(--acc);
+  }
+}
+@keyframes moonring {
+  0% {
+    transform: scale(0.6);
+    opacity: 0.35;
+  }
+  100% {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+}
+.at-empty {
+  padding: 8px 16px;
+  color: #7f8d9b;
+}
+/* folded: the planets and moons alone; the names are in each row's tooltip */
+.atree.folded .at-text,
+.atree.folded .at-x,
+.atree.folded .at-kind,
+.atree.folded .at-name {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .atree::before,
+  .moon.run,
+  .moon.run::after {
+    animation: none;
+  }
+  .atree,
+  .at-row::before,
+  .at-row::after,
+  .at-row canvas.pl {
+    transition: none;
+  }
+}
+@media (max-width: 960px) {
+  .atree {
+    width: 200px;
+  }
+}
+.atree {
+  width: 280px;
+}
+/* the orbit lines: brighter, and a current flows down a live one */
+.at-orbits .orbit {
+  stroke-width: 1.4;
+  opacity: 0.35;
+}
+.at-orbits .orbit.live {
+  opacity: 0.7;
+  filter: drop-shadow(0 0 4px var(--acc));
+}
+.at-orbits .current {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-dasharray: 2 9;
+  opacity: 0.3;
+  filter: drop-shadow(0 0 2px var(--acc));
+  animation: current 4s linear infinite;
+}
+@keyframes current {
+  to {
+    stroke-dashoffset: -11;
+  }
+}
+/* a planet and the agents it started, circling it */
+.at-sys {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+}
+.at-sys .sat {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  overflow: visible;
+  pointer-events: none;
+}
+.sat-ring {
+  fill: none;
+  stroke: rgba(200, 225, 255, 0.22);
+  stroke-width: 0.8;
+}
+.sat-moon {
+  fill: var(--m);
+  opacity: 0.45;
+}
+.sat-moon.live {
+  opacity: 1;
+  filter: drop-shadow(0 0 3px var(--m)) drop-shadow(0 0 1px #fff);
+}
+.sat-moon.sub {
+  fill: #fff;
+}
+@media (prefers-reduced-motion: reduce) {
+  .at-orbits .current {
+    animation: none;
+  }
+}
+/* list reorder: a line where the dragged row goes; the dragged row dims */
+.at-row.moving {
+  opacity: 0.45;
+}
+.at-row.drop-b {
+  box-shadow: inset 0 2px 0 var(--acc, #3b9ee6);
+}
+.at-row.drop-a {
+  box-shadow: inset 0 -2px 0 var(--acc, #3b9ee6);
+}
+.at-row.drop-in {
+  box-shadow: inset 0 0 0 2px var(--acc, #3b9ee6);
+}
+.at-top {
+  margin: 8px 12px;
+  padding: 10px;
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+  text-align: center;
+  color: #7f8d9b;
+}
+.at-top.over {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.at-row.minimized .at-name {
+  opacity: 0.65;
+  font-style: italic;
+}

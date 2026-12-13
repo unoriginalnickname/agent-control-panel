@@ -1,0 +1,195 @@
+/* Account rows and pickers: planets, usage bars and the advice under them. */
+/* accounts */
+.advice {
+  flex: 1 1 100%;
+  font-size: 14px;
+  color: var(--mut);
+  overflow-wrap: anywhere;
+}
+.advice.warn {
+  color: var(--warn);
+}
+.advice.alarm {
+  color: var(--alarm);
+}
+/* the chosen account under an account dropdown: planet, tag in the account's colour, its state in the state's colour */
+.pick {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 30px;
+  padding: 4px 10px;
+  border-radius: 10px;
+  font-size: 13px;
+  background: var(--panel2);
+  border: 1px solid var(--line);
+  color: var(--mut);
+}
+.pick > span:nth-child(2) {
+  font:
+    600 12px 'JetBrains Mono',
+    monospace;
+}
+.pick.ok {
+  color: var(--ok);
+}
+.pick.ok .dot {
+  background: var(--ok);
+}
+.pick.warn {
+  color: var(--warn);
+}
+.pick.warn .dot {
+  background: var(--warn);
+}
+.pick.alarm {
+  color: var(--alarm);
+  border-color: color-mix(in srgb, var(--alarm) 45%, var(--line));
+}
+.pick.alarm .dot {
+  background: var(--alarm);
+}
+.field .pick {
+  margin-top: 6px;
+  font-weight: 400;
+}
+canvas.pl {
+  display: block;
+  flex: 0 0 auto;
+  border-radius: 50%;
+}
+canvas.pl.ring {
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.07),
+    0 0 16px -4px var(--glow);
+}
+.noacc {
+  display: inline-block;
+  border-radius: 50%;
+  border: 1.5px dashed var(--mut);
+  flex: 0 0 auto;
+}
+.arow {
+  display: grid;
+  grid-template-columns: 64px minmax(190px, 1.1fr) minmax(170px, 1fr) minmax(170px, 1fr) auto;
+  gap: 8px 28px;
+  align-items: center;
+  padding: 18px 24px;
+  border-bottom: 1px solid var(--line);
+}
+.arow:last-child {
+  border-bottom: 0;
+}
+.arow .nm {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+.arow .nm b {
+  font-size: 16px;
+  font-weight: 600;
+}
+.arow .advice {
+  grid-column: 2 / -1;
+}
+.bm .hd {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 13px;
+  color: var(--mut);
+}
+.bm .hd .v {
+  font:
+    600 18px 'JetBrains Mono',
+    monospace;
+  color: var(--fg);
+}
+.bm .track {
+  margin: 6px 0 5px;
+  display: block;
+}
+.bm .track > i {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+}
+.bm .rs {
+  font-size: 13px;
+  color: var(--mut);
+}
+@media (max-width: 1100px) {
+  .arow {
+    grid-template-columns: 64px minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .arow > canvas,
+  .arow > .noacc {
+    grid-row: span 3;
+    align-self: start;
+  }
+  .arow .who {
+    grid-column: 2 / -1;
+  }
+  .arow .bm.five {
+    grid-column: 2;
+  }
+  .arow .bm.week {
+    grid-column: 3;
+  }
+  .arow .btn,
+  .arow .advice {
+    grid-column: 2 / -1;
+    justify-self: start;
+  }
+}
+@media (max-width: 640px) {
+  .arow {
+    grid-template-columns: 1fr;
+  }
+  .arow > * {
+    grid-column: 1 !important;
+  }
+}
+/* accounts: each row lit in its own colour, thick bars that glow, big numbers */
+.arow {
+  position: relative;
+  transition: background 0.25s var(--ease);
+}
+.arow::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 14px;
+  bottom: 14px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--acc, var(--accent));
+  box-shadow: 0 0 14px var(--acc, var(--accent));
+  opacity: 0.85;
+}
+.arow:hover {
+  background: color-mix(in srgb, var(--acc, var(--accent)) 5%, transparent);
+}
+.bm .hd .v {
+  font-size: 22px;
+  letter-spacing: -0.5px;
+}
+.bm .track {
+  height: 8px;
+  border-radius: 6px;
+  background: var(--track);
+  overflow: hidden;
+}
+.bm .track > i {
+  border-radius: 6px;
+  transition: width 0.8s var(--ease);
+  box-shadow: 0 0 12px -2px currentColor;
+}
+:root[data-theme='dark'] .bm .track > i {
+  filter: saturate(1.15);
+}
+/* the chosen account under a Start dropdown glows a little in its state */
+.pick.ok {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ok) 30%, transparent);
+}

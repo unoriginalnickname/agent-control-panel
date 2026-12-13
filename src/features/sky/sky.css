@@ -1,0 +1,112 @@
+/* The clock and the sky it opens. */
+/* the owner's sky (opened from the clock) */
+.clock {
+  border: 0;
+  background: transparent;
+  color: var(--mut);
+  cursor: pointer;
+  padding: 6px 8px;
+  border-radius: 8px;
+  letter-spacing: 0.5px;
+  transition:
+    color 0.2s,
+    text-shadow 0.2s;
+}
+.clock:hover {
+  color: #ffe1b0;
+  text-shadow: 0 0 12px rgba(255, 210, 150, 0.6);
+}
+.sky {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: #04060b;
+  animation: skyin 0.6s var(--ease);
+}
+@keyframes skyin {
+  from {
+    opacity: 0;
+  }
+}
+.sky-cv {
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: crosshair;
+}
+.sky-text {
+  position: absolute;
+  left: 40px;
+  bottom: 40px;
+  max-width: 420px;
+  color: #e8edf2;
+  pointer-events: none;
+  display: grid;
+  gap: 6px;
+}
+.sky-kicker {
+  font:
+    600 12px 'JetBrains Mono',
+    monospace;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: #ffd696;
+}
+.sky-big {
+  font:
+    700 72px/1 'Space Grotesk',
+    sans-serif;
+  letter-spacing: -2px;
+  background: linear-gradient(100deg, #fff, #ffd696 60%, #ff9ad8);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.sky-sub {
+  font-size: 15px;
+  color: #c9d3de;
+}
+.sky-line {
+  font-size: 14px;
+  line-height: 1.55;
+  color: #c9d3de;
+  margin-top: 6px;
+}
+.sky-line.mut {
+  color: #8d99a6;
+  margin-top: 0;
+}
+.sky-tip {
+  position: absolute;
+  max-width: 360px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  font-size: 13px;
+  pointer-events: none;
+  background: rgba(10, 14, 22, 0.92);
+  border: 1px solid rgba(0, 232, 194, 0.35);
+  color: #e8edf2;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+}
+.sky-tip span {
+  color: #8d99a6;
+  font-size: 12px;
+}
+.sky-close {
+  position: absolute;
+  top: 20px;
+  right: 24px;
+  color: #e8edf2;
+  border-color: rgba(255, 255, 255, 0.15);
+  background: rgba(10, 14, 22, 0.5);
+}
+@media (max-width: 640px) {
+  .sky-text {
+    left: 20px;
+    bottom: 20px;
+    right: 20px;
+  }
+  .sky-big {
+    font-size: 52px;
+  }
+}

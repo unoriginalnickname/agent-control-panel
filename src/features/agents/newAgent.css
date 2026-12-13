@@ -1,0 +1,157 @@
+/* Starting an agent: the button, the card over the list and the toast. */
+.at-new {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 2px 12px 10px;
+  padding: 0 12px;
+  height: 40px;
+  width: calc(100% - 24px);
+  border-radius: 12px;
+  cursor: pointer;
+  color: #e8f4ff;
+  font:
+    600 13px 'Space Grotesk',
+    Inter,
+    sans-serif;
+  border: 1px dashed color-mix(in srgb, var(--a2) 45%, transparent);
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--a2) 14%, transparent),
+    color-mix(in srgb, var(--a1) 6%, transparent)
+  );
+  transition:
+    border-color 0.2s,
+    background 0.2s,
+    box-shadow 0.2s;
+}
+.at-new:hover,
+.at-new.on {
+  border-style: solid;
+  border-color: color-mix(in srgb, var(--a2) 75%, transparent);
+  box-shadow: 0 0 22px -6px var(--a2);
+}
+.at-new:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.at-plus {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  font-size: 16px;
+  line-height: 1;
+  color: #04121a;
+  background: radial-gradient(circle at 35% 35%, #fff, var(--a2) 60%);
+  box-shadow: 0 0 12px var(--a2);
+}
+.term-new {
+  position: absolute;
+  z-index: 5;
+  top: 10px;
+  right: 14px;
+  width: auto;
+  margin: 0;
+}
+.term:not(.has-tree) .na {
+  top: 60px;
+  left: auto;
+  right: 14px;
+}
+.atree.folded .at-new {
+  width: 44px;
+  margin: 2px auto 10px;
+  padding: 0;
+  justify-content: center;
+}
+/* New agent: a glass card over the list, its edge in the chosen account's colour */
+.na-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+}
+.na {
+  position: absolute;
+  z-index: 21;
+  top: 104px;
+  left: 14px;
+  width: min(400px, calc(100% - 28px));
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  border-radius: 16px;
+  color: var(--fg);
+  background: color-mix(in srgb, var(--panel) 88%, transparent);
+  backdrop-filter: blur(18px) saturate(1.3);
+  border: 1px solid color-mix(in srgb, var(--acc, var(--a2)) 45%, var(--line));
+  box-shadow:
+    0 24px 60px -18px rgba(0, 0, 0, 0.7),
+    0 0 40px -14px var(--acc, var(--a2));
+  animation: na-in 0.22s var(--ease);
+}
+@keyframes na-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+}
+.na-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.na-title {
+  flex: 1;
+  min-width: 0;
+}
+.na-title h2 {
+  margin: 0;
+  font-size: 17px;
+}
+.na-title .sub {
+  font-size: 12.5px;
+}
+.na-x {
+  opacity: 1;
+}
+.na form {
+  display: grid;
+  gap: 10px;
+}
+.na-two {
+  display: grid;
+  gap: 10px;
+}
+/* after a start: one line at the bottom of the workspace that fades by itself */
+.toast {
+  position: absolute;
+  z-index: 15;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  max-width: min(640px, calc(100% - 40px));
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 8px 8px 14px;
+  border-radius: 12px;
+  font-size: 13px;
+  background: color-mix(in srgb, var(--panel) 92%, transparent);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--line);
+  box-shadow: 0 12px 40px -12px rgba(0, 0, 0, 0.6);
+  animation: na-in 0.22s var(--ease);
+}
+.toast .at-x {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .na,
+  .toast {
+    animation: none;
+  }
+}

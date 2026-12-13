@@ -1,0 +1,19 @@
+/* The hub page's styles. One style: Inter for text, Space Grotesk for headings, JetBrains Mono for numbers; three text
+   sizes (13, 14, 18 px; 24/32 only for the big numbers); one colour per meaning (themes.ts); 44 px buttons; flex-wrap
+   layouts, nothing absolutely placed over the data, so it works at half screen.
+
+   Shared rules come first, then the page frame, then each feature beside its components. The order is part of the
+   styling: where two rules match with equal weight, the later one wins. */
+@import './base.css';
+@import './controls.css';
+@import './panels.css';
+@import '../app/app.css';
+@import '../features/accounts/accounts.css';
+@import '../features/backlog/backlog.css';
+@import '../features/agents/agents.css';
+@import '../features/agents/tree/tree.css';
+@import '../features/agents/newAgent.css';
+@import '../features/todo/todo.css';
+@import '../features/sheet/sheet.css';
+@import '../features/drivers/drivers.css';
+@import '../features/sky/sky.css';

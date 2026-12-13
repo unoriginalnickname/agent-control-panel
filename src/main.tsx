@@ -10,7 +10,7 @@ import { App } from './app/App'
 import { ErrorGuard } from './app/ErrorGuard'
 import { applyTheme, savedTheme } from './features/theme/themes'
 import { startTrace } from './features/trace/trace'
-import './styles/hub.css'
+import './styles/index.css'
 
 // Demo mode (the default) answers the API in the page. A live build (`npm run build:live`) talks to a real server and
 // leaves the demo out: the condition is fixed at build time, so the import below is dropped from that bundle.

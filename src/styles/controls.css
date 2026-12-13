@@ -1,0 +1,151 @@
+/* Buttons and form fields. */
+/* buttons */
+.btn {
+  height: 44px;
+  padding: 0 18px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: transparent;
+  font-weight: 500;
+  cursor: pointer;
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+.btn.small {
+  height: 40px;
+  padding: 0 14px;
+  font-size: 13px;
+}
+.btn.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--onAccent);
+  font-weight: 600;
+}
+.btn.danger {
+  background: var(--alarm);
+  border-color: var(--alarm);
+  color: #fff;
+}
+.btn:hover:not(:disabled) {
+  filter: brightness(1.12);
+  border-color: var(--accent);
+}
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.btn:focus-visible,
+.tabs button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+/* forms */
+.form-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: flex-end;
+}
+.form-row.tight {
+  gap: 8px;
+  align-items: center;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1 1 200px;
+  font-size: 13px;
+  color: var(--mut);
+  min-width: 0;
+}
+.field.grow2 {
+  flex: 2 1 260px;
+}
+.folder-row {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+}
+.folder-row input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.folder-row .browse {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+input,
+select,
+textarea {
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--panel2);
+  color: var(--fg);
+  font-size: 14px;
+}
+input,
+select {
+  height: 44px;
+  padding: 0 12px;
+}
+.form-row.tight input {
+  height: 40px;
+  flex: 1 1 220px;
+  min-width: 0;
+}
+textarea {
+  padding: 12px;
+  line-height: 1.5;
+  resize: vertical;
+}
+input:focus,
+select:focus,
+textarea:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+/* buttons: the primary one glows, everything answers the pointer */
+.btn {
+  transition:
+    transform 0.15s var(--ease),
+    box-shadow 0.2s var(--ease),
+    filter 0.2s var(--ease),
+    border-color 0.2s;
+}
+.btn.primary {
+  background: linear-gradient(100deg, var(--accent), color-mix(in srgb, var(--accent) 55%, var(--a2)));
+  border-color: transparent;
+  box-shadow: 0 8px 24px -10px var(--accent);
+}
+.btn.primary:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 12px 30px -10px var(--accent);
+}
+.btn:active:not(:disabled) {
+  transform: translateY(0) scale(0.98);
+}
+input,
+select,
+textarea {
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+input:focus,
+select:focus,
+textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn {
+    transition: none;
+  }
+}
+.btn.lit {
+  border-color: var(--accent);
+  color: var(--accent);
+}
