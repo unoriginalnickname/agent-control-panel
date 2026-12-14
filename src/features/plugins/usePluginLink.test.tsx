@@ -168,8 +168,8 @@ describe('usePluginLink watchdog (TASK-718: a dead frame is reloaded, the hub pa
 })
 
 describe('usePluginLink trace (14 Dec: the terminal frame went gray and nothing had logged it)', () => {
-  const lines = (fetched: ReturnType<typeof vi.spyOn>) =>
-    fetched.mock.calls.map((c) => String((c[1] as RequestInit | undefined)?.body))
+  const lines = (fetched: { mock: { calls: unknown[][] } }) =>
+    fetched.mock.calls.map((c: unknown[]) => (c[1] as { body: string }).body)
 
   it('writes ready, silence (also while the hub is hidden), the return and an error from the frame', () => {
     vi.useFakeTimers()
