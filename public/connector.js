@@ -27,7 +27,7 @@
 //   rename    {id, name}                 the owner's own name for the tab ('' = the automatic name again)
 //   parent    {id, parent}                 a row moved under another ('' = top level): the page tells its server
 //   ping                                   the hub asks whether the page still lives: this file answers 'pong' by itself,
-//                                          with its JS heap, DOM size, window size and visibility (for the hub's trace)
+//                                          with its JS heap, DOM size, window size, visibility, long tasks and window.hubStats() (for the hub's trace)
 //                                          (a page that answered once and then goes silent for 30 s is reloaded)
 // What a page may send (the manifest's "gives" lists which; the hub ignores the rest):
 //   sheet     {card?, kind?, handoff?}     open the hub's Start agent sheet
@@ -47,6 +47,19 @@
     last = {}
   let heard = false,
     again = null
+  // tasks over 50 ms since the page loaded, and their time together
+  let long = 0,
+    longMs = 0
+  try {
+    new PerformanceObserver((list) => {
+      for (const e of list.getEntries()) {
+        long++
+        longMs += e.duration
+      }
+    }).observe({ type: 'longtask', buffered: true })
+  } catch {
+    /* no long task timing in this browser */
+  }
   window.addEventListener('message', (e) => {
     if (e.source !== window.parent || e.origin !== origin) return
     const m = e.data
@@ -60,11 +73,20 @@
     // the pong says how the page is, for the hub's trace
     if (m.type === 'ping') {
       const heap = performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : -1
+      // the page's own figures, if it has any (window.hubStats(): a flat object)
+      let own = {}
+      try {
+        own = window.hubStats ? window.hubStats() : {}
+      } catch (err) {
+        own = { stats: String(err).slice(0, 40) }
+      }
       send('pong', {
         heap,
         dom: document.getElementsByTagName('*').length,
         size: `${innerWidth}x${innerHeight}`,
         vis: document.visibilityState,
+        long: `${long}/${Math.round(longMs)}ms`,
+        ...own,
       })
       return
     }
