@@ -37,6 +37,8 @@ const probes = new Map<string, () => unknown>()
 let longN = 0
 let longMax = 0
 let errs = 0
+/** Trace lines the server never took, so a hole in its log is seen as one. */
+let lost = 0
 let evMinute = 0
 let evCount = 0
 let started = false
@@ -53,9 +55,15 @@ function send(o: Fields): void {
     fetch('/api/trace', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ p: pageId, ...(WATCH && { watch: true }), ...o }),
+      body: JSON.stringify({ p: pageId, ...(WATCH && { watch: true }), ...(lost && { lost }), ...o }),
       keepalive: true,
-    }).catch(() => undefined)
+    })
+      .then((r) => {
+        if (!r.ok) lost++
+      })
+      .catch(() => {
+        lost++
+      })
   } catch {
     // the trace never breaks the page
   }

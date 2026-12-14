@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, type RefObject } from 'react'
 import type { Plugin } from '../../api/types'
-import { traceEvent } from '../trace/trace'
+import { traceEvent, traceProbe } from '../trace/trace'
 import { isEnvelope, pageOrigin } from './messages'
 
 /** Values the hub keeps a page up to date with (each one sent at `ready` and again when it changes). */
@@ -14,6 +14,8 @@ export type LinkSend = (type: string, data?: unknown) => void
 export const LINK_PING_MS = 5000
 /** A page that answered before and is silent this long (while the hub is on screen) is dead: its frame is reloaded. */
 export const LINK_DEAD_MS = 30000
+/** A page that answered before and is silent this long is written in the trace, on screen or not. */
+export const LINK_SILENT_MS = 12000
 
 /**
  * The hub's half of the plug-in contract (the page's half is public/connector.js). A frame is linked only to the
@@ -37,6 +39,8 @@ export function usePluginLink(
   // the page answered a ping since it was (re)loaded, and when it was last heard
   const answers = useRef(false)
   const heard = useRef(0)
+  // for the trace only: the last pong (never reset by a hidden hub), what it said, and whether silence was written
+  const pong = useRef<{ at: number; data: unknown; silent: boolean }>({ at: 0, data: null, silent: false })
   const page = plugin?.page
   const origin = useMemo(() => pageOrigin(page), [page])
   const usesKey = (plugin?.uses ?? []).join('\n')
@@ -74,9 +78,22 @@ export function usePluginLink(
       heard.current = Date.now()
       if (m.type === 'pong') {
         answers.current = true
+        const p = pong.current
+        if (p.silent) traceEvent('frame-back', { frame: origin, silent: Math.round((Date.now() - p.at) / 1000) })
+        pong.current = { at: Date.now(), data: m.data, silent: false }
+        return
+      }
+      if (m.type === 'trace') {
+        const d = m.data as { ev?: unknown; msg?: unknown } | null | undefined
+        traceEvent(`frame-${String(d?.ev).slice(0, 20)}`, {
+          frame: origin,
+          msg: typeof d?.msg === 'string' ? d.msg.slice(0, 140) : '',
+        })
         return
       }
       if (m.type === 'ready') {
+        // said again every 300 ms until the hub answers: one line for each new page in the frame
+        if (!ready.current) traceEvent('frame-ready', { frame: origin })
         ready.current = true
         sendAll()
         return
@@ -84,8 +101,15 @@ export function usePluginLink(
       if (gives.includes(m.type)) latest.current.handlers[m.type]?.(m.data)
     }
     window.addEventListener('message', onMessage)
+    // a frame that loads and never says ready shows an error page (the gray one with the dead-page icon)
+    const f = frameRef.current
+    const onLoad = () => {
+      traceEvent('frame-load', { frame: origin })
+    }
+    f?.addEventListener('load', onLoad)
     return () => {
       window.removeEventListener('message', onMessage)
+      f?.removeEventListener('load', onLoad)
     }
   }, [frameRef, origin, page, givesKey, sendAll])
 
@@ -93,6 +117,15 @@ export function usePluginLink(
   useEffect(() => {
     if (!origin || !page) return
     let last = Date.now()
+    pong.current = { at: 0, data: null, silent: false }
+    // on every beat: how old the frame's last answer is and what it said (its heap, DOM size, window size)
+    const probe = `f${new URL(origin).port}`
+    traceProbe(probe, () => {
+      const { at, data } = pong.current
+      if (!at) return 'no-pong'
+      const said = Object.entries((data ?? {}) as Record<string, unknown>).map(([k, v]) => `,${k}=${String(v)}`)
+      return `pong=${String(Math.round((Date.now() - at) / 1000))}s${said.join('')}`
+    })
     const tick = setInterval(() => {
       const now = Date.now()
       // timers that stalled (PC sleep, a throttled background tab, a debugger) say nothing about the frame:
@@ -102,8 +135,18 @@ export function usePluginLink(
       const f = frameRef.current
       const w = f?.contentWindow
       if (stalled) heard.current = now
-      if (!f || !w || !ready.current || document.hidden) {
+      if (!f || !w || !ready.current) {
         heard.current = now
+        return
+      }
+      const p = pong.current
+      if (!stalled && answers.current && !p.silent && now - p.at > LINK_SILENT_MS) {
+        p.silent = true
+        traceEvent('frame-silent', { frame: origin, silent: Math.round((now - p.at) / 1000), shown: !document.hidden })
+      }
+      if (document.hidden) {
+        heard.current = now
+        w.postMessage({ hub: 1, type: 'ping' }, origin)
         return
       }
       if (answers.current && now - heard.current > LINK_DEAD_MS) {
@@ -118,6 +161,7 @@ export function usePluginLink(
     }, LINK_PING_MS)
     return () => {
       clearInterval(tick)
+      traceProbe(probe, () => '-')
     }
   }, [frameRef, origin, page])
 

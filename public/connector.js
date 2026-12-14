@@ -26,7 +26,8 @@
 //   add       {id, at?, after?}          put this tab in the grid (before / after tab 'at', else at the end)
 //   rename    {id, name}                 the owner's own name for the tab ('' = the automatic name again)
 //   parent    {id, parent}                 a row moved under another ('' = top level): the page tells its server
-//   ping                                   the hub asks whether the page still lives: this file answers 'pong' by itself
+//   ping                                   the hub asks whether the page still lives: this file answers 'pong' by itself,
+//                                          with its JS heap, DOM size, window size and visibility (for the hub's trace)
 //                                          (a page that answered once and then goes silent for 30 s is reloaded)
 // What a page may send (the manifest's "gives" lists which; the hub ignores the rest):
 //   sheet     {card?, kind?, handoff?}     open the hub's Start agent sheet
@@ -56,8 +57,15 @@
       again = null
     }
     // the hub's watchdog: answered here, never passed on (a page that stops answering is reloaded by the hub)
+    // the pong says how the page is, for the hub's trace
     if (m.type === 'ping') {
-      send('pong')
+      const heap = performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : -1
+      send('pong', {
+        heap,
+        dom: document.getElementsByTagName('*').length,
+        size: `${innerWidth}x${innerHeight}`,
+        vis: document.visibilityState,
+      })
       return
     }
     last[m.type] = m.data
@@ -72,6 +80,16 @@
   const send = (type, data) => {
     if (origin) window.parent.postMessage({ hub: 1, type, data }, origin)
   }
+  // errors and goodbyes of this page, for the hub's trace (at most 20 errors, so a loop cannot flood it)
+  let errors = 0
+  const trace = (ev, msg) => send('trace', { ev, msg: String(msg).slice(0, 140) })
+  window.addEventListener('error', (e) => {
+    if (++errors <= 20) trace('error', e.message)
+  })
+  window.addEventListener('unhandledrejection', (e) => {
+    if (++errors <= 20) trace('rejection', e.reason)
+  })
+  window.addEventListener('pagehide', () => trace('pagehide', ''))
   window.hub = {
     framed: true,
     origin,

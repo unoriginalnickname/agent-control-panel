@@ -2,7 +2,14 @@ import { act, render } from '@testing-library/react'
 import { useEffect, useRef } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import type { Plugin } from '../../api/types'
-import { LINK_DEAD_MS, LINK_PING_MS, usePluginLink, type LinkHandlers, type LinkSend } from './usePluginLink'
+import {
+  LINK_DEAD_MS,
+  LINK_PING_MS,
+  LINK_SILENT_MS,
+  usePluginLink,
+  type LinkHandlers,
+  type LinkSend,
+} from './usePluginLink'
 
 const PAGE = 'https://terminal.example/page'
 const ORIGIN = 'https://terminal.example'
@@ -156,6 +163,29 @@ describe('usePluginLink watchdog (TASK-718: a dead frame is reloaded, the hub pa
     // a frame that then stays silent is still reloaded, LINK_DEAD_MS after the stall
     later(LINK_DEAD_MS + LINK_PING_MS)
     expect(reloads).toHaveBeenCalledTimes(1)
+    vi.useRealTimers()
+  })
+})
+
+describe('usePluginLink trace (14 Dec: the terminal frame went gray and nothing had logged it)', () => {
+  const lines = (fetched: ReturnType<typeof vi.spyOn>) =>
+    fetched.mock.calls.map((c) => String((c[1] as RequestInit | undefined)?.body))
+
+  it('writes ready, silence (also while the hub is hidden), the return and an error from the frame', () => {
+    vi.useFakeTimers()
+    const fetched = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{}'))
+    const { from } = setup()
+    vi.spyOn(document, 'hidden', 'get').mockReturnValue(true)
+    from({ hub: 1, type: 'ready' })
+    from({ hub: 1, type: 'pong' })
+    act(() => {
+      vi.advanceTimersByTime(LINK_SILENT_MS + 2 * LINK_PING_MS)
+    })
+    from({ hub: 1, type: 'pong' })
+    from({ hub: 1, type: 'trace', data: { ev: 'error', msg: 'boom' } })
+    const sent = lines(fetched).join('\n')
+    for (const ev of ['frame-ready', 'frame-silent', 'frame-back', 'frame-error']) expect(sent).toContain(ev)
+    expect(sent).toContain('boom')
     vi.useRealTimers()
   })
 })
