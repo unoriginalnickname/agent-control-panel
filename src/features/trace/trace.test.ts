@@ -52,3 +52,23 @@ it('says in every event how many seconds ago the last beat went (lb: are the tim
   expect(typeof lb).toBe('number')
   expect(lb).toBeGreaterThanOrEqual(0)
 })
+
+it('gives terminal tab switches their own allowance, so they cannot push out an error or a reload', () => {
+  vi.setSystemTime(new Date(2026, 0, 1, 12, 10, 0))
+  for (let i = 0; i < 25; i++) traceEvent('frame-term-select')
+  traceEvent('frame-error')
+  traceEvent('frame-reload')
+  const evs = bodies().map((b) => b.ev)
+  expect(evs.filter((e) => e === 'frame-term-select')).toHaveLength(20)
+  expect(evs.slice(-2)).toEqual(['frame-error', 'frame-reload'])
+})
+
+it('counts the events it drops over the cap, so the next line shows the hole', () => {
+  vi.setSystemTime(new Date(2026, 0, 1, 12, 15, 0))
+  traceEvent('resize')
+  const before = (bodies()[0]?.lost ?? 0) as number
+  for (let i = 0; i < 25; i++) traceEvent('frame-term-select') // 5 over their cap
+  for (let i = 0; i < 22; i++) traceEvent('error') // with the resize, 3 over the cap of the rest
+  traceEvent('pagehide')
+  expect(bodies().at(-1)?.lost).toBe(before + 8)
+})
