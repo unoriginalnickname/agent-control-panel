@@ -27,7 +27,7 @@
 //   rename    {id, name}                 the owner's own name for the tab ('' = the automatic name again)
 //   parent    {id, parent}                 a row moved under another ('' = top level): the page tells its server
 //   ping                                   the hub asks whether the page still lives: this file answers 'pong' by itself,
-//                                          with its JS heap, DOM size, window size, visibility, long tasks and window.hubStats() (for the hub's trace)
+//                                          with its mark (which process it is), JS heap, DOM size, window size, visibility, long tasks and window.hubStats() (for the hub's trace)
 //                                          (a page that answered once and then goes silent for 30 s is reloaded)
 // What a page may send (the manifest's "gives" lists which; the hub ignores the rest):
 //   sheet     {card?, kind?, handoff?}     open the hub's Start agent sheet
@@ -60,6 +60,18 @@
   } catch {
     /* no long task timing in this browser */
   }
+  // The page's mark: two buffers of random sizes (in pages of 4096 bytes), never touched, so they cost address space and
+  // no RAM. A page cannot learn its own process id; the hub's server finds the process by these two sizes instead, and
+  // watches its memory.
+  let mark = '',
+    marks = []
+  try {
+    const pages = [0, 1].map(() => 1500 + Math.floor(Math.random() * 2000))
+    marks = pages.map((n) => new ArrayBuffer(n * 4096))
+    mark = pages.join('+')
+  } catch {
+    /* no memory for it: the pong says an empty mark */
+  }
   window.addEventListener('message', (e) => {
     if (e.source !== window.parent || e.origin !== origin) return
     const m = e.data
@@ -81,6 +93,7 @@
         own = { stats: String(err).slice(0, 40) }
       }
       send('pong', {
+        mark: marks.length ? mark : '', // first: the trace cuts long values at the end
         heap,
         dom: document.getElementsByTagName('*').length,
         size: `${innerWidth}x${innerHeight}`,
