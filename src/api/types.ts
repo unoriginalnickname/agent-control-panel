@@ -395,3 +395,23 @@ export interface Plugin {
 export interface PluginsAnswer {
   plugins: Plugin[]
 }
+
+// ---------------------------------------------------------------------------------------------------------------
+// GET /api/check
+// ---------------------------------------------------------------------------------------------------------------
+
+/** The server's always-on check of itself and of the terminal. */
+export interface CheckAnswer {
+  ok: boolean
+  /** What is wrong, in words; empty when `ok`. */
+  reasons: string[]
+  /** The last finished check (epoch seconds), or null when there was none. */
+  at: number | null
+  /** Seconds between checks. */
+  every: number
+  /** Open pages of this panel, and how many of their frames are a terminal. */
+  pages: number
+  frames: number
+  /** The browser process that draws the terminal, in MB; null when there is none to measure. */
+  renderer: { pid: number; ws: number; private: number; limit: number } | null
+}

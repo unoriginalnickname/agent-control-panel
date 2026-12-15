@@ -2,7 +2,7 @@ import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fakeServer, type FakeServer } from '../../test/api'
-import { slot, state } from '../../test/fixtures'
+import { check, slot, state } from '../../test/fixtures'
 import type { Backlog, Plugin } from '../api/types'
 import { App } from './App'
 
@@ -28,6 +28,7 @@ function serve(plugins: Plugin[] = [], over: Record<string, unknown> = {}) {
     'GET /api/launch': { profiles: [], account: null, accounts: [] },
     'GET /api/costs': { accounts: {} },
     'GET /api/drivers': { drivers: [] },
+    'GET /api/check': check(),
     'GET /api/backlog': backlog,
     'GET /api/board': { url: 'https://board.example/', running: true, error: null },
     'GET /api/todo': { parts: [{ name: 'Now', items: [{ text: 'Water the plants', done: false, topic: null }] }] },

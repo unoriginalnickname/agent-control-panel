@@ -2,6 +2,7 @@ import type { RefObject } from 'react'
 import { Tesseract } from '../features/3d/Tesseract'
 import { WarnUnderField } from '../features/accounts/WarnUnderField'
 import type { Alerts } from '../features/alerts/useAlerts'
+import { CheckStatus } from '../features/check/CheckStatus'
 import { otherTheme, THEMES, type ThemeName } from '../features/theme/themes'
 import { Clock } from './Clock'
 import { TabBar } from './TabBar'
@@ -28,7 +29,7 @@ export function Header({ headRef, offline, alerts, theme, onTheme, warnUnder, on
       </div>
       <TabBar />
       <div className="top-right">
-        {offline && <span className="tag alarm">server not answering</span>}
+        <CheckStatus offline={offline} />
         {alerts.supported && (
           <button
             type="button"

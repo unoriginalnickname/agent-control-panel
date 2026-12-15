@@ -1,4 +1,4 @@
-import type { AccountSlot, HubState } from '../src/api/types'
+import type { AccountSlot, CheckAnswer, HubState } from '../src/api/types'
 import type { AccountLook } from '../src/features/accounts/accountView'
 import type { TermTab } from '../src/features/plugins/messages'
 
@@ -46,6 +46,10 @@ export function look(over: Partial<AccountLook> = {}): AccountLook {
 
 export function state(over: Partial<HubState> = {}): HubState {
   return { recommended: { id: 'a1' }, accounts: { slots: [slot()] }, needs_you: [], ...over }
+}
+
+export function check(over: Partial<CheckAnswer> = {}): CheckAnswer {
+  return { ok: true, reasons: [], at: NOW / 1000, every: 5, pages: 1, frames: 1, renderer: null, ...over }
 }
 
 export function tab(id: string, over: Partial<TermTab> = {}): TermTab {

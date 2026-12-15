@@ -54,6 +54,17 @@
   align-items: center;
   gap: 8px 12px;
 }
+/* the always-on check: quiet, red with the reason when something is wrong */
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.check.alarm {
+  font-weight: 600;
+}
 main {
   max-width: 1440px;
   margin: 0 auto;

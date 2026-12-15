@@ -1,4 +1,5 @@
 import type {
+  CheckAnswer,
   Costs,
   Driver,
   DriverResult,
@@ -178,6 +179,8 @@ export class DemoServer {
         return ok(this.costs())
       case 'GET /api/drivers':
         return ok({ drivers: this.drivers } satisfies DriversAnswer)
+      case 'GET /api/check':
+        return ok(this.check())
       case 'POST /api/todo':
         return this.todoAction(body)
       case 'POST /api/launch':
@@ -223,6 +226,19 @@ export class DemoServer {
       backlog: { tiles },
       todo_now: this.todo.parts.find((p) => p.name === 'Now')?.items ?? [],
       on_card: this.onCard,
+    }
+  }
+
+  /** The demo has no server that could fail: its check is always fine. */
+  private check(): CheckAnswer {
+    return {
+      ok: true,
+      reasons: [],
+      at: Date.now() / 1000,
+      every: 5,
+      pages: 1,
+      frames: 1,
+      renderer: { pid: 4242, ws: 180, private: 210, limit: 700 },
     }
   }
 
