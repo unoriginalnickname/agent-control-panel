@@ -6,7 +6,7 @@ const posted = vi.fn<(url: string, init: RequestInit) => Promise<Response>>()
 beforeEach(() => {
   vi.useFakeTimers()
   vi.setSystemTime(new Date(2026, 0, 1, 12, 0, 0))
-  posted.mockReset().mockResolvedValue(new Response('{}'))
+  posted.mockReset().mockImplementation(() => Promise.resolve(new Response('{}'))) // a body is read once
   vi.stubGlobal('fetch', posted)
 })
 
@@ -71,4 +71,18 @@ it('counts the events it drops over the cap, so the next line shows the hole', (
   for (let i = 0; i < 22; i++) traceEvent('error') // with the resize, 3 over the cap of the rest
   traceEvent('pagehide')
   expect(bodies().at(-1)?.lost).toBe(before + 8)
+})
+
+it('reads every answer, so a finished request gives its bytes back to the browser', async () => {
+  const answer = new Response('{}')
+  posted.mockResolvedValue(answer)
+  traceEvent('resize')
+  await vi.advanceTimersByTimeAsync(0)
+  expect(answer.bodyUsed).toBe(true)
+})
+
+it('asks for keepalive (64 KB in flight at most) only for the goodbyes', () => {
+  vi.setSystemTime(new Date(2026, 0, 1, 12, 20, 0))
+  for (const n of ['resize', 'resume', 'pageshow', 'pagehide', 'freeze']) traceEvent(n)
+  expect(posted.mock.calls.map(([, init]) => init.keepalive)).toEqual([false, false, false, true, true])
 })

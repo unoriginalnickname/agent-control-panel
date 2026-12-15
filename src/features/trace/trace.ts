@@ -22,6 +22,11 @@ const BEAT_MS = 15000
 const MAX_EV = 20
 /** Never capped: the server reads a missing goodbye as a page that stopped. */
 const LIFE = new Set(['pagehide', 'pageshow', 'freeze', 'resume'])
+/**
+ * The last words of a page, sent with keepalive so they outlive it. Nothing else is: the browser lets 64 KB of
+ * keepalive requests be in flight, then refuses the next.
+ */
+const GOODBYE = new Set<unknown>(['pagehide', 'freeze'])
 /** As frequent as the owner's clicks: a MAX_EV of their own, so they never push out an error or a frame reload. */
 const CHATTY = new Set(['frame-term-select'])
 const OVERLAYS: Record<string, string> = {
@@ -60,10 +65,12 @@ function send(o: Fields): void {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ p: pageId, ...(WATCH && { watch: true }), ...(lost && { lost }), ...o }),
-      keepalive: true,
+      keepalive: GOODBYE.has(o.ev),
     })
       .then((r) => {
         if (!r.ok) lost++
+        // read the answer: a request stays in flight (and keeps its bytes of the 64 KB) until its body is taken
+        return r.arrayBuffer()
       })
       .catch(() => {
         lost++
