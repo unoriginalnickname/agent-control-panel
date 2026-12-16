@@ -7,7 +7,6 @@ import { AccountsContext } from '../features/accounts/AccountsContext'
 import { useAccountsValue } from '../features/accounts/useAccountsValue'
 import { savedWarnUnder, saveWarnUnder } from '../features/accounts/warnUnder'
 import { AgentsTab } from '../features/agents/AgentsTab'
-import { useAlerts } from '../features/alerts/useAlerts'
 import { BacklogTab } from '../features/backlog/BacklogTab'
 import { parseSheet } from '../features/plugins/messages'
 import type { LinkHandlers } from '../features/plugins/usePluginLink'
@@ -60,7 +59,6 @@ export function App() {
   useEffect(() => {
     if (unknownTab) pick('agents')
   }, [unknownTab, pick])
-  const alerts = useAlerts(hubState?.needs_you, pick)
 
   const openSky = useCallback(() => {
     setSky(true)
@@ -113,7 +111,6 @@ export function App() {
           <Header
             headRef={headRef}
             offline={Boolean(state.error)}
-            alerts={alerts}
             theme={theme}
             onTheme={changeTheme}
             warnUnder={warnUnder}

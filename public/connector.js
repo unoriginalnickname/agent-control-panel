@@ -32,7 +32,6 @@
 // What a page may send (the manifest's "gives" lists which; the hub ignores the rest):
 //   sheet     {card?, kind?, handoff?}     open the hub's Start agent sheet
 //   tab       '<tab id>'                   show one of the hub's tabs
-//   needs     [{key, text, tone}]          the page's own Needs you items (replaces its earlier ones)
 //   open      {id, name, account, alive}   what the page shows now (the terminal: its open tab)
 //   tabs      {active, view: [ids in the grid, [] = single], tabs: [{id, name, run, title, label, account, alive,
 //              exit, parent, unseen}],

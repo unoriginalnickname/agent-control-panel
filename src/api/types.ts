@@ -61,33 +61,6 @@ export interface AccountsStatus {
 // GET /api/state
 // ---------------------------------------------------------------------------------------------------------------
 
-export type NeedKind =
-  | 'login'
-  | 'decide'
-  | 'review'
-  | 'blocked'
-  | 'swap'
-  | 'burn'
-  | 'handoff'
-  | 'driver_report'
-  | 'stuck'
-  | 'agent'
-  | 'held'
-  | (string & {})
-
-/** One thing that needs the owner (feeds the tab title and the desktop alerts). */
-export interface NeedItem {
-  kind: NeedKind
-  text: string
-  at?: string
-  card?: number | string | null
-  account?: string | null
-  job?: string | null
-  handoff?: string | null
-  report?: string | null
-  need?: string | null
-}
-
 export interface BacklogTiles {
   cards: number
   open: number
@@ -127,7 +100,6 @@ export interface CardSession {
 export interface HubState {
   now?: string
   recommended: { id: string } | null
-  needs_you?: NeedItem[]
   accounts?: AccountsStatus
   drivers?: DriverSummary[]
   /** `tiles`: the first board's numbers; `other`: the second board's counts. */

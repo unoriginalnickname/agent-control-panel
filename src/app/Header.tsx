@@ -1,7 +1,6 @@
 import type { RefObject } from 'react'
 import { Tesseract } from '../features/3d/Tesseract'
 import { WarnUnderField } from '../features/accounts/WarnUnderField'
-import type { Alerts } from '../features/alerts/useAlerts'
 import { CheckStatus } from '../features/check/CheckStatus'
 import { otherTheme, THEMES, type ThemeName } from '../features/theme/themes'
 import { Clock } from './Clock'
@@ -11,7 +10,6 @@ export interface HeaderProps {
   headRef: RefObject<HTMLElement | null>
   /** The server did not answer the last state poll. */
   offline: boolean
-  alerts: Alerts
   theme: ThemeName
   onTheme: (t: ThemeName) => void
   warnUnder: number
@@ -19,7 +17,7 @@ export interface HeaderProps {
   onSky: () => void
 }
 
-export function Header({ headRef, offline, alerts, theme, onTheme, warnUnder, onWarnUnder, onSky }: HeaderProps) {
+export function Header({ headRef, offline, theme, onTheme, warnUnder, onWarnUnder, onSky }: HeaderProps) {
   const next = otherTheme(theme)
   return (
     <header className="top" ref={headRef}>
@@ -30,21 +28,6 @@ export function Header({ headRef, offline, alerts, theme, onTheme, warnUnder, on
       <TabBar />
       <div className="top-right">
         <CheckStatus offline={offline} />
-        {alerts.supported && (
-          <button
-            type="button"
-            className={'btn ghost small' + (alerts.on ? ' lit' : '')}
-            aria-pressed={alerts.on}
-            onClick={alerts.toggle}
-            title={
-              alerts.denied
-                ? 'The browser blocks notifications for this page: allow them in its site settings'
-                : 'A desktop notification when something new needs you'
-            }
-          >
-            {alerts.on ? 'Alerts on' : 'Alerts off'}
-          </button>
-        )}
         <WarnUnderField value={warnUnder} onChange={onWarnUnder} />
         <button
           type="button"

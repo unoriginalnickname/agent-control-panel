@@ -79,13 +79,8 @@ describe('state', () => {
     expect(state.recommended?.id).toBe(RECOMMENDED)
   })
 
-  it('asks the owner for each open driver decision and each card waiting for review', () => {
-    const s = make()
-    const state = get(s, '/api/state') as HubState
-    const decisions = (get(s, '/api/drivers') as DriversAnswer).drivers.flatMap((d) => d.decisions)
-    const waiting = (get(s, '/api/backlog') as Backlog).cards.filter((c) => c.waiting)
-    expect(state.needs_you?.filter((n) => n.kind === 'decide')).toHaveLength(decisions.length)
-    expect(state.needs_you?.filter((n) => n.kind === 'review')).toHaveLength(waiting.length)
+  it('gives no list of things that need the owner', () => {
+    expect(get(make(), '/api/state')).not.toHaveProperty('needs_you')
   })
 
   it('shows the Now part of the to-do list', () => {

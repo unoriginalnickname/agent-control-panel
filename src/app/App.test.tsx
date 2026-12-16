@@ -134,12 +134,14 @@ describe('App', () => {
     expect(await screen.findByText('server not answering')).toBeInTheDocument()
   })
 
-  it('puts the Needs you count in the window title', async () => {
-    serve([], { 'GET /api/state': state({ needs_you: [{ kind: 'login', text: 'Log in again' }] }) })
+  it('leaves the window title alone and offers no alerts', async () => {
+    vi.stubGlobal('Notification', { permission: 'granted' })
+    document.title = 'the page'
+    serve()
     render(<App />)
-    await waitFor(() => {
-      expect(document.title).toBe(`(1) ${import.meta.env.VITE_TITLE}`)
-    })
+    await screen.findByText('Aurora')
+    expect(document.title).toBe('the page')
+    expect(screen.queryByRole('button', { name: /alerts/i })).not.toBeInTheDocument()
   })
 
   it('opens the sky from the clock and closes it with Escape', async () => {

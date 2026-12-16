@@ -9,7 +9,6 @@ import type {
   LaunchOptions,
   LaunchResult,
   LoginResult,
-  NeedItem,
   PickFolderResult,
   Plugin,
   PluginsAnswer,
@@ -37,7 +36,7 @@ const fail = (status: number, error: string): Reply => ({ status, body: { error 
 
 /** The messages the terminal stand-in understands and sends (the real terminal's manifest says the same). */
 const TERMINAL_USES = ['accounts', 'theme', 'shown', 'tablist', 'select', 'close', 'view', 'add', 'rename', 'parent']
-const TERMINAL_GIVES = ['sheet', 'tab', 'needs', 'open', 'tabs']
+const TERMINAL_GIVES = ['sheet', 'tab', 'open', 'tabs']
 
 const PROFILES = [
   { id: 'worker', label: 'Worker (fast model, medium effort)' },
@@ -204,18 +203,10 @@ export class DemoServer {
 
   state(): HubState {
     const slots = accountSlots(this.now).map((s) => ({ ...s, seen: new Date(this.seen - 60_000).toISOString() }))
-    const review = this.cards.filter((c) => c.waiting)
-    const needs: NeedItem[] = [
-      ...this.drivers.flatMap((d) =>
-        d.decisions.map((x) => ({ kind: 'decide', text: `TASK-${d.card}: ${x.text}`, card: d.card, job: x.job })),
-      ),
-      ...review.map((c) => ({ kind: 'review', text: `TASK-${String(c.n)} is ready for your review`, card: c.n })),
-    ]
     const tiles = backlogAnswer(this.cards, this.now).tiles
     return {
       now: new Date().toISOString(),
       recommended: { id: RECOMMENDED },
-      needs_you: needs,
       accounts: { slots, everyday: EVERYDAY },
       drivers: this.drivers.map((d) => ({
         card: d.card,

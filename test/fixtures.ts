@@ -45,7 +45,7 @@ export function look(over: Partial<AccountLook> = {}): AccountLook {
 }
 
 export function state(over: Partial<HubState> = {}): HubState {
-  return { recommended: { id: 'a1' }, accounts: { slots: [slot()] }, needs_you: [], ...over }
+  return { recommended: { id: 'a1' }, accounts: { slots: [slot()] }, ...over }
 }
 
 export function check(over: Partial<CheckAnswer> = {}): CheckAnswer {

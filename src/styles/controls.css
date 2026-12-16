@@ -145,7 +145,3 @@ textarea:focus {
     transition: none;
   }
 }
-.btn.lit {
-  border-color: var(--accent);
-  color: var(--accent);
-}
