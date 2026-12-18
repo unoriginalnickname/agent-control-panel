@@ -12,6 +12,16 @@
   display: flex;
   gap: 4px;
 }
+.stats-bar label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.stats-bar input[type='checkbox'] {
+  width: 16px;
+  height: 16px;
+  padding: 0;
+}
 .stats-bar button,
 .stats-scroll .all {
   height: 32px;

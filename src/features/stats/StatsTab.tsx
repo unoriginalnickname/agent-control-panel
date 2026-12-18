@@ -36,7 +36,7 @@ export function StatsTab({ shown }: { shown: boolean }) {
 
   return (
     <div className="stats" hidden={!shown}>
-      <section className="panel glass">
+      <section className="panel glass pad">
         <div className="stats-bar">
           <div role="group" aria-label="What to list">
             {VIEWS.map(([id, label]) => (
