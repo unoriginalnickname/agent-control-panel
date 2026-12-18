@@ -34,7 +34,8 @@ export function NewAgentDialog({ launchOptions, onStarted, onClose }: NewAgentDi
   useKey('Escape', onClose)
 
   const folder = form.folder ?? launchOptions?.folder ?? DEFAULT_FOLDER
-  const profile = form.profile ?? (launchOptions?.profiles.some((p) => p.id === 'full') ? 'full' : (launchOptions?.profile ?? ''))
+  const profile =
+    form.profile ?? (launchOptions?.profiles.some((p) => p.id === 'full') ? 'full' : (launchOptions?.profile ?? ''))
   const account = form.account ?? launchOptions?.account ?? recommendedId ?? ''
   const chosen = looks.find((look) => look.id === account)
 

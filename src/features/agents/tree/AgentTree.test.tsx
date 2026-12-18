@@ -98,7 +98,7 @@ describe('AgentTree', () => {
     expect(view.container.querySelector('.atree')).toHaveClass('folded')
     expect(screen.queryByText('New session')).not.toBeInTheDocument()
     expect(localStorage.getItem('hub-agent-tree-folded')).toBe('1')
-    await user.click(screen.getByRole('button', { name: /Start a new agent|^\+$/ }))
+    await user.click(screen.getByRole('button', { name: /Start a new session|^\+$/ }))
     expect(onNew).toHaveBeenCalled()
   })
 

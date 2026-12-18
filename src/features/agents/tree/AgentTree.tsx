@@ -204,7 +204,7 @@ export function AgentTree(props: AgentTreeProps) {
           onClick={onNew}
           aria-haspopup="dialog"
           aria-expanded={Boolean(adding)}
-          title="Start a new agent (recommended account, lean, your folder)"
+          title="Start a new session (recommended account, full, your folder)"
         >
           <span className="at-plus" aria-hidden="true">
             +
