@@ -124,6 +124,7 @@ function run(s: Seed, i: number, now: number): AgentRun {
   }))
   const tools = { Read: Math.round(s.turns * 0.5), Bash: Math.round(s.turns * 0.6), Edit: Math.round(s.turns * 0.3) }
   return {
+    key: `demo-${i + 1}`,
     id: `demo-${i + 1}`,
     name: s.name,
     folder: 'pantry',

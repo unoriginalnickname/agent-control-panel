@@ -101,7 +101,7 @@ export function StatsTab({ shown }: { shown: boolean }) {
                 label="Agent runs"
                 rows={markedOnly ? runs.filter((r) => r.warn) : runs}
                 columns={runColumns(now)}
-                rowKey={(r) => `${r.account ?? ''}/${r.id}`}
+                rowKey={(r) => r.key}
                 initial={{ key: 'last', down: true }}
                 marked={(r) => r.warn}
                 detail={(r) => <RunDetail run={r} now={now} />}

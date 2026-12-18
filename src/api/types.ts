@@ -363,6 +363,8 @@ export interface TokenSums {
 }
 
 export interface AgentRun extends TokenSums {
+  /** Which row this is: no two runs share it (ids can). */
+  key: string
   id: string
   name: string | null
   folder: string

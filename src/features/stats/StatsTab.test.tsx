@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { fakeServer } from '../../../test/api'
 import { demoStats } from '../../demo/data/stats'
+import { runName } from './columns'
 import { short, sortRows } from './statsText'
 import { StatsTab } from './StatsTab'
 
@@ -80,6 +81,26 @@ describe('StatsTab', () => {
     await user.click(screen.getByRole('button', { name: '30 days' }))
     expect(await screen.findByRole('table', { name: 'Totals per day' })).toBeInTheDocument()
     expect(server.fetch.mock.calls.map((c) => String(c[0]))).toContain('/api/agent-stats?days=30')
+  })
+
+  it('keeps two runs with one id apart, however the table is sorted', async () => {
+    const [one] = week.runs ?? []
+    if (!one) throw new Error('the demo has no run')
+    const twin = { ...one, id: 'agent-1', name: null }
+    const pair = [
+      { ...twin, key: 'first', auto: 0 },
+      { ...twin, key: 'second', auto: 5 },
+    ]
+    const { user, table } = await setup({ ...week, runs: [...(week.runs ?? []), ...pair] })
+    const count = (week.runs?.length ?? 0) + 2
+    for (let i = 0; i < 6; i++) {
+      await user.click(within(table).getByRole('button', { name: /^Auto compactions/ }))
+    }
+    expect(column(table, /^Agent/)).toHaveLength(count)
+    const [first] = within(table).getAllByRole('button', { name: `Details of ${runName(twin)}` })
+    if (!first) throw new Error('no button to open the run')
+    await user.click(first)
+    expect(within(table).getAllByRole('button', { expanded: true })).toHaveLength(1)
   })
 
   it('says it is still reading before the first scan is done', async () => {
