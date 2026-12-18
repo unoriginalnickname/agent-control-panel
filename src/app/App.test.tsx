@@ -154,12 +154,12 @@ describe('App', () => {
     expect(screen.queryByRole('dialog', { name: /Your sky/ })).not.toBeInTheDocument()
   })
 
-  it('opens New agent from the terminal area', async () => {
+  it('opens New session from the terminal area', async () => {
     serve()
     const user = userEvent.setup()
     render(<App />)
-    await user.click(screen.getByRole('button', { name: '+ New agent' }))
-    expect(screen.getByRole('dialog', { name: 'New agent' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: '+ New session' }))
+    expect(screen.getByRole('dialog', { name: 'New session' })).toBeInTheDocument()
     expect(server.posts).toEqual([])
   })
 

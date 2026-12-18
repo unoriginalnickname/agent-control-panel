@@ -20,8 +20,8 @@ export interface NewAgentDialogProps {
 }
 
 /**
- * New agent: a small glass card that opens from the agent list's + button, over the list. The defaults are filled in
- * (recommended account, last folder, lean profile), so Start is one press. Esc or a click outside closes it; starting
+ * New session: a small glass card that opens from the agent list's + button, over the list. The defaults are filled in
+ * (recommended account, last folder, full profile), so Start is one press. Esc or a click outside closes it; starting
  * closes it too.
  */
 export function NewAgentDialog({ launchOptions, onStarted, onClose }: NewAgentDialogProps) {
@@ -34,7 +34,7 @@ export function NewAgentDialog({ launchOptions, onStarted, onClose }: NewAgentDi
   useKey('Escape', onClose)
 
   const folder = form.folder ?? launchOptions?.folder ?? DEFAULT_FOLDER
-  const profile = form.profile ?? launchOptions?.profile ?? ''
+  const profile = form.profile ?? (launchOptions?.profiles.some((p) => p.id === 'full') ? 'full' : (launchOptions?.profile ?? ''))
   const account = form.account ?? launchOptions?.account ?? recommendedId ?? ''
   const chosen = looks.find((look) => look.id === account)
 
@@ -64,7 +64,7 @@ export function NewAgentDialog({ launchOptions, onStarted, onClose }: NewAgentDi
             <span className="noacc" style={{ width: 40, height: 40 }} />
           )}
           <div className="na-title">
-            <h2 id="na-h">New agent</h2>
+            <h2 id="na-h">New session</h2>
             <div className="sub">
               {recommended ? (
                 <>
@@ -131,7 +131,7 @@ export function NewAgentDialog({ launchOptions, onStarted, onClose }: NewAgentDi
             </label>
           </div>
           <button ref={submit} type="submit" className="btn primary" disabled={busy || !account}>
-            {busy ? 'Starting…' : 'Start agent'}
+            {busy ? 'Starting…' : 'Start session'}
           </button>
         </form>
         {(error ?? launchOptions?.error) && <Status tone="alarm">{error ?? launchOptions?.error}</Status>}

@@ -118,7 +118,7 @@ export function AgentsTab({
             <span className="at-plus" aria-hidden="true">
               +
             </span>
-            <span>New agent</span>
+            <span>New session</span>
           </button>
         )}
         {!page && <TerminalOff plugin={plugin} onNew={startNew} />}

@@ -32,11 +32,11 @@ function setup(over: Partial<Accounts> = {}) {
 describe('NewAgentDialog', () => {
   it('opens with the defaults filled in and Start focused', () => {
     setup()
-    expect(screen.getByRole('dialog', { name: 'New agent' })).toBeInTheDocument()
+    expect(screen.getByRole('dialog', { name: 'New session' })).toBeInTheDocument()
     expect(screen.getByLabelText('Folder')).toHaveValue('/work/site')
     expect(screen.getByRole('combobox', { name: 'Profile' })).toHaveValue('lean')
     expect(screen.getByRole('combobox', { name: 'Account' })).toHaveValue('a1')
-    expect(screen.getByRole('button', { name: 'Start agent' })).toHaveFocus()
+    expect(screen.getByRole('button', { name: 'Start session' })).toHaveFocus()
     expect(screen.getByText(/Recommended/)).toHaveTextContent('Recommended Aurora · 60% usable')
   })
 
@@ -48,7 +48,7 @@ describe('NewAgentDialog', () => {
 
   it('with none recommended, picks nothing and waits', async () => {
     const { user } = setup({ recommendedId: undefined })
-    const start = screen.getByRole('button', { name: 'Start agent' })
+    const start = screen.getByRole('button', { name: 'Start session' })
     expect(screen.getByRole('combobox', { name: 'Account' })).toHaveValue('')
     expect(start).toBeDisabled()
     expect(screen.getByText(/No account can start now/)).toBeInTheDocument()
@@ -60,7 +60,7 @@ describe('NewAgentDialog', () => {
     const server = fakeServer({ 'POST /api/launch': { ok: true, tab: 't9', name: 'site-agent', account: 'a1' } })
     const { user, onStarted, onClose } = setup()
     await user.selectOptions(screen.getByRole('combobox', { name: 'Profile' }), 'deep')
-    await user.click(screen.getByRole('button', { name: 'Start agent' }))
+    await user.click(screen.getByRole('button', { name: 'Start session' }))
     await waitFor(() => {
       expect(onClose).toHaveBeenCalled()
     })
@@ -71,7 +71,7 @@ describe('NewAgentDialog', () => {
   it('stays open and says why when the start fails', async () => {
     fakeServer({ 'POST /api/launch': { status: 502, body: { error: 'the terminal is down' } } })
     const { user, onClose } = setup()
-    await user.click(screen.getByRole('button', { name: 'Start agent' }))
+    await user.click(screen.getByRole('button', { name: 'Start session' }))
     expect(await screen.findByText('the terminal is down')).toBeInTheDocument()
     expect(onClose).not.toHaveBeenCalled()
   })

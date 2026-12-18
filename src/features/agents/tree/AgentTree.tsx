@@ -209,7 +209,7 @@ export function AgentTree(props: AgentTreeProps) {
           <span className="at-plus" aria-hidden="true">
             +
           </span>
-          {!folded && <span>New agent</span>}
+          {!folded && <span>New session</span>}
         </button>
       )}
       <div className="at-rows" style={{ height }}>

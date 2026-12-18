@@ -96,7 +96,7 @@ describe('AgentTree', () => {
     const { user, onNew, view } = setup()
     await user.click(screen.getByRole('button', { name: 'Fold the agent list to its planets' }))
     expect(view.container.querySelector('.atree')).toHaveClass('folded')
-    expect(screen.queryByText('New agent')).not.toBeInTheDocument()
+    expect(screen.queryByText('New session')).not.toBeInTheDocument()
     expect(localStorage.getItem('hub-agent-tree-folded')).toBe('1')
     await user.click(screen.getByRole('button', { name: /Start a new agent|^\+$/ }))
     expect(onNew).toHaveBeenCalled()

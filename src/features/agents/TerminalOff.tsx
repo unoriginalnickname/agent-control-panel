@@ -24,7 +24,7 @@ export function TerminalOff({ plugin, onNew }: { plugin: Plugin | undefined; onN
       )}
       <div>
         <button type="button" className="btn primary" onClick={onNew}>
-          + New agent
+          + New session
         </button>
       </div>
     </div>
