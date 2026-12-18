@@ -12,6 +12,7 @@ import { parseSheet } from '../features/plugins/messages'
 import type { LinkHandlers } from '../features/plugins/usePluginLink'
 import { StartSheet } from '../features/sheet/StartSheet'
 import { Sky } from '../features/sky/Sky'
+import { StatsTab } from '../features/stats/StatsTab'
 import { applyTheme, savedTheme, type ThemeName } from '../features/theme/themes'
 import { TodoTab } from '../features/todo/TodoTab'
 import { Header } from './Header'
@@ -131,6 +132,7 @@ export function App() {
               <BacklogTab shown={tab === 'backlog'} data={backlog.data} state={hubState} dark={theme === 'dark'} />
             )}
             {tab === 'todo' && <TodoTab data={todo.data} onChange={todo.set} reload={todo.reload} />}
+            {opened.has('stats') && <StatsTab shown={tab === 'stats'} />}
             {tabPlugins
               .filter((p) => opened.has(p.id))
               .map((p) => (

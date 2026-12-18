@@ -1,0 +1,109 @@
+/* The Stats tab: one wide table that scrolls inside its panel. */
+.stats[hidden] {
+  display: none;
+}
+.stats-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: center;
+}
+.stats-bar [role='group'] {
+  display: flex;
+  gap: 4px;
+}
+.stats-bar button,
+.stats-scroll .all {
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--mut);
+  cursor: pointer;
+}
+.stats-bar button[aria-pressed='true'] {
+  background: var(--panel2);
+  color: var(--fg);
+}
+.stats-scroll {
+  overflow: auto;
+  max-height: 75vh;
+}
+.stats-table {
+  border-collapse: collapse;
+  white-space: nowrap;
+  font-size: 13px;
+}
+.stats-table th,
+.stats-table td {
+  padding: 4px 8px;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+}
+.stats-table .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.stats-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--panel2);
+}
+.stats-table th button {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--mut);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.stats-table th[aria-sort] button {
+  color: var(--fg);
+}
+.stats-table .pinned {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--panel);
+  max-width: 280px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.stats-table thead th.pinned {
+  z-index: 3;
+  background: var(--panel2);
+}
+.stats-table tr.marked td {
+  background: color-mix(in srgb, var(--warn) 16%, var(--panel));
+}
+.stats-table .more {
+  width: 22px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--fg);
+  cursor: pointer;
+}
+.stats-table tr.detail td {
+  white-space: normal;
+}
+.run-detail {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 32px;
+  position: sticky;
+  left: 8px;
+  width: max-content;
+  max-width: 90vw;
+}
+.run-detail h4 {
+  margin: 4px 0;
+}
+.run-detail ol,
+.run-detail ul {
+  margin: 0;
+  padding-left: 20px;
+}

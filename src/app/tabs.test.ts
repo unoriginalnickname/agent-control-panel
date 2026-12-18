@@ -11,8 +11,8 @@ it('maps old bookmarks to the Agents tab', () => {
   expect(tabOf('backlog')).toBe('backlog')
 })
 
-it('gives Agents and Backlog the full width, not To-do or a plug-in', () => {
-  expect(['agents', 'backlog', 'todo', 'notes'].map(isWide)).toEqual([true, true, false, false])
+it('gives Agents, Backlog and Stats the full width, not To-do or a plug-in', () => {
+  expect(['agents', 'backlog', 'todo', 'stats', 'notes'].map(isWide)).toEqual([true, true, false, true, false])
 })
 
 it('keeps Agents at the plain address and the others in the hash', () => {
@@ -27,6 +27,7 @@ describe('tabList', () => {
       ['agents', 'ok'],
       ['backlog', 'ok'],
       ['todo', 'mut'],
+      ['stats', 'mut'],
       ['notes', 'mut'],
     ])
   })

@@ -55,6 +55,7 @@ export const CORE_TABS: readonly CoreTab[] = [
     wide: false,
     badge: (state) => ({ dot: 'mut', count: state?.todo_now?.length }),
   },
+  { id: 'stats', label: 'Stats', wide: true, badge: () => ({ dot: 'mut' }) },
 ]
 
 /** Whether a tab uses the full page width (plug-in tabs do not). */

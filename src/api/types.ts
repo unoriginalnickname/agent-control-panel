@@ -343,6 +343,91 @@ export interface Costs {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
+// GET /api/agent-stats?days=N (raw numbers per agent run, from the same transcripts as the costs)
+// ---------------------------------------------------------------------------------------------------------------
+
+export interface Compaction {
+  at: string | null
+  trigger: 'auto' | 'manual'
+  before: number | null
+  after: number | null
+  /** Turns since the compaction before it (the first one: since the start). */
+  turns: number
+}
+
+export interface TokenSums {
+  input: number
+  output: number
+  cache_write: number
+  cache_read: number
+}
+
+export interface AgentRun extends TokenSums {
+  id: string
+  name: string | null
+  folder: string
+  card: string | null
+  kind: string
+  account: string | null
+  model: string | null
+  effort: string | null
+  start: string | null
+  end: string | null
+  last: string | null
+  state: string
+  auto: number
+  manual: number
+  compactions: Compaction[]
+  thrash: number
+  /** Three or more automatic compactions, or a thrashing stop. */
+  warn: boolean
+  ctx_start: number | null
+  ctx_max: number | null
+  usd: number | null
+  turns: number
+  tool_calls: number
+  tools: Record<string, number>
+  failed: number
+  refused: number
+  /** The largest tool result, in characters. */
+  biggest: number | null
+  big: { chars: number; tool: string }[]
+}
+
+export interface AgentTotal extends TokenSums {
+  key: string
+  runs: number
+  warned: number
+  auto: number
+  manual: number
+  thrash: number
+  turns: number
+  tool_calls: number
+  failed: number
+  refused: number
+  usd: number
+}
+
+export interface AgentDay extends TokenSums {
+  key: string
+  runs: number
+  auto: number
+  manual: number
+  usd: number | null
+}
+
+export interface AgentStats {
+  error?: string | null
+  /** How many days this answer covers. */
+  days?: number
+  /** Missing (with the lists below) until the server's first scan is done. */
+  runs?: AgentRun[]
+  by_card?: AgentTotal[]
+  by_model?: AgentTotal[]
+  by_day?: AgentDay[]
+}
+
+// ---------------------------------------------------------------------------------------------------------------
 // GET /api/plugins
 // ---------------------------------------------------------------------------------------------------------------
 

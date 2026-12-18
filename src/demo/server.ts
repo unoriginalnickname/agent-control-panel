@@ -23,6 +23,7 @@ import { MINUTE, isoAt, stampOf } from './clock'
 import { ACCOUNTS, EVERYDAY, RECOMMENDED, SPEND, accountSlots } from './data/accounts'
 import { cardName, loginScript, newAgentScript, reviewScript, startTerminal, workScript } from './data/agents'
 import { backlogAnswer, backlogCards, type DemoCard } from './data/backlog'
+import { demoStats } from './data/stats'
 import { TODO } from './data/todo'
 
 /** An answer as the real server gives it: a status and a JSON body. */
@@ -176,6 +177,8 @@ export class DemoServer {
         return ok(this.todo)
       case 'GET /api/costs':
         return ok(this.costs())
+      case 'GET /api/agent-stats':
+        return ok(demoStats(this.now, Number(url.searchParams.get('days')) || 7))
       case 'GET /api/drivers':
         return ok({ drivers: this.drivers } satisfies DriversAnswer)
       case 'GET /api/check':
