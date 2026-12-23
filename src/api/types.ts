@@ -438,6 +438,52 @@ export interface AgentStats {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
+// GET and POST /api/requests: what agents asked for
+// ---------------------------------------------------------------------------------------------------------------
+
+/** `new` = not answered yet, `card` = a card was made for it. */
+export type RequestState = 'new' | 'card' | 'declined'
+
+/** One agent asking for something, in its own words. */
+export interface RequestAsk {
+  /** The request these words belong to: another one than the row's when the two were joined. */
+  id: string
+  text: string
+  /** The agent's tab name; null for a card note, which does not name its writer. */
+  agent: string | null
+  card: string | null
+  at: string | null
+  source: string | null
+}
+
+export interface AgentRequest {
+  id: string
+  text: string
+  state: RequestState
+  /** The card that was made for it. */
+  card: string | null
+  /** Why it was declined, when somebody said so. */
+  why: string
+  /** How many asked for the same. */
+  count: number
+  asks: RequestAsk[]
+  /** When it was asked for last. */
+  last: string | null
+  /** Requests in other words that were joined to this one. */
+  joined: { id: string; text: string }[]
+}
+
+export interface RequestsAnswer {
+  /** Null when the server could not read its list. */
+  requests: AgentRequest[] | null
+  error?: string | null
+}
+
+/** An answer to a request, or which other one it is the same as (null = not the same after all). */
+export type RequestChange =
+  { id: string; state: RequestState; card?: string; why?: string } | { id: string; same: string | null }
+
+// ---------------------------------------------------------------------------------------------------------------
 // GET /api/plugins
 // ---------------------------------------------------------------------------------------------------------------
 

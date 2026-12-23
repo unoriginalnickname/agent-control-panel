@@ -1,0 +1,73 @@
+/* The Requests view of the Stats tab: long texts wrap, the answer controls sit under who asked. */
+.requests-sum {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: center;
+}
+.requests-sum label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.requests-sum input {
+  width: 16px;
+  height: 16px;
+  padding: 0;
+}
+.request-text,
+.request-by {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.request-by span {
+  display: inline-block; /* a card id is not broken at its hyphen */
+}
+.request-text {
+  width: min(640px, 50vw);
+}
+.request-by {
+  width: min(240px, 20vw);
+}
+.request-detail {
+  display: grid;
+  gap: 12px;
+  max-width: 880px;
+  padding: 4px 0 8px;
+}
+.request-detail ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding-left: 20px;
+}
+.request-answers,
+.request-answers form,
+.request-joined {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.request-answers {
+  gap: 16px;
+}
+.request-answers input {
+  width: 180px;
+}
+.request-answers select {
+  width: 200px;
+}
+.request-detail button {
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--fg);
+  cursor: pointer;
+}
+.request-detail button:disabled {
+  color: var(--mut);
+  cursor: default;
+}
