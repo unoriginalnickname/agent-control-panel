@@ -47,9 +47,6 @@ A **card** is one task on the board, such as `TASK-49`.
 - **Start sheet:** the form that opens over the page to start an agent on a card, review a card, or continue from a
   handoff (a note one agent leaves for the next; the demo data has none). The server (in the demo, `DemoServer`) drafts
   the account, the folder and a first message that you can edit, and says who is on the card already.
-- **Drivers** (off by default): a driver is a long-running agent job that works through one card as a series of smaller
-  jobs. Each shows its progress and any question it has for you; pause it, let it go on or finish it. The page shows them
-  when the server's `/api/state` has a `drivers` list; to see them in the demo, put `VITE_DEMO_DRIVERS=1` in `.env.local`.
 - **Accounts:** the usage each account has left, and which one is recommended. Each account has its own "planet", a small
   coloured 3D icon (drawn with the three.js graphics library) that marks its agents too. The header's **Warn under**
   setting (20% to start) marks accounts that are running low.
