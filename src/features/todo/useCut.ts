@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 
 /**
  * A ref for a text whose height the CSS limits, and whether that cut any of it off. Measured, and again whenever its
@@ -7,7 +7,8 @@ import { useEffect, useRef, useState } from 'react'
 export function useCut<T extends HTMLElement>() {
   const ref = useRef<T>(null)
   const [cut, setCut] = useState(false)
-  useEffect(() => {
+  // before the paint: a frame without Read all would make every list under it jump
+  useLayoutEffect(() => {
     const el = ref.current
     if (!el) return
     const measure = () => {

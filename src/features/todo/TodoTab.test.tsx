@@ -72,6 +72,26 @@ describe('a long to-do', () => {
     expect(more).toHaveFocus()
   })
 
+  it('gives the focus back when another item was added on top meanwhile', async () => {
+    fakeLayout()
+    const { user, view, onChange, reload } = setup(list, longList)
+    await user.click(screen.getByRole('button', { name: /^Read all/ }))
+    const items = longList.parts[0]?.items ?? []
+    const added: TodoList = { parts: [{ name: 'Now', items: [{ text: 'New', done: false, topic: null }, ...items] }] }
+    view.rerender(<TodoTab data={added} onChange={onChange} reload={reload} />)
+    await user.keyboard('{Escape}')
+    expect(screen.getByRole('button', { name: /^Read all/ })).toHaveFocus()
+  })
+
+  it('puts the focus on its list when the item itself is gone', async () => {
+    fakeLayout()
+    const { user, view, onChange, reload } = setup(list, longList)
+    await user.click(screen.getByRole('button', { name: /^Read all/ }))
+    view.rerender(<TodoTab data={list} onChange={onChange} reload={reload} />)
+    await user.keyboard('{Escape}')
+    expect(screen.getByRole('heading', { name: /Now/ })).toHaveFocus()
+  })
+
   it('stays open when the list changes under the reader', async () => {
     fakeLayout()
     const { user, view, onChange, reload } = setup(list, longList)

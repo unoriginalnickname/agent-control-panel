@@ -4,7 +4,7 @@ import { errorText } from '../../lib/errors'
 import type { TodoAction, TodoItem, TodoList } from '../../api/types'
 import { Status } from '../../components/Status'
 import { AddBox } from './AddBox'
-import { canAdd, partCount } from './parts'
+import { canAdd, partCount, rowKeys } from './parts'
 import { ReadItem } from './ReadItem'
 import { TodoItemRow } from './TodoItemRow'
 
@@ -44,28 +44,31 @@ export function TodoTab({ data, onChange, reload }: TodoTabProps) {
     <>
       {err && <Status tone="alarm">{err}</Status>}
       <div className="todo-grid">
-        {(data?.parts ?? []).map((p) => (
-          <section key={p.name} className="panel pad todo-part" aria-labelledby={`todo-${p.name}`}>
-            <h2 id={`todo-${p.name}`} className="spread">
-              {p.name}
-              <span className="mono sub">{partCount(p)}</span>
-            </h2>
-            {p.items.map((item, i) => (
-              <TodoItemRow
-                key={`${i}:${item.text}`}
-                item={item}
-                part={p.name}
-                busy={busy}
-                onTick={() => void act({ op: 'tick', part: p.name, index: i, text: item.text })}
-                onMove={(to) => void act({ op: 'move', part: p.name, index: i, text: item.text, to })}
-                onRead={() => {
-                  setReading({ item, part: p.name })
-                }}
-              />
-            ))}
-            {canAdd(p.name) && <AddBox part={p.name} onAdd={(text) => act({ op: 'add', part: p.name, text })} />}
-          </section>
-        ))}
+        {(data?.parts ?? []).map((p) => {
+          const keys = rowKeys(p.items)
+          return (
+            <section key={p.name} className="panel pad todo-part" aria-labelledby={`todo-${p.name}`}>
+              <h2 id={`todo-${p.name}`} className="spread" tabIndex={-1}>
+                {p.name}
+                <span className="mono sub">{partCount(p)}</span>
+              </h2>
+              {p.items.map((item, i) => (
+                <TodoItemRow
+                  key={keys[i]}
+                  item={item}
+                  part={p.name}
+                  busy={busy}
+                  onTick={() => void act({ op: 'tick', part: p.name, index: i, text: item.text })}
+                  onMove={(to) => void act({ op: 'move', part: p.name, index: i, text: item.text, to })}
+                  onRead={() => {
+                    setReading({ item, part: p.name })
+                  }}
+                />
+              ))}
+              {canAdd(p.name) && <AddBox part={p.name} onAdd={(text) => act({ op: 'add', part: p.name, text })} />}
+            </section>
+          )
+        })}
         {!data && <section className="panel pad sub">Reading TODO.md…</section>}
       </div>
       {reading && (
