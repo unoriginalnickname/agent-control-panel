@@ -1,4 +1,5 @@
 import type {
+  AgentRequest,
   CheckAnswer,
   Costs,
   Driver,
@@ -13,6 +14,8 @@ import type {
   Plugin,
   PluginsAnswer,
   RefreshUsageResult,
+  RequestState,
+  RequestsAnswer,
   SheetDraft,
   SheetKind,
   TodoAction,
@@ -23,6 +26,7 @@ import { MINUTE, isoAt, stampOf } from './clock'
 import { ACCOUNTS, EVERYDAY, RECOMMENDED, SPEND, accountSlots } from './data/accounts'
 import { cardName, loginScript, newAgentScript, reviewScript, startTerminal, workScript } from './data/agents'
 import { backlogAnswer, backlogCards, type DemoCard } from './data/backlog'
+import { demoRequests, demoSkipped } from './data/requests'
 import { demoStats } from './data/stats'
 import { TODO } from './data/todo'
 
@@ -74,6 +78,7 @@ const oneOf = <T extends string>(body: Body, key: string, options: readonly T[])
 const SHEET_KINDS: readonly SheetKind[] = ['work', 'review', 'continue']
 const DRIVERS_OFF = 'drivers are off in this demo'
 const DRIVER_OPS: readonly DriverOp[] = ['start', 'pause', 'go', 'finish', 'yes', 'drop']
+const REQUEST_STATES: readonly RequestState[] = ['new', 'card', 'declined']
 const TODO_OPS: readonly TodoAction['op'][] = ['add', 'tick', 'move']
 
 /**
@@ -85,6 +90,7 @@ export class DemoServer {
   readonly now: number
   private readonly cards: DemoCard[]
   private todo: TodoList
+  private requests: AgentRequest[]
   private drivers: Driver[]
   private readonly terminal: DemoTerminal
   private readonly onCard: NonNullable<HubState['on_card']>
@@ -103,6 +109,7 @@ export class DemoServer {
     this.seen = now
     this.cards = backlogCards(now)
     this.todo = structuredClone(TODO)
+    this.requests = demoRequests(now)
     const working = this.cards.filter((c) => c.status === 'In Progress' && !c.waiting)
     const review = this.cards.find((c) => c.waiting)
     this.terminal = startTerminal(working, review)
@@ -183,6 +190,8 @@ export class DemoServer {
         return ok(this.costs())
       case 'GET /api/agent-stats':
         return ok(demoStats(this.now, Number(url.searchParams.get('days')) || 7))
+      case 'GET /api/requests':
+        return this.requestList()
       case 'GET /api/drivers':
         if (!this.has.drivers) return fail(404, DRIVERS_OFF)
         return ok({ drivers: this.drivers } satisfies DriversAnswer)
@@ -190,6 +199,8 @@ export class DemoServer {
         return ok(this.check())
       case 'POST /api/todo':
         return this.todoAction(body)
+      case 'POST /api/requests':
+        return this.requestChange(body)
       case 'POST /api/launch':
         return this.launch(body)
       case 'POST /api/login':
@@ -396,6 +407,59 @@ export class DemoServer {
       d.decisions = d.decisions.filter((x) => x.job !== job)
     }
     return ok({ ok: true, op, card, id: d.id, output: `${op}: done` } satisfies DriverResult)
+  }
+
+  private requestList(): Reply {
+    return ok({ requests: this.requests, skipped: demoSkipped(this.now) } satisfies RequestsAnswer)
+  }
+
+  private requestChange(body: unknown): Reply {
+    if (!isRecord(body)) return fail(400, 'expected a JSON object')
+    const id = str(body, 'id')
+    if ('same' in body) return this.requestSame(id, str(body, 'same'))
+    const r = this.requests.find((x) => x.id === id)
+    const state = oneOf(body, 'state', REQUEST_STATES)
+    if (!r || !state) return fail(400, 'no such request or state')
+    const card = state === 'card' ? this.cards.find((c) => c.id === str(body, 'card')?.toUpperCase()) : undefined
+    if (state === 'card' && !card) return fail(400, `no card ${str(body, 'card') ?? ''} in the demo backlog`)
+    const why = state === 'declined' ? (str(body, 'why') ?? '') : ''
+    this.requests = this.requests.map((x) => (x === r ? { ...r, state, card: card?.id ?? null, why } : x))
+    return this.requestList()
+  }
+
+  /** Two requests become one, or (no `into`) one that was joined stands by itself again. */
+  private requestSame(id: string | undefined, into: string | undefined): Reply {
+    const whole = (r: AgentRequest, asks: AgentRequest['asks'], joined: AgentRequest['joined']): AgentRequest => {
+      const sorted = [...asks].sort((a, b) => (a.at ?? '').localeCompare(b.at ?? ''))
+      return { ...r, asks: sorted, joined, count: sorted.length, last: sorted.at(-1)?.at ?? null }
+    }
+    const from = this.requests.find((x) => x.id === id)
+    const to = this.requests.find((x) => x.id === into)
+    const holder = this.requests.find((x) => x.joined.some((j) => j.id === id))
+    if (into && from && to && from !== to) {
+      const one = whole(
+        to,
+        [...to.asks, ...from.asks],
+        [...to.joined, { id: from.id, text: from.text }, ...from.joined],
+      )
+      this.requests = this.requests.filter((x) => x !== from).map((x) => (x === to ? one : x))
+    } else if (!into && holder) {
+      const own = holder.joined.find((j) => j.id === id)
+      const rest = whole(
+        holder,
+        holder.asks.filter((a) => a.id !== id),
+        holder.joined.filter((j) => j.id !== id),
+      )
+      const back = whole(
+        { ...holder, id: own?.id ?? '', text: own?.text ?? '', state: 'new', card: null, why: '' },
+        holder.asks.filter((a) => a.id === id),
+        [],
+      )
+      this.requests = [...this.requests.map((x) => (x === holder ? rest : x)), back]
+    } else {
+      return fail(400, 'no such request')
+    }
+    return this.requestList()
   }
 
   private todoAction(body: unknown): Reply {

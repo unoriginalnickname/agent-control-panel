@@ -4,6 +4,7 @@ import { useApi } from '../../hooks/useApi'
 import { useNow } from '../../hooks/useNow'
 import { money } from '../../lib/fmt'
 import { dayColumns, runColumns, runName, totalColumns } from './columns'
+import { RequestsView } from '../requests/RequestsView'
 import { DataTable } from './DataTable'
 import { RunDetail } from './RunDetail'
 import './stats.css'
@@ -14,6 +15,7 @@ const VIEWS = [
   ['card', 'Per card'],
   ['model', 'Per model'],
   ['day', 'Per day'],
+  ['requests', 'Requests'],
 ] as const
 type View = (typeof VIEWS)[number][0]
 
@@ -21,14 +23,14 @@ const sum = (runs: readonly AgentRun[], pick: (r: AgentRun) => number): number =
 
 /**
  * The Stats tab: the raw numbers of every agent run (how often it compacted first), with totals per card, model and
- * day. It asks the server only while it is shown.
+ * day, and what the agents asked for. It asks the server only for what is shown.
  */
 export function StatsTab({ shown }: { shown: boolean }) {
   const now = useNow(60000)
   const [days, setDays] = useState<number>(7)
   const [view, setView] = useState<View>('runs')
   const [markedOnly, setMarkedOnly] = useState(false)
-  const { data, error } = useApi<AgentStats>(`/api/agent-stats?days=${days}`, 60000, shown)
+  const { data, error } = useApi<AgentStats>(`/api/agent-stats?days=${days}`, 60000, shown && view !== 'requests')
   const problem = error ?? data?.error
   const runs = data?.runs ?? []
   // an answer for another number of days is still on its way: do not show it under this button
@@ -52,20 +54,22 @@ export function StatsTab({ shown }: { shown: boolean }) {
               </button>
             ))}
           </div>
-          <div role="group" aria-label="How far back">
-            {DAYS.map((d) => (
-              <button
-                key={d}
-                type="button"
-                aria-pressed={days === d}
-                onClick={() => {
-                  setDays(d)
-                }}
-              >
-                {d === 1 ? 'Today' : `${d} days`}
-              </button>
-            ))}
-          </div>
+          {view !== 'requests' && (
+            <div role="group" aria-label="How far back">
+              {DAYS.map((d) => (
+                <button
+                  key={d}
+                  type="button"
+                  aria-pressed={days === d}
+                  onClick={() => {
+                    setDays(d)
+                  }}
+                >
+                  {d === 1 ? 'Today' : `${d} days`}
+                </button>
+              ))}
+            </div>
+          )}
           {view === 'runs' && (
             <label>
               <input
@@ -79,54 +83,60 @@ export function StatsTab({ shown }: { shown: boolean }) {
             </label>
           )}
         </div>
-        {problem && <div className="sub">Not read: {problem}</div>}
-        {!data?.runs || stale ? (
-          !problem && <div className="sub">Reading the transcripts…</div>
+        {view === 'requests' ? (
+          <RequestsView shown={shown} now={now} />
         ) : (
           <>
-            <div className="stats-sum">
-              <b>{runs.length}</b> runs · <b>{runs.filter((r) => r.warn).length}</b> marked ⚠ ·{' '}
-              <b>{sum(runs, (r) => r.auto)}</b> automatic compactions · <b>{money(sum(runs, (r) => r.usd ?? 0))}</b>
-            </div>
-            <div className="sub">
-              {view === 'day'
-                ? 'Each day counts what happened on that day.'
-                : 'A run counts whole, also what it did before these days.'}{' '}
-              ⚠ = three or more automatic compactions or a thrashing stop: the task was too large or the limit too
-              small.
-            </div>
-            {view === 'runs' && (
-              <DataTable
-                key="runs"
-                label="Agent runs"
-                rows={markedOnly ? runs.filter((r) => r.warn) : runs}
-                columns={runColumns(now)}
-                rowKey={(r) => r.key}
-                initial={{ key: 'last', down: true }}
-                marked={(r) => r.warn}
-                detail={(r) => <RunDetail run={r} now={now} />}
-                detailName={runName}
-              />
-            )}
-            {(view === 'card' || view === 'model') && (
-              <DataTable
-                key={view}
-                label={`Totals per ${view}`}
-                rows={(view === 'card' ? data.by_card : data.by_model) ?? []}
-                columns={totalColumns(view === 'card' ? 'Card' : 'Model')}
-                rowKey={(r) => r.key}
-                initial={{ key: 'auto', down: true }}
-              />
-            )}
-            {view === 'day' && (
-              <DataTable
-                key="day"
-                label="Totals per day"
-                rows={data.by_day ?? []}
-                columns={dayColumns}
-                rowKey={(r) => r.key}
-                initial={{ key: 'key', down: true }}
-              />
+            {problem && <div className="sub">Not read: {problem}</div>}
+            {!data?.runs || stale ? (
+              !problem && <div className="sub">Reading the transcripts…</div>
+            ) : (
+              <>
+                <div className="stats-sum">
+                  <b>{runs.length}</b> runs · <b>{runs.filter((r) => r.warn).length}</b> marked ⚠ ·{' '}
+                  <b>{sum(runs, (r) => r.auto)}</b> automatic compactions · <b>{money(sum(runs, (r) => r.usd ?? 0))}</b>
+                </div>
+                <div className="sub">
+                  {view === 'day'
+                    ? 'Each day counts what happened on that day.'
+                    : 'A run counts whole, also what it did before these days.'}{' '}
+                  ⚠ = three or more automatic compactions or a thrashing stop: the task was too large or the limit too
+                  small.
+                </div>
+                {view === 'runs' && (
+                  <DataTable
+                    key="runs"
+                    label="Agent runs"
+                    rows={markedOnly ? runs.filter((r) => r.warn) : runs}
+                    columns={runColumns(now)}
+                    rowKey={(r) => r.key}
+                    initial={{ key: 'last', down: true }}
+                    marked={(r) => r.warn}
+                    detail={(r) => <RunDetail run={r} now={now} />}
+                    detailName={runName}
+                  />
+                )}
+                {(view === 'card' || view === 'model') && (
+                  <DataTable
+                    key={view}
+                    label={`Totals per ${view}`}
+                    rows={(view === 'card' ? data.by_card : data.by_model) ?? []}
+                    columns={totalColumns(view === 'card' ? 'Card' : 'Model')}
+                    rowKey={(r) => r.key}
+                    initial={{ key: 'auto', down: true }}
+                  />
+                )}
+                {view === 'day' && (
+                  <DataTable
+                    key="day"
+                    label="Totals per day"
+                    rows={data.by_day ?? []}
+                    columns={dayColumns}
+                    rowKey={(r) => r.key}
+                    initial={{ key: 'key', down: true }}
+                  />
+                )}
+              </>
             )}
           </>
         )}
