@@ -4,6 +4,7 @@ import { isShown, lastLine, sortDrivers } from './driverOrder'
 
 const driver = (card: string, state: DriverState, asks = 0): Driver => ({
   card,
+  id: `TASK-${card}`,
   state,
   pause: null,
   jobs: { done: 0, total: 0 },

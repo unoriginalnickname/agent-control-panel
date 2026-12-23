@@ -34,8 +34,8 @@ describe('galaxyGroup', () => {
   it('counts the cards per group', () => {
     expect(
       groupCounts([
-        { ...card(), n: 1, title: '', closed: null },
-        { ...card(), n: 2, title: '', closed: null },
+        { ...card(), n: 1, id: 'TASK-1', title: '', closed: null },
+        { ...card(), n: 2, id: 'TASK-2', title: '', closed: null },
       ]),
     ).toEqual({
       planned: 2,

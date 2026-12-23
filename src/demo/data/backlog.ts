@@ -153,6 +153,7 @@ export function backlogCards(now: number): DemoCard[] {
     const updated = closed ?? born + r() * (today - born)
     return {
       n,
+      id: `TASK-${String(n)}`,
       title: t,
       label,
       area,
@@ -180,7 +181,7 @@ export function backlogAnswer(cards: readonly DemoCard[], now: number): Backlog 
   const untouched: CardRow[] = [...open]
     .sort((a, b) => a.updated.localeCompare(b.updated))
     .slice(0, 8)
-    .map((c) => ({ n: c.n, id: `TASK-${String(c.n)}`, title: c.title, status: c.status, updated: c.updated }))
+    .map((c) => ({ n: c.n, id: c.id, title: c.title, status: c.status, updated: c.updated }))
   return {
     tiles: {
       cards: cards.length,
@@ -203,8 +204,9 @@ export function backlogAnswer(cards: readonly DemoCard[], now: number): Backlog 
     by_status: count(open, (c) => c.status).map(([status, n]) => ({ status, n })),
     by_label: count(open, (c) => c.label).map(([label, n]) => ({ label, n })),
     untouched,
-    cards: cards.map(({ n, status, open: o, waiting, title: t, closed, checks }) => ({
+    cards: cards.map(({ n, id, status, open: o, waiting, title: t, closed, checks }) => ({
       n,
+      id,
       status,
       open: o,
       waiting,

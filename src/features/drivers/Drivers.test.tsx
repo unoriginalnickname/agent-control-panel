@@ -8,6 +8,7 @@ import { Drivers } from './Drivers'
 
 const driver = (over: Partial<Driver>): Driver => ({
   card: '7',
+  id: `ASK-${over.card ?? '7'}`,
   state: 'running',
   pause: null,
   jobs: { done: 2, total: 5 },
@@ -29,33 +30,33 @@ describe('Drivers', () => {
       driver({ card: '2', state: 'paused', pause: { at: '2026-03-02 10:00:00', why: 'waiting on a fix' } }),
       driver({ card: '3' }),
     ])
-    expect(await screen.findByText('TASK-3')).toBeInTheDocument()
-    const cards = screen.getAllByText(/^TASK-/).map((e) => e.textContent)
-    expect(cards).toEqual(['TASK-3', 'TASK-2'])
+    expect(await screen.findByText('ASK-3')).toBeInTheDocument()
+    const cards = screen.getAllByText(/^ASK-/).map((e) => e.textContent)
+    expect(cards).toEqual(['ASK-3', 'ASK-2'])
     expect(screen.getAllByTitle('2 of 5 jobs done')).toHaveLength(2)
     await user.click(screen.getByRole('button', { name: 'Show 1 finished drivers' }))
-    expect(screen.getByText('TASK-1')).toBeInTheDocument()
+    expect(screen.getByText('ASK-1')).toBeInTheDocument()
   })
 
   it('pauses only with a reason', async () => {
     const { server, user } = setup([driver({})], {
-      'POST /api/driver': { ok: true, op: 'pause', card: '7', output: 'step 1\npaused' },
+      'POST /api/driver': { ok: true, op: 'pause', card: '7', id: 'ASK-7', output: 'step 1\npaused' },
     })
-    await user.click(await screen.findByText('TASK-7'))
+    await user.click(await screen.findByText('ASK-7'))
     const pause = screen.getByRole('button', { name: 'Pause' })
     expect(pause).toBeDisabled()
     await user.type(screen.getByRole('textbox', { name: 'Why pause' }), 'lunch')
     await user.click(pause)
-    expect(await screen.findByText('TASK-7 pause: paused')).toBeInTheDocument()
+    expect(await screen.findByText('ASK-7 pause: paused')).toBeInTheDocument()
     expect(server.posts).toEqual([['/api/driver', { card: '7', op: 'pause', why: 'lunch' }]])
   })
 
   it('answers a question: a full live run needs the owner words', async () => {
     const { server, user } = setup(
       [driver({ decisions: [{ card: '7', kind: 'full_live', text: 'May job 3 run the full suite?', job: 'j3' }] })],
-      { 'POST /api/driver': { ok: true, op: 'yes', card: '7' } },
+      { 'POST /api/driver': { ok: true, op: 'yes', card: '7', id: 'ASK-7' } },
     )
-    await user.click(await screen.findByText('TASK-7'))
+    await user.click(await screen.findByText('ASK-7'))
     expect(screen.getByTitle('1 question for you')).toHaveTextContent('1')
     await user.type(screen.getByRole('textbox', { name: 'Why it may run the full live suite' }), 'release day')
     await user.click(screen.getByRole('button', { name: 'Yes, run it' }))
@@ -68,7 +69,7 @@ describe('Drivers', () => {
     const { user } = setup([driver({ state: 'paused' })], {
       'POST /api/driver': { status: 400, body: { error: 'no such driver' } },
     })
-    await user.click(await screen.findByText('TASK-7'))
+    await user.click(await screen.findByText('ASK-7'))
     await user.click(screen.getByRole('button', { name: 'Go' }))
     expect(await screen.findByText('no such driver')).toBeInTheDocument()
   })

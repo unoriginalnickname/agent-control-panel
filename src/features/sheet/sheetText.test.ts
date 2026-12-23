@@ -9,8 +9,8 @@ it('asks for the draft with only the fields that are set', () => {
 it('finds what a card cost, from a cent', () => {
   const costs = {
     cards: [
-      { card: 7, usd: 2, usd_week: 1, sessions: 3 },
-      { card: 8, usd: 0.001, usd_week: 0, sessions: 1 },
+      { card: 7, id: 'TASK-7', usd: 2, usd_week: 1, sessions: 3 },
+      { card: 8, id: 'TASK-8', usd: 0.001, usd_week: 0, sessions: 1 },
     ],
   }
   expect(cardSpend(costs, 7)?.sessions).toBe(3)

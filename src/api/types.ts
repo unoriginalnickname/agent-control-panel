@@ -83,6 +83,8 @@ export type DriverState = 'running' | 'paused' | 'finishing' | 'idle' | 'done'
 /** A driver as /api/state lists it (decisions only counted). */
 export interface DriverSummary {
   card: string
+  /** The card as the server names it (`'TASK-12'`); the page writes no prefix of its own. */
+  id: string
   state: DriverState
   account?: DriverAccount | null
   decisions: number
@@ -149,8 +151,10 @@ export interface SheetRequest {
 
 export interface SheetDraft extends LaunchOptions {
   title?: string
-  /** A TASK card's number, or another board's id (`'DEV-8'`). */
+  /** The first board's number, or another board's id (`'DEV-8'`). */
   card?: number | string | null
+  /** The card as the server names it. */
+  card_id?: string | null
   card_status?: string | null
   kind?: SheetKind | null
   handoff?: string | null
@@ -203,6 +207,7 @@ export interface DriverResult {
   ok: true
   op: DriverOp
   card: string
+  id: string
   output?: string
   account?: string
 }
@@ -238,6 +243,7 @@ export interface DriverJobs {
 
 export interface Driver {
   card: string
+  id: string
   state: DriverState
   pause: { at: string; why: string; by?: string } | null
   jobs: DriverJobs
@@ -264,6 +270,7 @@ export interface CardRow {
 /** One card as the galaxy and the sky draw it. */
 export interface BacklogCard {
   n: number
+  id: string
   status: string
   open: boolean
   waiting: boolean
@@ -328,6 +335,7 @@ export interface AccountSpend {
 }
 
 export interface CardSpend {
+  id: string
   card: number
   usd: number
   usd_week: number

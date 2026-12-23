@@ -16,7 +16,7 @@ const backlog: Backlog = {
   by_status: [{ status: 'To Do', n: 9 }],
   by_label: [{ label: 'ui', n: 3 }],
   untouched: [],
-  cards: [{ n: 1, status: 'To Do', open: true, waiting: false, title: 'one', closed: null }],
+  cards: [{ n: 1, id: 'TASK-1', status: 'To Do', open: true, waiting: false, title: 'one', closed: null }],
 }
 
 let server: FakeServer

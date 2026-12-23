@@ -7,7 +7,7 @@ import { Status } from '../../components/Status'
 import { useApi } from '../../hooks/useApi'
 import { useKey } from '../../hooks/useKey'
 import { useRestoreFocus } from '../../hooks/useRestoreFocus'
-import { cardName, money, plural, splitTitle, whoText } from '../../lib/fmt'
+import { money, plural, splitTitle, whoText } from '../../lib/fmt'
 import { AccountOptions } from '../accounts/AccountOptions'
 import { AccountPick } from '../accounts/AccountPick'
 import { useAccounts } from '../accounts/AccountsContext'
@@ -25,8 +25,8 @@ export interface StartSheetProps {
 
 /**
  * The Start sheet: work on a card, review it, or continue from a handoff. The server drafts it (recommended account,
- * folder, a first message the owner may edit, who is on the card already); Start agent posts it. On a TASK work card
- * it can start the card's driver instead (drivers run TASK cards only).
+ * folder, a first message the owner may edit, who is on the card already); Start agent posts it. On a work card of the
+ * first board (its cards are bare numbers) it can start the card's driver instead: drivers run no other board's cards.
  */
 export function StartSheet({ request, now, onClose, onStarted }: StartSheetProps) {
   const { looks, costs } = useAccounts()
@@ -54,7 +54,7 @@ export function StartSheet({ request, now, onClose, onStarted }: StartSheetProps
       let n: Notice
       if (driver) {
         const r = await post<DriverResult>('/api/driver', { card: data.card, op: 'start', account: field('account') })
-        n = { text: `Driver started on TASK-${r.card} (${r.account ?? ''}).` }
+        n = { text: `Driver started on ${r.id} (${r.account ?? ''}).` }
       } else {
         const r = await post<LaunchResult>('/api/launch', {
           card: data.card,
@@ -88,7 +88,7 @@ export function StartSheet({ request, now, onClose, onStarted }: StartSheetProps
         <div>
           <div className="sub">{data?.kind ? KIND_TITLE[data.kind] : 'Start an agent'}</div>
           <h2 id="sheet-h" className="big">
-            {data?.card != null ? cardName(data.card) : 'Handoff'} {title.key}
+            {data?.card_id ?? 'Handoff'} {title.key}
           </h2>
           <div className="sub">
             {title.rest}

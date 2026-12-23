@@ -10,6 +10,7 @@ import { StartSheet } from './StartSheet'
 const draft: SheetDraft = {
   title: 'LOGIN-FIX - The login page forgets the user',
   card: 42,
+  card_id: 'TASK-42',
   card_status: 'To Do',
   kind: 'work',
   handoff: null,
@@ -26,18 +27,18 @@ function setup(answer: unknown = draft) {
   const server = fakeServer({
     'GET /api/launch': answer,
     'POST /api/launch': { ok: true, tab: 't1', name: 'login-fix', account: 'a1' },
-    'POST /api/driver': { ok: true, op: 'start', card: '42', account: 'a1' },
+    'POST /api/driver': { ok: true, op: 'start', card: '42', id: 'TASK-42', account: 'a1' },
   })
   const props = { onClose: vi.fn(), onStarted: vi.fn() }
-  const costs = { cards: [{ card: 42, usd: 12.5, usd_week: 2, sessions: 3 }] }
+  const costs = { cards: [{ card: 42, id: 'TASK-42', usd: 12.5, usd_week: 2, sessions: 3 }] }
   renderWithAccounts(<StartSheet request={{ card: 42, kind: 'work' }} now={NOW} {...props} />, accounts({ costs }))
   return { server, ...props, user: userEvent.setup() }
 }
 
 describe('StartSheet', () => {
   it('names a card of another board by its id and offers it no driver', async () => {
-    setup({ ...draft, card: 'DEV-8', title: 'BOARD-SPACE: the board is narrow' })
-    expect(await screen.findByRole('heading', { name: 'DEV-8 BOARD-SPACE' })).toBeInTheDocument()
+    setup({ ...draft, card: 'ASK-8', card_id: 'ASK-8', title: 'BOARD-SPACE: the board is narrow' })
+    expect(await screen.findByRole('heading', { name: 'ASK-8 BOARD-SPACE' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Start driver instead' })).not.toBeInTheDocument()
   })
 

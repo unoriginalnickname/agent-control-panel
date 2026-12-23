@@ -118,6 +118,7 @@ export class DemoServer {
     const card = String(n)
     return {
       card,
+      id: `TASK-${card}`,
       state,
       jobs: { done, total },
       account: { slot },
@@ -213,6 +214,7 @@ export class DemoServer {
       accounts: { slots, everyday: EVERYDAY },
       drivers: this.drivers.map((d) => ({
         card: d.card,
+        id: d.id,
         state: d.state,
         account: d.account,
         decisions: d.decisions.length,
@@ -281,6 +283,7 @@ export class DemoServer {
       ...this.launchOptions(),
       title: c.title,
       card: n,
+      card_id: c.id,
       card_status: c.status,
       kind: k,
       handoff: null,
@@ -296,7 +299,13 @@ export class DemoServer {
     return {
       note: 'API-equivalent',
       accounts: SPEND,
-      cards: busy.map((card, i) => ({ card, usd: 24.6 - i * 7, usd_week: 11.2 - i * 3, sessions: 4 - i })),
+      cards: busy.map((card, i) => ({
+        card,
+        id: `TASK-${String(card)}`,
+        usd: 24.6 - i * 7,
+        usd_week: 11.2 - i * 3,
+        sessions: 4 - i,
+      })),
     }
   }
 
@@ -360,7 +369,7 @@ export class DemoServer {
     if (op === 'start') {
       if (this.drivers.some((d) => d.card === card && d.state !== 'done')) return fail(409, `TASK-${card} has a driver`)
       this.drivers.unshift(this.driver(Number(card), 'running', account ?? RECOMMENDED, 0, 4, false))
-      return ok({ ok: true, op, card, account } satisfies DriverResult)
+      return ok({ ok: true, op, card, id: `TASK-${card}`, account } satisfies DriverResult)
     }
     const d = this.drivers.find((x) => x.card === card)
     if (!d) return fail(404, `no driver on TASK-${card}`)
@@ -379,7 +388,7 @@ export class DemoServer {
       const job = str(body, 'job')
       d.decisions = d.decisions.filter((x) => x.job !== job)
     }
-    return ok({ ok: true, op, card, output: `${op}: done` } satisfies DriverResult)
+    return ok({ ok: true, op, card, id: d.id, output: `${op}: done` } satisfies DriverResult)
   }
 
   private todoAction(body: unknown): Reply {

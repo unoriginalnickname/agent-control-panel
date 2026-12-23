@@ -28,7 +28,7 @@ export function DriverRow({
     <details className="driver">
       <summary>
         <Planet id={account?.id} hex={account?.hex} size={26} ring={false} label={account?.name} />
-        <span className="strong">TASK-{driver.card}</span>
+        <span className="strong">{driver.id}</span>
         <span className={'status ' + DRIVER_TONE[driver.state]}>{driver.state}</span>
         {driver.jobs.total > 0 && (
           <span className="sub mono" title={`${driver.jobs.done} of ${driver.jobs.total} jobs done`}>

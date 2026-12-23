@@ -37,7 +37,7 @@ export function Spend({ slots }: { slots: readonly AccountSlot[] }) {
         <div key={c.card} className="old">
           <span className="mono">{money(c.usd_week)}</span>
           <span className="clip">
-            <b>TASK-{c.card}</b> <span className="sub">{c.sessions} sessions</span>
+            <b>{c.id}</b> <span className="sub">{c.sessions} sessions</span>
           </span>
         </div>
       ))}

@@ -20,7 +20,7 @@ export function Drivers({ shown }: { shown: boolean }) {
     setBusy(true)
     try {
       const r = await post<DriverResult>('/api/driver', req)
-      setMsg({ text: `TASK-${r.card} ${r.op}: ${lastLine(r.output)}` })
+      setMsg({ text: `${r.id} ${r.op}: ${lastLine(r.output)}` })
     } catch (e) {
       setMsg({ error: true, text: errorText(e) })
     } finally {

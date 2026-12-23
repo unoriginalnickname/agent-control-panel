@@ -101,7 +101,7 @@ export function Sky({ onClose }: { onClose: () => void }) {
             top: Math.min(hover.y + 10, window.innerHeight - 80),
           }}
         >
-          <b>TASK-{hover.s.c.n}</b> {hover.s.c.title}
+          <b>{hover.s.c.id}</b> {hover.s.c.title}
           <br />
           <span>finished {day(hover.s.c.closed)}</span>
         </div>

@@ -37,9 +37,6 @@ export function ago(iso: string | null | undefined, now: number = Date.now()): s
   return `${Math.round(s / 86400)} days ago`
 }
 
-/** How a card is written: a number is a TASK card (42 -> `'TASK-42'`), another board's id stays (`'DEV-8'`). */
-export const cardName = (card: number | string): string => (/^\d+$/.test(String(card)) ? `TASK-${card}` : String(card))
-
 /** A card title's leading key: `'TEST-RULE-LINK - 334 of 470'` or `'RULE-LINK: ...'` -> `{ key, rest }`. */
 export function splitTitle(t: string | null | undefined): { key: string; rest: string } {
   const m = /^([A-Z0-9][A-Z0-9-]+[A-Z0-9])(?:\s+-|:)\s+(.*)$/.exec(t ?? '')

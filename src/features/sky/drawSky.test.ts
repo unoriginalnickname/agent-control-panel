@@ -7,6 +7,7 @@ import { skyLayout } from './skyLayout'
 
 const cards: BacklogCard[] = Array.from({ length: 80 }, (_, i) => ({
   n: i + 1,
+  id: `TASK-${String(i + 1)}`,
   status: 'Done',
   open: i % 5 === 0,
   waiting: i % 10 === 0,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { NOW } from '../../test/fixtures'
-import { adviceText, ago, cardName, day, money, pct, plural, resetText, splitTitle, stamp, whoText } from './fmt'
+import { adviceText, ago, day, money, pct, plural, resetText, splitTitle, stamp, whoText } from './fmt'
 
 describe('pct', () => {
   it('rounds, and says -- when unknown', () => {
@@ -62,14 +62,6 @@ describe('splitTitle', () => {
   it('leaves a title without a key whole', () => {
     expect(splitTitle('Fix the login')).toEqual({ key: '', rest: 'Fix the login' })
     expect(splitTitle(undefined)).toEqual({ key: '', rest: '' })
-  })
-})
-
-describe('cardName', () => {
-  it('writes a number as a TASK card and keeps another board id', () => {
-    expect(cardName(42)).toBe('TASK-42')
-    expect(cardName('42')).toBe('TASK-42')
-    expect(cardName('DEV-8')).toBe('DEV-8')
   })
 })
 

@@ -21,9 +21,9 @@ describe('spendRows', () => {
   const costs = {
     accounts: { a1: { usd_today: 1, usd_week: 5, usd_all: 9 }, everyday: { usd_today: 0, usd_week: 2, usd_all: 2 } },
     cards: [
-      { card: 1, usd: 9, usd_week: 0.001, sessions: 1 },
-      { card: 2, usd: 9, usd_week: 3, sessions: 2 },
-      { card: 3, usd: 9, usd_week: 8, sessions: 4 },
+      { card: 1, id: 'TASK-1', usd: 9, usd_week: 0.001, sessions: 1 },
+      { card: 2, id: 'TASK-2', usd: 9, usd_week: 3, sessions: 2 },
+      { card: 3, id: 'TASK-3', usd: 9, usd_week: 8, sessions: 4 },
     ],
   }
   it('lists the slots, then the everyday login', () => {
@@ -44,9 +44,9 @@ describe('liveWork', () => {
     const st = state({
       on_card: { '12': [{ account: 'a1' }, { account: 'zz' }] },
       drivers: [
-        { card: '12', state: 'running', account: { slot: 'a1' }, decisions: 0 },
-        { card: '13', state: 'paused', account: { slot: 'a1' }, decisions: 0 },
-        { card: '14', state: 'finishing', account: null, decisions: 0 },
+        { card: '12', id: 'TASK-12', state: 'running', account: { slot: 'a1' }, decisions: 0 },
+        { card: '13', id: 'TASK-13', state: 'paused', account: { slot: 'a1' }, decisions: 0 },
+        { card: '14', id: 'TASK-14', state: 'finishing', account: null, decisions: 0 },
       ],
       accounts: { slots: [slot()] },
     })
