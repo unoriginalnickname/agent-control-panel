@@ -12,3 +12,6 @@ export const moveTargets = (from: string): string[] => PARTS.filter((n) => n !==
 
 /** Whether a list takes new items. */
 export const canAdd = (name: string): boolean => (PARTS as readonly string[]).includes(name)
+
+/** A text as one line, as TODO.md keeps it: every line break, with the spaces around it, becomes one space. */
+export const oneLine = (text: string): string => text.trim().replace(/\s*[\r\n\v\f\u0085\u2028\u2029]\s*/g, ' ')

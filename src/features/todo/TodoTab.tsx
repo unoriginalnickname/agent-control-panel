@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { post } from '../../api/client'
 import { errorText } from '../../lib/errors'
-import type { TodoAction, TodoList } from '../../api/types'
+import type { TodoAction, TodoItem, TodoList } from '../../api/types'
 import { Status } from '../../components/Status'
 import { AddBox } from './AddBox'
 import { canAdd, partCount } from './parts'
+import { ReadItem } from './ReadItem'
 import { TodoItemRow } from './TodoItemRow'
 
 export interface TodoTabProps {
@@ -22,6 +23,8 @@ export function TodoTab({ data, onChange, reload }: TodoTabProps) {
   const [err, setErr] = useState<string | null>(null)
   // one change at a time: a fast double click sent two ticks (= no tick)
   const [busy, setBusy] = useState(false)
+  // the item being read is kept here, not in its row: the list may change under the reader
+  const [reading, setReading] = useState<{ item: TodoItem; part: string } | null>(null)
   const act = async (body: TodoAction): Promise<boolean> => {
     if (busy) return false
     setBusy(true)
@@ -55,6 +58,9 @@ export function TodoTab({ data, onChange, reload }: TodoTabProps) {
                 busy={busy}
                 onTick={() => void act({ op: 'tick', part: p.name, index: i, text: item.text })}
                 onMove={(to) => void act({ op: 'move', part: p.name, index: i, text: item.text, to })}
+                onRead={() => {
+                  setReading({ item, part: p.name })
+                }}
               />
             ))}
             {canAdd(p.name) && <AddBox part={p.name} onAdd={(text) => act({ op: 'add', part: p.name, text })} />}
@@ -62,6 +68,14 @@ export function TodoTab({ data, onChange, reload }: TodoTabProps) {
         ))}
         {!data && <section className="panel pad sub">Reading TODO.md…</section>}
       </div>
+      {reading && (
+        <ReadItem
+          {...reading}
+          onClose={() => {
+            setReading(null)
+          }}
+        />
+      )}
     </>
   )
 }
