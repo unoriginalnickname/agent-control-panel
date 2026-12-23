@@ -44,6 +44,8 @@ export interface TermTab {
   account: string
   alive: boolean
   exit?: number | null | undefined
+  /** What the terminal server says its agent does: running, waiting (for an answer or more work), finished, ... */
+  state?: string | undefined
   /** The tab that started it ('' = top level). */
   parent?: string | undefined
   unseen?: boolean | undefined
@@ -93,6 +95,7 @@ function termTab(v: unknown): TermTab | null {
     account: str(v.account) ?? '',
     alive: v.alive === true,
     exit: typeof v.exit === 'number' ? v.exit : null,
+    state: str(v.state),
     parent: id(v.parent),
     unseen: v.unseen === true,
   }

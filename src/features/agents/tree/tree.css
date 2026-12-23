@@ -245,6 +245,9 @@
 .at-meta .ok {
   color: #6fdc95;
 }
+.at-meta .wait {
+  color: #d9b45b;
+}
 .at-meta .mut {
   color: #7f8d9b;
 }

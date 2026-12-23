@@ -49,6 +49,24 @@ describe('AgentTree', () => {
     expect(within(rowOf('old')).getByText('ended, exit 1')).toBeInTheDocument()
   })
 
+  it('says when an agent waits, and running for any other tab that runs', () => {
+    setup({
+      tree: {
+        ...tree,
+        tabs: [
+          tab('1', { name: 'lead', state: 'waiting' }),
+          tab('2', { name: 'helper', state: 'running' }),
+          tab('3', { name: 'old server' }),
+          tab('4', { name: 'gone', alive: false, exit: 0, state: 'waiting' }),
+        ],
+      },
+    })
+    expect(within(rowOf('lead')).getByText('waiting')).toHaveClass('wait')
+    expect(within(rowOf('helper')).getByText('running')).toHaveClass('ok')
+    expect(within(rowOf('old server')).getByText('running')).toBeInTheDocument()
+    expect(within(rowOf('gone')).getByText('ended, exit 0')).toBeInTheDocument()
+  })
+
   it('picks a row by click or Enter, but a click on the open row sends nothing', async () => {
     const { user, onPick } = setup()
     await user.click(screen.getByText('helper'))
