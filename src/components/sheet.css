@@ -9,6 +9,7 @@
   padding: 24px;
   color: inherit;
   background: rgba(3, 6, 10, 0.62);
+  overscroll-behavior: contain; /* the wheel never moves the page behind; .sheet the same */
 }
 /* only when open: a closed dialog stays hidden */
 .sheet-back[open] {
@@ -24,6 +25,7 @@
   max-width: 680px;
   max-height: 100%;
   overflow-y: auto;
+  overscroll-behavior: contain;
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: 16px;

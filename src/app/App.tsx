@@ -10,6 +10,7 @@ import { AgentsTab } from '../features/agents/AgentsTab'
 import { BacklogTab } from '../features/backlog/BacklogTab'
 import { parseSheet } from '../features/plugins/messages'
 import type { LinkHandlers } from '../features/plugins/usePluginLink'
+import { draftUrl } from '../features/sheet/sheetText'
 import { StartSheet } from '../features/sheet/StartSheet'
 import { Sky } from '../features/sky/Sky'
 import { StatsTab } from '../features/stats/StatsTab'
@@ -140,7 +141,10 @@ export function App() {
               ))}
           </main>
           {sky && <Sky onClose={closeSky} />}
-          {sheet && <StartSheet request={sheet} now={now} onClose={closeSheet} onStarted={started} />}
+          {/* a sheet of its own per request: what was typed for one card is never kept for the next */}
+          {sheet && (
+            <StartSheet key={draftUrl(sheet)} request={sheet} now={now} onClose={closeSheet} onStarted={started} />
+          )}
         </div>
       </TabsContext>
     </AccountsContext>

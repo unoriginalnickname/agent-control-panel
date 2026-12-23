@@ -26,7 +26,11 @@ export function Sheet({ labelledBy, onClose, focusNear, children }: SheetProps) 
     box.current?.focus() // the sheet itself, not its first button: a screen reader starts at its name, and the keys scroll it
     return () => {
       el.close()
-      if (focusNear && document.activeElement !== opener) document.getElementById(focusNear)?.focus()
+      // close() gives the focus back to a button, not to a plug-in's frame. Never scrolls: the page stays where it was
+      if (document.activeElement !== opener && opener instanceof HTMLElement) opener.focus({ preventScroll: true })
+      if (focusNear && document.activeElement !== opener) {
+        document.getElementById(focusNear)?.focus({ preventScroll: true })
+      }
     }
   }, [focusNear])
   return (
