@@ -108,6 +108,9 @@ looks stale. Changes (new to-dos, started agents) last until you reload.
   ([`usePluginLink`](src/features/plugins/usePluginLink.ts)) accepts a message only from that plug-in's own frame and
   origin, and passes on only the types its manifest lists. The page's half is one script,
   [`public/connector.js`](public/connector.js).
+- **The Backlog tab frames another program's page,** [Backlog.md](https://backlog.md), which may ask the panel for one
+  thing: the Start sheet of a card. The button for that on an open card is [`public/board-start.js`](public/board-start.js), which a real
+  server adds to the board's page. The demo's stand-in board does not have it.
 - **Accounts and tabs come by React context, not props,** because many parts of the page need them:
   [`AccountsContext.ts`](src/features/accounts/AccountsContext.ts), [`TabsContext.ts`](src/app/TabsContext.ts).
 - **Each tab chooses when it is mounted** ([`App.tsx`](src/app/App.tsx)): Agents always, so its terminals are not

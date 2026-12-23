@@ -90,6 +90,38 @@ describe('App', () => {
     expect(screen.getByTitle('Backlog.md: Everything else')).not.toBeVisible()
   })
 
+  it('opens the Start sheet for the card a board asks for, and takes nothing else from it', async () => {
+    serve([], {
+      'GET /api/launch': {
+        profiles: [],
+        account: null,
+        accounts: [],
+        card: 'ABC-7',
+        card_id: 'ABC-7',
+        title: 'SOUP: a soup',
+      },
+    })
+    const user = userEvent.setup()
+    render(<App />)
+    await user.click(screen.getByRole('button', { name: /Backlog/ }))
+    const frame = await screen.findByTitle<HTMLIFrameElement>('Backlog.md')
+    const says = (type: string, data: unknown, origin = 'https://board.example') => {
+      act(() => {
+        window.dispatchEvent(
+          new MessageEvent('message', { source: frame.contentWindow, origin, data: { hub: 1, type, data } }),
+        )
+      })
+    }
+    says('tab', 'todo')
+    says('sheet', { card: 'ABC-7' }, 'https://elsewhere.example')
+    expect(location.hash).toBe('#backlog')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    says('sheet', { card: 'ABC-7' })
+    expect(await screen.findByRole('dialog', { name: /ABC-7 SOUP/ })).toBeInTheDocument()
+    expect(server.fetch.mock.calls.map(([url]) => String(url))).toContain('/api/launch?card=ABC-7')
+    expect(server.posts.filter(([url]) => url === '/api/launch')).toEqual([])
+  })
+
   it('follows the address hash, and sends an unknown tab back to Agents', async () => {
     serve()
     history.replaceState(null, '', '/#nowhere')

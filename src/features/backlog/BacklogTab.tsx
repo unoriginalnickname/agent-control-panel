@@ -4,6 +4,8 @@ import { Status } from '../../components/Status'
 import { useApi } from '../../hooks/useApi'
 import { useStoredFlag } from '../../hooks/useStoredFlag'
 import { storage } from '../../lib/storage'
+import type { LinkHandlers } from '../plugins/usePluginLink'
+import { BoardFrame } from './BoardFrame'
 import { Stats } from './Stats'
 
 const FOLD_KEY = 'hubStatsFolded'
@@ -14,6 +16,8 @@ export interface BacklogTabProps {
   data: Backlog | null
   state: HubState | null
   dark: boolean
+  /** What a board's page may ask of the hub (open the Start sheet for its open card). */
+  linkHandlers: LinkHandlers
 }
 
 /**
@@ -21,7 +25,7 @@ export interface BacklogTabProps {
  * are read and acted on as in Backlog.md. Beside it, the hub's own numbers. The tab stays mounted once opened, so the
  * board keeps its place.
  */
-export function BacklogTab({ shown, data, state, dark }: BacklogTabProps) {
+export function BacklogTab({ shown, data, state, dark, linkHandlers }: BacklogTabProps) {
   const board = useApi<BoardStatus>('/api/board', 5000, shown)
   const boards = board.data ? [board.data, ...(board.data.more ?? [])] : []
   const [picked, setPicked] = useState(() => storage.get(PICK_KEY))
@@ -72,13 +76,12 @@ export function BacklogTab({ shown, data, state, dark }: BacklogTabProps) {
           </Status>
         )}
         {Object.entries(urls).map(([key, url]) => (
-          <iframe
+          <BoardFrame
             key={key}
             title={key === (boards[0]?.name ?? '') ? 'Backlog.md' : `Backlog.md: ${key}`}
-            src={url}
-            className="plugin-frame"
-            allow="clipboard-read; clipboard-write"
+            url={url}
             hidden={key !== name}
+            handlers={linkHandlers}
           />
         ))}
       </section>
