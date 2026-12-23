@@ -7,7 +7,7 @@ export const TODO: TodoList = {
       name: 'Now',
       items: [
         { text: 'Review the reset-mail fix before the release', done: false, topic: 'release' },
-        { text: 'Answer the driver on the full test run', done: false, topic: null },
+        { text: 'Read the results of the full test run', done: false, topic: null },
       ],
     },
     {
