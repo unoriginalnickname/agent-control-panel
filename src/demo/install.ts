@@ -1,3 +1,4 @@
+import { DEMO_DRIVERS } from '../config'
 import { DemoServer, type PluginManifest } from './server'
 
 /** A little latency, so loading states show as they do against a real server. */
@@ -45,7 +46,7 @@ async function loadPlugins(server: DemoServer, base: string, network: typeof fet
  */
 export function installDemo(win: Window & typeof globalThis, now = Date.now()): DemoServer {
   const base = new URL(import.meta.env.BASE_URL, win.location.href).href
-  const server = new DemoServer(now, base)
+  const server = new DemoServer(now, base, { drivers: DEMO_DRIVERS })
   const network = win.fetch.bind(win)
   const origin = win.location.origin
   let plugins: Promise<void> | undefined

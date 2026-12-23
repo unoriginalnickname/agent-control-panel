@@ -72,6 +72,7 @@ const oneOf = <T extends string>(body: Body, key: string, options: readonly T[])
   options.find((o) => o === body[key])
 
 const SHEET_KINDS: readonly SheetKind[] = ['work', 'review', 'continue']
+const DRIVERS_OFF = 'drivers are off in this demo'
 const DRIVER_OPS: readonly DriverOp[] = ['start', 'pause', 'go', 'finish', 'yes', 'drop']
 const TODO_OPS: readonly TodoAction['op'][] = ['add', 'tick', 'move']
 
@@ -95,6 +96,8 @@ export class DemoServer {
   constructor(
     now: number,
     private readonly base: string,
+    /** Drivers are off unless asked for; then the state names none and their routes answer 404. */
+    private readonly has: { drivers: boolean } = { drivers: false },
   ) {
     this.now = now
     this.seen = now
@@ -181,6 +184,7 @@ export class DemoServer {
       case 'GET /api/agent-stats':
         return ok(demoStats(this.now, Number(url.searchParams.get('days')) || 7))
       case 'GET /api/drivers':
+        if (!this.has.drivers) return fail(404, DRIVERS_OFF)
         return ok({ drivers: this.drivers } satisfies DriversAnswer)
       case 'GET /api/check':
         return ok(this.check())
@@ -191,6 +195,7 @@ export class DemoServer {
       case 'POST /api/login':
         return this.login(body)
       case 'POST /api/driver':
+        if (!this.has.drivers) return fail(404, DRIVERS_OFF)
         return this.driverAction(body)
       case 'POST /api/refresh-usage':
         this.seen = Date.now()
@@ -212,13 +217,15 @@ export class DemoServer {
       now: new Date().toISOString(),
       recommended: { id: RECOMMENDED },
       accounts: { slots, everyday: EVERYDAY },
-      drivers: this.drivers.map((d) => ({
-        card: d.card,
-        id: d.id,
-        state: d.state,
-        account: d.account,
-        decisions: d.decisions.length,
-      })),
+      ...(this.has.drivers && {
+        drivers: this.drivers.map((d) => ({
+          card: d.card,
+          id: d.id,
+          state: d.state,
+          account: d.account,
+          decisions: d.decisions.length,
+        })),
+      }),
       backlog: { tiles },
       todo_now: this.todo.parts.find((p) => p.name === 'Now')?.items ?? [],
       on_card: this.onCard,

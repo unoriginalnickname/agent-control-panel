@@ -64,4 +64,10 @@ describe('liveWork', () => {
   it('is empty without a state', () => {
     expect(liveWork(null)).toEqual({ agents: [], drivers: [] })
   })
+
+  it('marks only the agents when the server has no drivers', () => {
+    const work = liveWork({ recommended: null, on_card: { '7': [{ account: null }] } })
+    expect(work.agents).toHaveLength(1)
+    expect(work.drivers).toEqual([])
+  })
 })

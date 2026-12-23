@@ -16,6 +16,8 @@ import { useTerminal } from './useTerminal'
 export interface AgentsTabProps {
   /** Whether the Agents tab is the one on screen. */
   shown: boolean
+  /** Whether the server has drivers; without them the accounts have the row below the terminal to themselves. */
+  drivers: boolean
   launchOptions: LaunchOptions | null
   plugin: Plugin | undefined
   /** What the terminal page is kept told (accounts, theme). */
@@ -28,10 +30,11 @@ export interface AgentsTabProps {
 
 /**
  * The Agents tab: the workspace fills the width (the agent list beside the terminal plug-in; the list's + opens New
- * agent over it). Below it, the drivers beside one row per account with every detail and Log in.
+ * agent over it). Below it, one row per account with every detail and Log in, with the drivers beside them when the server has any.
  */
 export function AgentsTab({
   shown,
+  drivers,
   launchOptions,
   plugin,
   linkValues,
@@ -134,7 +137,7 @@ export function AgentsTab({
         {notice && <Toast notice={notice} onDismiss={dismiss} />}
       </section>
       <div className="below">
-        <Drivers shown={shown} />
+        {drivers && <Drivers shown={shown} />}
         <AccountRows onNotice={onNotice} />
       </div>
     </div>

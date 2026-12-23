@@ -36,7 +36,7 @@ Then try this:
 1. The page opens on **Agents**. Press **Review** at the top of the `TASK-49` terminal.
 2. A form opens with an account, a folder and a first message filled in. Press **Start agent**, and a new scripted agent,
    "Review TASK-49", joins the list.
-3. Look at the **Backlog**, **To-do** and **Example plug-in** tabs. Drivers and Accounts are further down the Agents tab.
+3. Look at the **Backlog**, **To-do** and **Example plug-in** tabs. Accounts are further down the Agents tab.
 
 ## What it does
 
@@ -47,8 +47,9 @@ A **card** is one task on the board, such as `TASK-49`.
 - **Start sheet:** the form that opens over the page to start an agent on a card, review a card, or continue from a
   handoff (a note one agent leaves for the next; the demo data has none). The server (in the demo, `DemoServer`) drafts
   the account, the folder and a first message that you can edit, and says who is on the card already.
-- **Drivers:** a driver is a long-running agent job that works through one card as a series of smaller jobs. Each shows
-  its progress and any question it has for you; pause it, let it go on or finish it.
+- **Drivers** (off by default): a driver is a long-running agent job that works through one card as a series of smaller
+  jobs. Each shows its progress and any question it has for you; pause it, let it go on or finish it. The page shows them
+  when the server's `/api/state` has a `drivers` list; to see them in the demo, put `VITE_DEMO_DRIVERS=1` in `.env.local`.
 
   ![The Drivers panel: one driver asking a question, one paused](docs/drivers.png)
 

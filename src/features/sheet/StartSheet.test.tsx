@@ -23,7 +23,7 @@ const draft: SheetDraft = {
   on_card: [{ label: 'Borealis', account: 'a2', at: '2026-03-14 09:00:00' }],
 }
 
-function setup(answer: unknown = draft) {
+function setup(answer: unknown = draft, drivers = true) {
   const server = fakeServer({
     'GET /api/launch': answer,
     'POST /api/launch': { ok: true, tab: 't1', name: 'login-fix', account: 'a1' },
@@ -31,7 +31,10 @@ function setup(answer: unknown = draft) {
   })
   const props = { onClose: vi.fn(), onStarted: vi.fn() }
   const costs = { cards: [{ card: 42, id: 'TASK-42', usd: 12.5, usd_week: 2, sessions: 3 }] }
-  renderWithAccounts(<StartSheet request={{ card: 42, kind: 'work' }} now={NOW} {...props} />, accounts({ costs }))
+  renderWithAccounts(
+    <StartSheet request={{ card: 42, kind: 'work' }} now={NOW} drivers={drivers} {...props} />,
+    accounts({ costs }),
+  )
   return { server, ...props, user: userEvent.setup() }
 }
 
@@ -86,6 +89,12 @@ describe('StartSheet', () => {
       expect(onStarted).toHaveBeenCalledWith({ text: 'Driver started on TASK-42 (a1).' })
     })
     expect(server.posts).toEqual([['/api/driver', { card: 42, op: 'start', account: 'a1' }]])
+  })
+
+  it('offers no driver when the server has none', async () => {
+    setup(draft, false)
+    expect(await screen.findByRole('button', { name: 'Start agent' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /driver/i })).not.toBeInTheDocument()
   })
 
   it('will not start with an empty message', async () => {

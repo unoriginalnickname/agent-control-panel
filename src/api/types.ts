@@ -103,6 +103,7 @@ export interface HubState {
   now?: string
   recommended: { id: string } | null
   accounts?: AccountsStatus
+  /** Left out by a server that has no drivers (or has them off): the page then shows nothing of them. */
   drivers?: DriverSummary[]
   /** `tiles`: the first board's numbers; `other`: the second board's counts. */
   backlog?: {

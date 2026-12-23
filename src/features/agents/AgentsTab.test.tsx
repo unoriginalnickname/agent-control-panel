@@ -20,9 +20,10 @@ const terminal: Plugin = {
 }
 
 function setup(over: Partial<AgentsTabProps> = {}) {
-  fakeServer({ 'GET /api/drivers': { drivers: [] } })
+  const server = fakeServer({ 'GET /api/drivers': { drivers: [] } })
   const props: AgentsTabProps = {
     shown: true,
+    drivers: false,
     launchOptions: null,
     plugin: terminal,
     linkValues: { theme: 'dark' },
@@ -41,7 +42,7 @@ function setup(over: Partial<AgentsTabProps> = {}) {
       window.dispatchEvent(new MessageEvent('message', { data: { hub: 1, type, data }, origin: ORIGIN, source: win }))
     })
   }
-  return { props, view, posted, say, user: userEvent.setup() }
+  return { props, view, posted, say, server, user: userEvent.setup() }
 }
 
 describe('AgentsTab with the terminal plug-in', () => {
@@ -64,10 +65,10 @@ describe('AgentsTab with the terminal plug-in', () => {
   })
 
   it('says how to start the terminal when it does not run', () => {
-    fakeServer({ 'GET /api/drivers': { drivers: [] } })
     renderWithAccounts(
       <AgentsTab
         shown
+        drivers={false}
         launchOptions={null}
         plugin={{ ...terminal, running: false, start: 'terminal serve', why: 'nothing on its port' }}
         linkValues={{}}
@@ -97,6 +98,23 @@ describe('AgentsTab with the terminal plug-in', () => {
     } finally {
       vi.useRealTimers()
     }
+  })
+})
+
+describe('the row below the terminal', () => {
+  const headings = () => screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)
+
+  it('has only the accounts when the server has no drivers, and does not ask for them', () => {
+    const { server } = setup({ drivers: false })
+    expect(headings()).toEqual(['Accounts'])
+    expect(server.fetch).not.toHaveBeenCalled()
+  })
+
+  it('has the drivers beside the accounts when the server has them', async () => {
+    const { server } = setup({ drivers: true })
+    expect(await screen.findByText(/No driver is running/)).toBeInTheDocument()
+    expect(headings()).toEqual(['Drivers', 'Accounts'])
+    expect(server.fetch).toHaveBeenCalledWith('/api/drivers', expect.anything())
   })
 })
 

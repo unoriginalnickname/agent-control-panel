@@ -27,7 +27,6 @@ function serve(plugins: Plugin[] = [], over: Record<string, unknown> = {}) {
     'GET /api/plugins': { plugins },
     'GET /api/launch': { profiles: [], account: null, accounts: [] },
     'GET /api/costs': { accounts: {} },
-    'GET /api/drivers': { drivers: [] },
     'GET /api/check': check(),
     'GET /api/backlog': backlog,
     'GET /api/board': { url: 'https://board.example/', running: true, error: null },
@@ -117,6 +116,21 @@ describe('App', () => {
     expect(screen.getByText('notes serve')).toHaveClass('code')
     await user.click(screen.getByRole('button', { name: 'Web' }))
     expect(screen.getByTitle('Web')).toHaveAttribute('src', 'https://web.example/x')
+  })
+
+  it('has no drivers part, and never asks for one, while the state names no drivers', async () => {
+    serve()
+    render(<App />)
+    await screen.findByText('Aurora')
+    expect(screen.queryByText(/driver/i)).not.toBeInTheDocument()
+    expect(server.fetch.mock.calls.map(([url]) => String(url))).not.toContain('/api/drivers')
+  })
+
+  it('shows the drivers part once the state has drivers, also an empty list', async () => {
+    serve([], { 'GET /api/state': state({ drivers: [] }), 'GET /api/drivers': { drivers: [] } })
+    render(<App />)
+    expect(await screen.findByRole('heading', { name: 'Drivers' })).toBeInTheDocument()
+    expect(await screen.findByText(/No driver is running/)).toBeInTheDocument()
   })
 
   it('switches the theme', async () => {

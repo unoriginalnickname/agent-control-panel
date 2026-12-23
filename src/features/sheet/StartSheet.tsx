@@ -19,6 +19,8 @@ type Field = 'account' | 'profile' | 'folder' | 'message'
 export interface StartSheetProps {
   request: SheetRequest
   now: number
+  /** Whether the server has drivers: only then can a work card start one. */
+  drivers: boolean
   onClose: () => void
   onStarted: (n: Notice) => void
 }
@@ -26,9 +28,10 @@ export interface StartSheetProps {
 /**
  * The Start sheet: work on a card, review it, or continue from a handoff. The server drafts it (recommended account,
  * folder, a first message the owner may edit, who is on the card already); Start agent posts it. On a work card of the
- * first board (its cards are bare numbers) it can start the card's driver instead: drivers run no other board's cards.
+ * first board (its cards are bare numbers) it can start the card's driver instead, when the server has drivers: they run
+ * no other board's cards.
  */
-export function StartSheet({ request, now, onClose, onStarted }: StartSheetProps) {
+export function StartSheet({ request, now, drivers, onClose, onStarted }: StartSheetProps) {
   const { looks, costs } = useAccounts()
   const { data, error } = useApi<SheetDraft>(draftUrl(request), 0)
   const [edits, setEdits] = useState<Partial<Record<Field, string>>>({})
@@ -155,7 +158,7 @@ export function StartSheet({ request, now, onClose, onStarted }: StartSheetProps
             </label>
             {startError && <Status tone="alarm">{startError}</Status>}
             <div className="sheet-actions">
-              {data.kind === 'work' && typeof data.card === 'number' && (
+              {drivers && data.kind === 'work' && typeof data.card === 'number' && (
                 <button
                   type="button"
                   className="btn ghost"

@@ -48,6 +48,8 @@ export function App() {
   const headRef = useHeadHeight<HTMLElement>()
 
   const hubState = state.data
+  // a server that runs no drivers names none in its state; then nothing of them is shown or asked for
+  const hasDrivers = Boolean(hubState?.drivers)
   const allPlugins = plugins.data?.plugins ?? []
   const terminalPlugin = allPlugins.find((p) => p.place === 'agents')
   const tabPlugins = allPlugins.filter((p) => p !== terminalPlugin)
@@ -121,6 +123,7 @@ export function App() {
           <main className={isWide(tab) ? 'wide' : ''}>
             <AgentsTab
               shown={tab === 'agents'}
+              drivers={hasDrivers}
               launchOptions={launch.data}
               plugin={terminalPlugin}
               linkValues={values}
@@ -140,7 +143,9 @@ export function App() {
               ))}
           </main>
           {sky && <Sky onClose={closeSky} />}
-          {sheet && <StartSheet request={sheet} now={now} onClose={closeSheet} onStarted={started} />}
+          {sheet && (
+            <StartSheet request={sheet} now={now} drivers={hasDrivers} onClose={closeSheet} onStarted={started} />
+          )}
         </div>
       </TabsContext>
     </AccountsContext>
