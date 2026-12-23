@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { AgentRequest, RequestChange } from '../../api/types'
-import { resetText } from '../../lib/fmt'
+import { inShort, whoAsked } from './requestText'
 
 interface Props {
   request: AgentRequest
@@ -20,9 +20,7 @@ export function RequestDetail({ request: r, all, now, busy, onChange }: Props) {
       <ul>
         {r.asks.map((a, i) => (
           <li key={i}>
-            <span className="sub">
-              {[a.card, a.agent ?? 'card note', resetText(a.at, now)].filter(Boolean).join(' · ')}
-            </span>
+            <span className="sub">{whoAsked(a, now)}</span>
             {a.text !== r.text && <div>{a.text}</div>}
           </li>
         ))}
@@ -90,7 +88,7 @@ export function RequestDetail({ request: r, all, now, busy, onChange }: Props) {
             .filter((x) => x.id !== r.id)
             .map((x) => (
               <option key={x.id} value={x.id}>
-                {x.text}
+                {inShort(x.text)}
               </option>
             ))}
         </select>

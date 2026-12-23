@@ -473,9 +473,19 @@ export interface AgentRequest {
   joined: { id: string; text: string }[]
 }
 
+/** A line in the form of a request that is none, with why: a quote, an answer that there is none, ... */
+export interface SkippedLine {
+  text: string
+  why: string
+  agent: string | null
+  card: string | null
+  at: string | null
+}
+
 export interface RequestsAnswer {
   /** Null when the server could not read its list. */
   requests: AgentRequest[] | null
+  skipped?: SkippedLine[]
   error?: string | null
 }
 

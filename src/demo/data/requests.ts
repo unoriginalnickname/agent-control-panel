@@ -1,4 +1,4 @@
-import type { AgentRequest, RequestAsk } from '../../api/types'
+import type { AgentRequest, RequestAsk, SkippedLine } from '../../api/types'
 import { MINUTE } from '../clock'
 
 /** What the demo's agents asked for: invented, the same shape the server reads from card notes and reports. */
@@ -42,5 +42,25 @@ export function demoRequests(now: number): AgentRequest[] {
       state: 'declined',
       why: 'the emulator covers it',
     }),
+  ]
+}
+
+/** Lines in the form of a request that are none. */
+export function demoSkipped(now: number): SkippedLine[] {
+  return [
+    {
+      text: 'none, the card said it all',
+      why: 'says none',
+      card: 'TASK-14',
+      agent: 'TASK-14 IMPORT',
+      at: new Date(now - 1400 * MINUTE).toISOString(),
+    },
+    {
+      text: 'a second test phone',
+      why: 'a quote',
+      card: 'TASK-9',
+      agent: null,
+      at: new Date(now - 3900 * MINUTE).toISOString(),
+    },
   ]
 }

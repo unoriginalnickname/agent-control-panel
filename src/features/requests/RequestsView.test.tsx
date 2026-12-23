@@ -6,6 +6,7 @@ import type { RequestsAnswer } from '../../api/types'
 import { demoRequests } from '../../demo/data/requests'
 import { DemoServer } from '../../demo/server'
 import { StatsTab } from '../stats/StatsTab'
+import { whoAsked } from './requestText'
 import { RequestsView } from './RequestsView'
 
 const NOW = new Date('2026-03-14T12:00:00Z').getTime()
@@ -47,21 +48,23 @@ const open = async (user: ReturnType<typeof userEvent.setup>, text: string) => {
 }
 
 describe('RequestsView', () => {
-  it('lists the open requests, most asked first, with the cards and the state', async () => {
+  it('lists the open requests, most asked first, with the cards', async () => {
     await setup()
     const got = await rows()
-    expect(got.map((r) => [r[0], r[1], r[2], r[4]])).toEqual([
-      ['3', TESTS, 'TASK-9, TASK-14, TASK-12', 'new'],
-      ['1', DATA, 'TASK-7', 'new'],
+    expect(got.map((r) => r.slice(0, 3))).toEqual([
+      ['3', TESTS, 'TASK-9, TASK-14, TASK-12'],
+      ['1', DATA, 'TASK-7'],
     ])
     expect(got[0]?.[3]).toMatch(/\d\d:\d\d$/)
     expect(screen.queryByRole('group', { name: 'How far back' })).not.toBeInTheDocument()
   })
 
-  it('shows the answered ones when asked to', async () => {
+  it('shows the answered ones when asked to, and only then a state', async () => {
     const { user } = await setup()
-    await table()
+    const state = async () => within(await table()).queryByRole('columnheader', { name: 'State' })
+    expect(await state()).not.toBeInTheDocument()
     await user.click(screen.getByRole('checkbox', { name: 'Show answered' }))
+    expect(await state()).toBeInTheDocument()
     expect((await rows()).map((r) => r[4])).toEqual(['new', 'new', 'card made: TASK-12', 'declined'])
   })
 
@@ -70,7 +73,46 @@ describe('RequestsView', () => {
     await open(user, TESTS)
     expect(screen.getByText(/^TASK-14 · card note · /)).toBeInTheDocument()
     expect(screen.getByText('which tests go with the import code')).toBeInTheDocument()
-    expect(screen.getByText(/^TASK-12 · TASK-12 PANTRY SEARCH · /)).toBeInTheDocument()
+    // the card is said once: an agent's name mostly begins with it
+    expect(screen.getByText(/^TASK-12 PANTRY SEARCH · /)).toBeInTheDocument()
+  })
+
+  it('leaves the card out only when the name of the agent begins with that card', () => {
+    const who = (card: string | null, agent: string | null) => whoAsked({ card, agent, at: null }, NOW)
+    expect(who('DEV-8', 'dev-8 · 00:40')).toBe('dev-8 · 00:40')
+    expect(who('DEV-8', 'DEV-88 LABELS')).toBe('DEV-8 · DEV-88 LABELS')
+    expect(who('DEV-8', 'helper · 00:40')).toBe('DEV-8 · helper · 00:40')
+    expect(who(null, 'helper · 00:40')).toBe('helper · 00:40')
+    expect(who('DEV-8', null)).toBe('DEV-8 · card note')
+  })
+
+  it('counts the lines that are no request, and shows them with the reason', async () => {
+    const { user } = await setup()
+    await table()
+    const line = screen.getByText('none, the card said it all')
+    expect(line).not.toBeVisible()
+    await user.click(screen.getByText('2 lines not counted'))
+    expect(line).toBeVisible()
+    expect(screen.getByText(/^says none · TASK-14 IMPORT · /)).toBeInTheDocument()
+    expect(screen.getByText(/^a quote · TASK-9 · card note · /)).toBeInTheDocument()
+  })
+
+  it('says nothing of skipped lines when there are none', async () => {
+    await setup({ 'GET /api/requests': { requests: demoRequests(NOW), skipped: [] } })
+    await table()
+    expect(screen.queryByText(/not counted/)).not.toBeInTheDocument()
+  })
+
+  it('cuts a long request in the list to join with', async () => {
+    const long = 'a very long request '.repeat(250).trim()
+    const [first, second] = demoRequests(NOW)
+    const { user } = await setup({ 'GET /api/requests': { requests: [first, { ...second, text: long }] } })
+    await open(user, TESTS)
+    const option = within(screen.getByRole('combobox', { name: 'The same as another request' })).getAllByRole(
+      'option',
+    )[1]
+    expect(option?.textContent).toMatch(/^a very long request .*…$/)
+    expect(option?.textContent.length).toBeLessThan(100)
   })
 
   it('takes the id of a card that was made, and says why another one is refused', async () => {

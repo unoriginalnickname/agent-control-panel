@@ -26,7 +26,7 @@ import { MINUTE, isoAt, stampOf } from './clock'
 import { ACCOUNTS, EVERYDAY, RECOMMENDED, SPEND, accountSlots } from './data/accounts'
 import { cardName, loginScript, newAgentScript, reviewScript, startTerminal, workScript } from './data/agents'
 import { backlogAnswer, backlogCards, type DemoCard } from './data/backlog'
-import { demoRequests } from './data/requests'
+import { demoRequests, demoSkipped } from './data/requests'
 import { demoStats } from './data/stats'
 import { TODO } from './data/todo'
 
@@ -188,7 +188,7 @@ export class DemoServer {
       case 'GET /api/agent-stats':
         return ok(demoStats(this.now, Number(url.searchParams.get('days')) || 7))
       case 'GET /api/requests':
-        return ok({ requests: this.requests } satisfies RequestsAnswer)
+        return this.requestList()
       case 'GET /api/drivers':
         return ok({ drivers: this.drivers } satisfies DriversAnswer)
       case 'GET /api/check':
@@ -402,6 +402,10 @@ export class DemoServer {
     return ok({ ok: true, op, card, id: d.id, output: `${op}: done` } satisfies DriverResult)
   }
 
+  private requestList(): Reply {
+    return ok({ requests: this.requests, skipped: demoSkipped(this.now) } satisfies RequestsAnswer)
+  }
+
   private requestChange(body: unknown): Reply {
     if (!isRecord(body)) return fail(400, 'expected a JSON object')
     const id = str(body, 'id')
@@ -413,7 +417,7 @@ export class DemoServer {
     if (state === 'card' && !card) return fail(400, `no card ${str(body, 'card') ?? ''} in the demo backlog`)
     const why = state === 'declined' ? (str(body, 'why') ?? '') : ''
     this.requests = this.requests.map((x) => (x === r ? { ...r, state, card: card?.id ?? null, why } : x))
-    return ok({ requests: this.requests } satisfies RequestsAnswer)
+    return this.requestList()
   }
 
   /** Two requests become one, or (no `into`) one that was joined stands by itself again. */
@@ -448,7 +452,7 @@ export class DemoServer {
     } else {
       return fail(400, 'no such request')
     }
-    return ok({ requests: this.requests } satisfies RequestsAnswer)
+    return this.requestList()
   }
 
   private todoAction(body: unknown): Reply {

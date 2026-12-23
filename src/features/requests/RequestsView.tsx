@@ -7,10 +7,11 @@ import { errorText } from '../../lib/errors'
 import { resetText } from '../../lib/fmt'
 import { DataTable, type Column } from '../stats/DataTable'
 import { RequestDetail } from './RequestDetail'
+import { SkippedLines } from './SkippedLines'
 import { askedBy, stateText } from './requestText'
 import './requests.css'
 
-const columns = (now: number): Column<AgentRequest>[] => [
+const columns = (now: number, answered: boolean): Column<AgentRequest>[] => [
   { key: 'count', label: 'Asked', title: 'How many asked for the same', num: true, value: (r) => r.count },
   {
     key: 'text',
@@ -35,7 +36,8 @@ const columns = (now: number): Column<AgentRequest>[] => [
     ),
   },
   { key: 'last', label: 'Last asked', value: (r) => r.last, show: (r) => resetText(r.last, now) },
-  { key: 'state', label: 'State', value: stateText },
+  // the open ones are all new: a state says something only beside answered ones
+  ...(answered ? [{ key: 'state', label: 'State', value: stateText }] : []),
 ]
 
 /** What agents asked for, most asked first. A row opens to who asked, in their words, and to the answer. */
@@ -89,7 +91,7 @@ export function RequestsView({ shown, now }: { shown: boolean; now: number }) {
           <DataTable
             label="Requests"
             rows={answered ? all : open}
-            columns={columns(now)}
+            columns={columns(now, answered)}
             rowKey={(r) => r.id}
             initial={{ key: 'count', down: true }}
             detail={(r) => (
@@ -98,6 +100,7 @@ export function RequestsView({ shown, now }: { shown: boolean; now: number }) {
             detailName={(r) => r.text}
           />
           {!answered && open.length === 0 && <div className="sub">No open requests.</div>}
+          <SkippedLines lines={data.skipped ?? []} now={now} />
         </>
       )}
     </>

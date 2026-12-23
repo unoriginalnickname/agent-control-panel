@@ -25,6 +25,17 @@
 }
 .request-text {
   width: min(640px, 50vw);
+  /* a long one is cut; its row shows it whole, in the same place, when it is opened */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+tr:has(+ tr.detail) .request-text {
+  display: block;
+}
+tr:has(.request-text):has(+ tr.detail) td {
+  vertical-align: baseline; /* the button that closes it stays at the first line */
 }
 .request-by {
   width: min(240px, 20vw);
@@ -35,6 +46,13 @@
   max-width: 880px;
   padding: 4px 0 8px;
 }
+.requests-skipped {
+  margin-top: 12px;
+}
+.requests-skipped summary {
+  cursor: pointer;
+}
+.requests-skipped ul,
 .request-detail ul {
   display: grid;
   gap: 8px;
