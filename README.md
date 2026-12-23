@@ -50,11 +50,6 @@ A **card** is one task on the board, such as `TASK-49`.
 - **Drivers** (off by default): a driver is a long-running agent job that works through one card as a series of smaller
   jobs. Each shows its progress and any question it has for you; pause it, let it go on or finish it. The page shows them
   when the server's `/api/state` has a `drivers` list; to see them in the demo, put `VITE_DEMO_DRIVERS=1` in `.env.local`.
-
-  ![The Drivers panel: one driver asking a question, one paused](docs/drivers.png)
-
-  _A driver waiting for an answer, and a paused one._
-
 - **Accounts:** the usage each account has left, and which one is recommended. Each account has its own "planet", a small
   coloured 3D icon (drawn with the three.js graphics library) that marks its agents too. The header's **Warn under**
   setting (20% to start) marks accounts that are running low.
