@@ -48,18 +48,11 @@ export function spendRows(costs: Costs, slots: readonly AccountSlot[]): { accoun
   return { accounts, cards }
 }
 
-/**
- * Live work for the galaxy: an agent on a card circles its star in the account's colour; a running (or finishing)
- * driver rings it.
- */
-export function liveWork(state: HubState | null | undefined): { agents: GalaxyMark[]; drivers: GalaxyMark[] } {
+/** Live work for the galaxy: an agent on a card circles its star in the account's colour. */
+export function liveWork(state: HubState | null | undefined): GalaxyMark[] {
   const hexOf = new Map((state?.accounts?.slots ?? []).map((x) => [x.id, x.colour ?? DEFAULT_HEX]))
   const hex = (id: string | null | undefined) => (id ? hexOf.get(id) : undefined) ?? DEFAULT_HEX
-  const agents = Object.entries(state?.on_card ?? {}).flatMap(([n, list]) =>
+  return Object.entries(state?.on_card ?? {}).flatMap(([n, list]) =>
     list.map((x) => ({ card: Number(n), hex: hex(x.account) })),
   )
-  const drivers = (state?.drivers ?? [])
-    .filter((d) => d.state === 'running' || d.state === 'finishing')
-    .map((d) => ({ card: Number(d.card), hex: hex(d.account?.slot) }))
-  return { agents, drivers }
 }

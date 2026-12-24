@@ -40,8 +40,8 @@ export function Stats({ data, state, dark, folded, onFold }: StatsProps) {
       </aside>
     )
   }
-  const { agents, drivers } = liveWork(state)
-  const galaxy = dark && <Galaxy cards={data.cards} agents={agents} drivers={drivers} />
+  const agents = liveWork(state)
+  const galaxy = dark && <Galaxy cards={data.cards} agents={agents} />
   if (folded) {
     return (
       <aside className="bl-side" aria-label="Backlog stats">

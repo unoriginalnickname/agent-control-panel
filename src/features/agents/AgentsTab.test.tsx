@@ -20,10 +20,9 @@ const terminal: Plugin = {
 }
 
 function setup(over: Partial<AgentsTabProps> = {}) {
-  const server = fakeServer({ 'GET /api/drivers': { drivers: [] } })
+  const server = fakeServer({})
   const props: AgentsTabProps = {
     shown: true,
-    drivers: false,
     launchOptions: null,
     plugin: terminal,
     linkValues: { theme: 'dark' },
@@ -68,7 +67,6 @@ describe('AgentsTab with the terminal plug-in', () => {
     renderWithAccounts(
       <AgentsTab
         shown
-        drivers={false}
         launchOptions={null}
         plugin={{ ...terminal, running: false, start: 'terminal serve', why: 'nothing on its port' }}
         linkValues={{}}
@@ -104,17 +102,10 @@ describe('AgentsTab with the terminal plug-in', () => {
 describe('the row below the terminal', () => {
   const headings = () => screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)
 
-  it('has only the accounts when the server has no drivers, and does not ask for them', () => {
-    const { server } = setup({ drivers: false })
+  it('has the accounts, and asks the server for nothing', () => {
+    const { server } = setup()
     expect(headings()).toEqual(['Accounts'])
     expect(server.fetch).not.toHaveBeenCalled()
-  })
-
-  it('has the drivers beside the accounts when the server has them', async () => {
-    const { server } = setup({ drivers: true })
-    expect(await screen.findByText(/No driver is running/)).toBeInTheDocument()
-    expect(headings()).toEqual(['Drivers', 'Accounts'])
-    expect(server.fetch).toHaveBeenCalledWith('/api/drivers', expect.anything())
   })
 })
 

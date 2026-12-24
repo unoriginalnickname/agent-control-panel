@@ -2,10 +2,6 @@ import type {
   AgentRequest,
   CheckAnswer,
   Costs,
-  Driver,
-  DriverResult,
-  DriverOp,
-  DriversAnswer,
   HubState,
   LaunchOptions,
   LaunchResult,
@@ -78,8 +74,6 @@ const oneOf = <T extends string>(body: Body, key: string, options: readonly T[])
   options.find((o) => o === body[key])
 
 const SHEET_KINDS: readonly SheetKind[] = ['work', 'review', 'continue']
-const DRIVERS_OFF = 'drivers are off in this demo'
-const DRIVER_OPS: readonly DriverOp[] = ['start', 'pause', 'go', 'finish', 'yes', 'drop']
 const REQUEST_STATES: readonly RequestState[] = ['new', 'card', 'declined']
 const TODO_OPS: readonly TodoAction['op'][] = ['add', 'tick', 'move']
 
@@ -93,7 +87,6 @@ export class DemoServer {
   private readonly cards: DemoCard[]
   private todo: TodoList
   private requests: AgentRequest[]
-  private drivers: Driver[]
   private readonly terminal: DemoTerminal
   private readonly onCard: NonNullable<HubState['on_card']>
   private seen: number
@@ -104,8 +97,6 @@ export class DemoServer {
   constructor(
     now: number,
     private readonly base: string,
-    /** Drivers are off unless asked for; then the state names none and their routes answer 404. */
-    private readonly has: { drivers: boolean } = { drivers: false },
   ) {
     this.now = now
     this.seen = now
@@ -115,39 +106,10 @@ export class DemoServer {
     const working = this.cards.filter((c) => c.status === 'In Progress' && !c.waiting)
     const review = this.cards.find((c) => c.waiting)
     this.terminal = startTerminal(working, review)
-    const [a, b, c] = working
+    const [a, b] = working
     this.onCard = {}
     if (a) this.onCard[String(a.n)] = [{ account: 'ember', kind: 'work', at: stampOf(now - 26 * MINUTE), tab: '2' }]
     if (b) this.onCard[String(b.n)] = [{ account: 'tide', kind: 'work', at: stampOf(now - 18 * MINUTE), tab: '3' }]
-    this.drivers = [
-      ...(c ? [this.driver(c.n, 'running', 'nova', 3, 7, true)] : []),
-      this.driver(this.cards.find((x) => x.status === 'Blocked')?.n ?? 1, 'paused', 'tide', 2, 5, false),
-      this.driver(this.cards.filter((x) => !x.open).at(-1)?.n ?? 2, 'done', 'ember', 6, 6, false),
-    ]
-  }
-
-  private driver(n: number, state: Driver['state'], slot: string, done: number, total: number, ask: boolean): Driver {
-    const card = String(n)
-    return {
-      card,
-      id: `TASK-${card}`,
-      state,
-      jobs: { done, total },
-      account: { slot },
-      pause:
-        state === 'paused' ? { at: stampOf(this.now - 50 * MINUTE), why: 'waiting on the API rate-limit fix' } : null,
-      decisions: ask
-        ? [
-            {
-              card,
-              kind: 'full_live',
-              job: 'j4',
-              at: stampOf(this.now - 7 * MINUTE),
-              text: 'Job 4 wants the full end-to-end suite (about 25 minutes). May it run?',
-            },
-          ]
-        : [],
-    }
   }
 
   /** The bridge the stand-in plug-in pages read (see bridge.ts). */
@@ -196,9 +158,6 @@ export class DemoServer {
         return ok({ runs: demoTests(this.now, Date.now(), this.base) } satisfies TestsAnswer)
       case 'GET /api/requests':
         return this.requestList()
-      case 'GET /api/drivers':
-        if (!this.has.drivers) return fail(404, DRIVERS_OFF)
-        return ok({ drivers: this.drivers } satisfies DriversAnswer)
       case 'GET /api/check':
         return ok(this.check())
       case 'POST /api/todo':
@@ -209,9 +168,6 @@ export class DemoServer {
         return this.launch(body)
       case 'POST /api/login':
         return this.login(body)
-      case 'POST /api/driver':
-        if (!this.has.drivers) return fail(404, DRIVERS_OFF)
-        return this.driverAction(body)
       case 'POST /api/refresh-usage':
         this.seen = Date.now()
         return ok({ failed: {} } satisfies RefreshUsageResult)
@@ -232,15 +188,6 @@ export class DemoServer {
       now: new Date().toISOString(),
       recommended: { id: RECOMMENDED },
       accounts: { slots, everyday: EVERYDAY },
-      ...(this.has.drivers && {
-        drivers: this.drivers.map((d) => ({
-          card: d.card,
-          id: d.id,
-          state: d.state,
-          account: d.account,
-          decisions: d.decisions.length,
-        })),
-      }),
       backlog: { tiles },
       todo_now: this.todo.parts.find((p) => p.name === 'Now')?.items ?? [],
       on_card: this.onCard,
@@ -380,37 +327,6 @@ export class DemoServer {
       account: a.id,
       email: `${a.id}@example.com`,
     } satisfies LoginResult)
-  }
-
-  private driverAction(body: unknown): Reply {
-    if (!isRecord(body)) return fail(400, 'expected a JSON object')
-    const card = cardField(body) ?? ''
-    const op = oneOf(body, 'op', DRIVER_OPS)
-    if (!op) return fail(400, 'no op')
-    const account = str(body, 'account')
-    if (op === 'start') {
-      if (this.drivers.some((d) => d.card === card && d.state !== 'done')) return fail(409, `TASK-${card} has a driver`)
-      this.drivers.unshift(this.driver(Number(card), 'running', account ?? RECOMMENDED, 0, 4, false))
-      return ok({ ok: true, op, card, id: `TASK-${card}`, account } satisfies DriverResult)
-    }
-    const d = this.drivers.find((x) => x.card === card)
-    if (!d) return fail(404, `no driver on TASK-${card}`)
-    if (op === 'pause') {
-      const why = str(body, 'why')
-      if (!why) return fail(400, 'a pause needs a reason')
-      d.state = 'paused'
-      d.pause = { at: stampOf(Date.now()), why }
-    } else if (op === 'go') {
-      d.state = 'running'
-      d.pause = null
-    } else if (op === 'finish') {
-      d.state = 'finishing'
-    } else {
-      // yes / drop answer a decision
-      const job = str(body, 'job')
-      d.decisions = d.decisions.filter((x) => x.job !== job)
-    }
-    return ok({ ok: true, op, card, id: d.id, output: `${op}: done` } satisfies DriverResult)
   }
 
   private requestList(): Reply {

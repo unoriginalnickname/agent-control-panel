@@ -1,15 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import manifest from '../../public/demo/example-plugin/plugin.json'
-import type {
-  Backlog,
-  DriversAnswer,
-  HubState,
-  LaunchOptions,
-  LaunchResult,
-  PluginsAnswer,
-  SheetDraft,
-  TodoList,
-} from '../api/types'
+import type { Backlog, HubState, LaunchOptions, LaunchResult, PluginsAnswer, SheetDraft, TodoList } from '../api/types'
 import type { DemoTab } from './bridge'
 import { ACCOUNTS, RECOMMENDED } from './data/accounts'
 import { DemoServer } from './server'
@@ -18,7 +9,6 @@ const NOW = new Date('2026-03-14T12:00:00').getTime()
 const BASE = 'https://demo.example/app/'
 
 const make = () => new DemoServer(NOW, BASE)
-const makeWithDrivers = () => new DemoServer(NOW, BASE, { drivers: true })
 const get = (s: DemoServer, path: string): unknown => {
   const r = s.handle('GET', path, undefined)
   expect(r.status).toBe(200)
@@ -179,56 +169,6 @@ describe('login', () => {
     expect(post(s, '/api/login', { account: 'tide' }).body).toMatchObject({ ok: true, account: 'tide' })
     expect(s.bridge().terminal().tabs.at(-1)?.name).toBe('log in Tide')
     expect(post(s, '/api/login', { account: 'nobody' }).status).toBe(400)
-  })
-})
-
-describe('drivers', () => {
-  const drivers = (s: DemoServer) => (get(s, '/api/drivers') as DriversAnswer).drivers
-  const asking = (s: DemoServer) => {
-    const d = drivers(s).find((x) => x.decisions.length > 0)
-    if (!d) throw new Error('the demo starts with a driver that asks')
-    return d
-  }
-
-  it('are off by default: not in the state, and both routes answer 404', () => {
-    const s = make()
-    expect(get(s, '/api/state')).not.toHaveProperty('drivers')
-    expect(s.handle('GET', '/api/drivers', undefined).status).toBe(404)
-    expect(post(s, '/api/driver', { card: 150, op: 'start', account: 'tide' }).status).toBe(404)
-    expect(get(makeWithDrivers(), '/api/state')).toHaveProperty('drivers')
-  })
-
-  it('pauses with a reason and goes again', () => {
-    const s = makeWithDrivers()
-    const { card } = asking(s)
-    expect(post(s, '/api/driver', { card, op: 'pause' }).status).toBe(400)
-    expect(post(s, '/api/driver', { card, op: 'pause', why: 'lunch' }).status).toBe(200)
-    expect(drivers(s).find((d) => d.card === card)).toMatchObject({ state: 'paused', pause: { why: 'lunch' } })
-    post(s, '/api/driver', { card, op: 'go' })
-    expect(drivers(s).find((d) => d.card === card)).toMatchObject({ state: 'running', pause: null })
-  })
-
-  it('answering a decision removes it', () => {
-    const s = makeWithDrivers()
-    const d = asking(s)
-    post(s, '/api/driver', { card: d.card, op: 'yes', job: d.decisions[0]?.job })
-    expect(drivers(s).find((x) => x.card === d.card)?.decisions).toEqual([])
-  })
-
-  it('starts a driver once per card and refuses unknown cards and ops', () => {
-    const s = makeWithDrivers()
-    expect(post(s, '/api/driver', { card: 150, op: 'start', account: 'tide' }).status).toBe(200)
-    expect(drivers(s)[0]).toMatchObject({ card: '150', state: 'running' })
-    expect(post(s, '/api/driver', { card: 150, op: 'start' }).status).toBe(409)
-    expect(post(s, '/api/driver', { card: 151, op: 'go' }).status).toBe(404)
-    expect(post(s, '/api/driver', { card: 150 }).status).toBe(400)
-  })
-
-  it('refuses an op it does not know, and a reason that is not text', () => {
-    const s = makeWithDrivers()
-    const { card } = asking(s)
-    expect(errorOf(post(s, '/api/driver', { card, op: 'explode' }).body)).toBe('no op')
-    expect(post(s, '/api/driver', { card, op: 'pause', why: 42 }).status).toBe(400)
   })
 })
 

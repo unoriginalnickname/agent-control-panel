@@ -4,7 +4,6 @@ import type { LaunchOptions, Plugin } from '../../api/types'
 import { framedPage } from '../../lib/watch'
 import { AccountRows } from '../accounts/AccountRows'
 import { useAccounts } from '../accounts/AccountsContext'
-import { Drivers } from '../drivers/Drivers'
 import { NewAgentDialog } from './NewAgentDialog'
 import { TerminalDropZone, type Box } from './TerminalDropZone'
 import { TerminalOff } from './TerminalOff'
@@ -16,8 +15,6 @@ import { useTerminal } from './useTerminal'
 export interface AgentsTabProps {
   /** Whether the Agents tab is the one on screen. */
   shown: boolean
-  /** Whether the server has drivers; without them the accounts have the row below the terminal to themselves. */
-  drivers: boolean
   launchOptions: LaunchOptions | null
   plugin: Plugin | undefined
   /** What the terminal page is kept told (accounts, theme). */
@@ -30,11 +27,10 @@ export interface AgentsTabProps {
 
 /**
  * The Agents tab: the workspace fills the width (the agent list beside the terminal plug-in; the list's + opens New
- * agent over it). Below it, one row per account with every detail and Log in, with the drivers beside them when the server has any.
+ * agent over it). Below it, one row per account with every detail and Log in.
  */
 export function AgentsTab({
   shown,
-  drivers,
   launchOptions,
   plugin,
   linkValues,
@@ -51,7 +47,7 @@ export function AgentsTab({
   const page = plugin?.running && plugin.page ? framedPage(plugin.page) : null
   const tree = page ? terminal.tree : null
 
-  // opening the tab shows the workspace (it is at the top; drivers and accounts are below it)
+  // opening the tab shows the workspace (it is at the top; the accounts are below it)
   useEffect(() => {
     if (shown) window.scrollTo({ top: 0 })
   }, [shown])
@@ -136,10 +132,7 @@ export function AgentsTab({
         )}
         {notice && <Toast notice={notice} onDismiss={dismiss} />}
       </section>
-      <div className="below">
-        {drivers && <Drivers shown={shown} />}
-        <AccountRows onNotice={onNotice} />
-      </div>
+      <AccountRows onNotice={onNotice} />
     </div>
   )
 }

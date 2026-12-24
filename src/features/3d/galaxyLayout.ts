@@ -67,7 +67,7 @@ export function dustPoints(count = 1400): Vec3[] {
   return out
 }
 
-/** Live work in the galaxy: an agent on a card, or a running driver, in its account's colour. */
+/** Live work in the galaxy: an agent on a card, in its account's colour. */
 export interface GalaxyMark {
   card: number
   hex: string
@@ -111,12 +111,10 @@ export function orbitAt(s: Satellite, t: number): Vec3 {
 export interface GalaxyInput {
   cards: { n: number; group: GalaxyGroup }[]
   agents: GalaxyMark[]
-  drivers: GalaxyMark[]
 }
 
 /** The cards as the scene needs them (a stable input: only what changes the picture). */
 export const galaxyInput = (
   cards: readonly { n: number; open: boolean; status: string; waiting: boolean }[],
   agents: GalaxyMark[],
-  drivers: GalaxyMark[],
-): GalaxyInput => ({ cards: cards.map((c) => ({ n: c.n, group: galaxyGroup(c) })), agents, drivers })
+): GalaxyInput => ({ cards: cards.map((c) => ({ n: c.n, group: galaxyGroup(c) })), agents })

@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import type { Notice } from '../../lib/notice'
-import type { DriverResult, LaunchResult, SheetDraft, SheetRequest } from '../../api/types'
+import type { LaunchResult, SheetDraft, SheetRequest } from '../../api/types'
 import { ChangeStatus } from '../../components/ChangeStatus'
 import { Sheet } from '../../components/Sheet'
 import { Status } from '../../components/Status'
 import { useApi } from '../../hooks/useApi'
-import { useChange, type Outcome } from '../../hooks/useChange'
+import { useChange } from '../../hooks/useChange'
 import { money, plural, splitTitle, whoText } from '../../lib/fmt'
 import { AccountOptions } from '../accounts/AccountOptions'
 import { AccountPick } from '../accounts/AccountPick'
@@ -18,20 +18,17 @@ type Field = 'account' | 'profile' | 'folder' | 'message'
 export interface StartSheetProps {
   request: SheetRequest
   now: number
-  /** Whether the server has drivers: only then can a work card start one. */
-  drivers: boolean
   onClose: () => void
   onStarted: (n: Notice) => void
 }
 
 /**
  * The Start sheet: work on a card, review it, or continue from a handoff. The server drafts it (recommended account,
- * folder, a first message the owner may edit, who is on the card already); Start agent posts it. On a work card of the
- * first board (its cards are bare numbers) it can start the card's driver instead, when the server has drivers: they run
- * no other board's cards. A start is known by what the sheet is for (its draft's address), so a sheet that is closed and
- * opened again while its start is still coming says so, and only that sheet closes when it is there.
+ * folder, a first message the owner may edit, who is on the card already); Start agent posts it. A start is known by
+ * what the sheet is for (its draft's address), so a sheet that is closed and opened again while its start is still coming
+ * says so, and only that sheet closes when it is there.
  */
-export function StartSheet({ request, now, drivers, onClose, onStarted }: StartSheetProps) {
+export function StartSheet({ request, now, onClose, onStarted }: StartSheetProps) {
   const { looks, costs } = useAccounts()
   const { data, error } = useApi<SheetDraft>(draftUrl(request), 0)
   const [edits, setEdits] = useState<Partial<Record<Field, string>>>({})
@@ -46,17 +43,6 @@ export function StartSheet({ request, now, drivers, onClose, onStarted }: StartS
   const kind = data?.kind ?? request.kind
   const spent = cardSpend(costs, data?.card)
 
-  const tell = <T,>(r: Outcome<T> | null, said: (answer: T) => Notice) => {
-    if (r?.ok) onStarted(said(r.answer))
-    else if (r && !r.seen) onStarted({ error: true, text: `${name} was not started: ${r.problem}` })
-  }
-  const startDriver = async () => {
-    if (!data) return
-    const body = { card: data.card, op: 'start', account: field('account') }
-    tell(await change.run<DriverResult>('/api/driver', body), (r) => ({
-      text: `Driver started on ${r.id} (${r.account ?? ''}).`,
-    }))
-  }
   const start = async () => {
     if (!data) return
     const body = {
@@ -69,10 +55,13 @@ export function StartSheet({ request, now, drivers, onClose, onStarted }: StartS
       profile: field('profile'),
       folder: field('folder'),
     }
-    tell(await change.run<LaunchResult>('/api/launch', body), (r) => ({
-      text: `Started "${r.name}" in Agent terminals. The card shows it while it runs.`,
-      tab: r.tab,
-    }))
+    const r = await change.run<LaunchResult>('/api/launch', body)
+    if (r?.ok) {
+      const text = `Started "${r.answer.name}" in Agent terminals. The card shows it while it runs.`
+      onStarted({ text, tab: r.answer.tab })
+    } else if (r && !r.seen) {
+      onStarted({ error: true, text: `${name} was not started: ${r.problem}` })
+    }
   }
 
   return (
@@ -147,17 +136,6 @@ export function StartSheet({ request, now, drivers, onClose, onStarted }: StartS
           </label>
           <ChangeStatus change={change} waiting={STILL_COMING} />
           <div className="sheet-actions">
-            {drivers && data.kind === 'work' && typeof data.card === 'number' && (
-              <button
-                type="button"
-                className="btn ghost"
-                disabled={change.busy}
-                title="Runs the card's driver with the chosen account"
-                onClick={() => void startDriver()}
-              >
-                Start driver instead
-              </button>
-            )}
             <span className="grow-r" />
             <button type="button" className="btn ghost" onClick={onClose}>
               Cancel

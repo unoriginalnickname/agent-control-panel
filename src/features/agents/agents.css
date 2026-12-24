@@ -1,5 +1,5 @@
 /* The Agents tab: the terminal workspace and what sits below it. */
-/* the Agents tab: the terminal workspace pinned to the window height, drivers and accounts below it */
+/* the Agents tab: the terminal workspace pinned to the window height, the accounts below it */
 .agents-tab {
   display: flex;
   flex-direction: column;
@@ -29,21 +29,6 @@
   box-shadow:
     0 0 0 1px color-mix(in srgb, var(--acc) 10%, transparent),
     0 18px 60px -30px var(--acc);
-}
-/* below the workspace: the drivers beside the accounts (one column when narrow); the accounts alone fill the row */
-.below {
-  display: grid;
-  grid-template-columns: minmax(300px, 400px) minmax(0, 1fr);
-  gap: 20px;
-  align-items: start;
-}
-.below > :only-child {
-  grid-column: 1 / -1;
-}
-@media (max-width: 1100px) {
-  .below {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 @media (max-width: 960px) {
   .term {

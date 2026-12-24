@@ -20,8 +20,7 @@ const TRAIL = 28
 /**
  * Draws the backlog galaxy into `canvas` until the returned function is called (which also gives the WebGL context
  * back at once: a page may keep only ~16). Returns null when the browser has no WebGL.
- * Every agent on a card is a small satellite in its account's colour circling that card's star with a fading trail;
- * a running driver is a slow ring of light around its card.
+ * Every agent on a card is a small satellite in its account's colour circling that card's star with a fading trail.
  */
 export function startGalaxy(canvas: HTMLCanvasElement, input: GalaxyInput): (() => void) | null {
   let renderer: THREE.WebGLRenderer
@@ -92,17 +91,6 @@ export function startGalaxy(canvas: HTMLCanvasElement, input: GalaxyInput): (() 
     return { s, head, pos, posAttr, filled: false }
   })
 
-  const halos = input.drivers.flatMap((d) => {
-    const at = where.get(d.card)
-    if (!at) return []
-    const mat = new THREE.MeshBasicMaterial({ color: d.hex, opacity: 0.85, ...additive })
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.018, 6, 64), mat)
-    ring.position.set(...at)
-    ring.rotation.x = Math.PI / 2.4
-    galaxy.add(ring)
-    return [{ ring, mat }]
-  })
-
   const reduce = prefersReducedMotion()
   const t0 = performance.now()
   camera.position.set(0, 7.5, 12.5)
@@ -131,10 +119,6 @@ export function startGalaxy(canvas: HTMLCanvasElement, input: GalaxyInput): (() 
         sat.pos.set(p, 0)
       }
       sat.posAttr.needsUpdate = true
-    }
-    for (const h of halos) {
-      h.ring.rotation.z = t * 0.6
-      h.mat.opacity = 0.55 + 0.3 * Math.sin(t * 1.7)
     }
     renderer.render(scene, camera)
   }

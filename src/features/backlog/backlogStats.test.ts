@@ -40,34 +40,17 @@ describe('spendRows', () => {
 })
 
 describe('liveWork', () => {
-  it('colours agents and running drivers by their account', () => {
+  it('colours agents by their account', () => {
     const st = state({
       on_card: { '12': [{ account: 'a1' }, { account: 'zz' }] },
-      drivers: [
-        { card: '12', id: 'TASK-12', state: 'running', account: { slot: 'a1' }, decisions: 0 },
-        { card: '13', id: 'TASK-13', state: 'paused', account: { slot: 'a1' }, decisions: 0 },
-        { card: '14', id: 'TASK-14', state: 'finishing', account: null, decisions: 0 },
-      ],
       accounts: { slots: [slot()] },
     })
-    expect(liveWork(st)).toEqual({
-      agents: [
-        { card: 12, hex: '#a885f5' },
-        { card: 12, hex: DEFAULT_HEX },
-      ],
-      drivers: [
-        { card: 12, hex: '#a885f5' },
-        { card: 14, hex: DEFAULT_HEX },
-      ],
-    })
+    expect(liveWork(st)).toEqual([
+      { card: 12, hex: '#a885f5' },
+      { card: 12, hex: DEFAULT_HEX },
+    ])
   })
   it('is empty without a state', () => {
-    expect(liveWork(null)).toEqual({ agents: [], drivers: [] })
-  })
-
-  it('marks only the agents when the server has no drivers', () => {
-    const work = liveWork({ recommended: null, on_card: { '7': [{ account: null }] } })
-    expect(work.agents).toHaveLength(1)
-    expect(work.drivers).toEqual([])
+    expect(liveWork(null)).toEqual([])
   })
 })

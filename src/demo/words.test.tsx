@@ -7,7 +7,7 @@ import type { Backlog, TodoList } from '../api/types'
 import { App } from '../app/App'
 import { DemoServer } from './server'
 
-/** With drivers off (the default) nothing the demo shows may name them: not a part, not a line of made-up data. */
+/** Nothing the demo shows may name a driver: not a part, not a line of made-up data. */
 const WORD = /.{0,60}driver.{0,60}/gi
 const named = (text: string): string[] => text.match(WORD) ?? []
 
@@ -117,5 +117,4 @@ it('names no driver on any tab of the page', async () => {
   look('Example plug-in')
 
   expect(shown).toEqual([])
-  expect(fetch.mock.calls.filter(([url]) => url.startsWith('/api/driver'))).toEqual([])
 })

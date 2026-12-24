@@ -1,6 +1,6 @@
 /**
  * The hub server's JSON API, as the page uses it. server.py (and the modules it calls: launch.py, backlog.py,
- * board.py, costs.py, drivers.py, sessions.py) is the source of truth; these types describe what it answers.
+ * board.py, costs.py, sessions.py) is the source of truth; these types describe what it answers.
  * Fields the page never reads are left out, so a server-side addition never breaks the build.
  */
 
@@ -71,25 +71,6 @@ export interface BacklogTiles {
   checks_ticked_pct: number | null
 }
 
-/** Where a driver runs: a slot, or the everyday login (`slot: null`). */
-export interface DriverAccount {
-  slot: string | null
-  label?: string
-  everyday?: boolean
-}
-
-export type DriverState = 'running' | 'paused' | 'finishing' | 'idle' | 'done'
-
-/** A driver as /api/state lists it (decisions only counted). */
-export interface DriverSummary {
-  card: string
-  /** The card as the server names it (`'TASK-12'`); the page writes no prefix of its own. */
-  id: string
-  state: DriverState
-  account?: DriverAccount | null
-  decisions: number
-}
-
 /** An agent session working on a card. */
 export interface CardSession {
   account: string | null
@@ -103,8 +84,6 @@ export interface HubState {
   now?: string
   recommended: { id: string } | null
   accounts?: AccountsStatus
-  /** Left out by a server that has no drivers (or has them off): the page then shows nothing of them. */
-  drivers?: DriverSummary[]
   /** `tiles`: the first board's numbers; `other`: the second board's counts. */
   backlog?: {
     tiles?: Partial<BacklogTiles>
@@ -194,25 +173,6 @@ export interface LoginResult {
   email?: string
 }
 
-export type DriverOp = 'start' | 'pause' | 'go' | 'finish' | 'yes' | 'drop'
-
-export interface DriverRequest {
-  card: string | number
-  op: DriverOp
-  job?: string
-  why?: string
-  account?: string
-}
-
-export interface DriverResult {
-  ok: true
-  op: DriverOp
-  card: string
-  id: string
-  output?: string
-  account?: string
-}
-
 export interface PickFolderResult {
   folder: string | null
   busy?: boolean
@@ -221,39 +181,6 @@ export interface PickFolderResult {
 export interface RefreshUsageResult {
   /** `{ slot id: why it gave no numbers }` */
   failed: Record<string, string>
-}
-
-// ---------------------------------------------------------------------------------------------------------------
-// GET /api/drivers
-// ---------------------------------------------------------------------------------------------------------------
-
-export type DecisionKind = 'full_live' | 'parked' | (string & {})
-
-export interface DriverDecision {
-  card: string
-  kind: DecisionKind
-  text: string
-  at?: string | null
-  job?: string | null
-}
-
-export interface DriverJobs {
-  done: number
-  total: number
-}
-
-export interface Driver {
-  card: string
-  id: string
-  state: DriverState
-  pause: { at: string; why: string; by?: string } | null
-  jobs: DriverJobs
-  account: DriverAccount | null
-  decisions: DriverDecision[]
-}
-
-export interface DriversAnswer {
-  drivers: Driver[]
 }
 
 // ---------------------------------------------------------------------------------------------------------------

@@ -23,26 +23,21 @@ const draft: SheetDraft = {
   on_card: [{ label: 'Borealis', account: 'a2', at: '2026-03-14 09:00:00' }],
 }
 
-function setup(answer: unknown = draft, drivers = true) {
+function setup(answer: unknown = draft) {
   const server = fakeServer({
     'GET /api/launch': answer,
     'POST /api/launch': { ok: true, tab: 't1', name: 'login-fix', account: 'a1' },
-    'POST /api/driver': { ok: true, op: 'start', card: '42', id: 'TASK-42', account: 'a1' },
   })
   const props = { onClose: vi.fn(), onStarted: vi.fn() }
   const costs = { cards: [{ card: 42, id: 'TASK-42', usd: 12.5, usd_week: 2, sessions: 3 }] }
-  renderWithAccounts(
-    <StartSheet request={{ card: 42, kind: 'work' }} now={NOW} drivers={drivers} {...props} />,
-    accounts({ costs }),
-  )
+  renderWithAccounts(<StartSheet request={{ card: 42, kind: 'work' }} now={NOW} {...props} />, accounts({ costs }))
   return { server, ...props, user: userEvent.setup() }
 }
 
 describe('StartSheet', () => {
-  it('names a card of another board by its id and offers it no driver', async () => {
+  it('names a card of another board by its id', async () => {
     setup({ ...draft, card: 'ASK-8', card_id: 'ASK-8', title: 'BOARD-SPACE: the board is narrow' })
     expect(await screen.findByRole('heading', { name: 'ASK-8 BOARD-SPACE' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Start driver instead' })).not.toBeInTheDocument()
   })
 
   it('shows the server draft: the card, its spend and who is on it', async () => {
@@ -98,28 +93,13 @@ describe('StartSheet', () => {
     })
   })
 
-  it('can start the card driver instead', async () => {
-    const { server, user, onStarted } = setup()
-    await user.click(await screen.findByRole('button', { name: 'Start driver instead' }))
-    await waitFor(() => {
-      expect(onStarted).toHaveBeenCalledWith({ text: 'Driver started on TASK-42 (a1).' })
-    })
-    expect(server.posts).toEqual([['/api/driver', { card: 42, op: 'start', account: 'a1' }]])
-  })
-
-  it('offers no driver when the server has none', async () => {
-    setup(draft, false)
-    expect(await screen.findByRole('button', { name: 'Start agent' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /driver/i })).not.toBeInTheDocument()
-  })
-
   it.each([
     [{ card: 42, kind: 'work' as const }, 'Card 42', 'Reading the card…'],
     [{ card: 'ASK-8', kind: 'review' as const }, 'ASK-8', 'Reading the card…'],
     [{ handoff: 'h1' }, 'Handoff', 'Reading the handoff…'],
   ])('says what it is loading until the draft is in: %o', (request, heading, reading) => {
     fakeServer({ 'GET /api/launch': () => new Promise(() => undefined) })
-    renderWithAccounts(<StartSheet request={request} now={NOW} drivers={false} onClose={vi.fn()} onStarted={vi.fn()} />)
+    renderWithAccounts(<StartSheet request={request} now={NOW} onClose={vi.fn()} onStarted={vi.fn()} />)
     expect(screen.getByRole('heading')).toHaveTextContent(new RegExp(`^${heading}$`))
     expect(screen.getByText(reading)).toBeInTheDocument()
   })
