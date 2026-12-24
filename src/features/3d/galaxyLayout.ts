@@ -1,4 +1,4 @@
-import { LOOK, PARKED, PLANNED, REVIEW, WORKING } from '../../api/columns'
+import { LOOK, PARKED, REVIEW, WORKING } from '../../api/columns'
 import type { BacklogCard } from '../../api/types'
 import { seeded } from './seeded'
 
@@ -8,7 +8,7 @@ export type GalaxyGroup = 'waiting' | 'progress' | 'planned' | 'hold' | 'closed'
 export const GALAXY: readonly { key: GalaxyGroup; label: string; hex: string }[] = [
   { key: 'waiting', label: LOOK, hex: '#ff9a3c' },
   { key: 'progress', label: 'In progress', hex: '#6dfc9b' },
-  { key: 'planned', label: PLANNED, hex: '#e8f4ff' },
+  { key: 'planned', label: 'Not started', hex: '#e8f4ff' },
   { key: 'hold', label: PARKED, hex: '#5a6b78' },
   { key: 'closed', label: 'Closed', hex: '#2f6f9a' },
 ]

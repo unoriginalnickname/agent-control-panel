@@ -30,7 +30,7 @@ export function Summary({
       <Item group="waiting" n={tiles.your_look} text={LOOK.toLowerCase()} warn />
       <Item group="progress" n={tiles.agent_review} text={REVIEW.toLowerCase()} />
       <Item group="progress" n={tiles.in_progress} text="in progress" />
-      <Item group="planned" n={counts.planned ?? 0} text="planned" />
+      <Item group="planned" n={counts.planned ?? 0} text="not started" />
       <Item group="hold" n={tiles.parked} text={PARKED.toLowerCase()} />
       <span className="it">
         <i className="dot" style={{ background: groupHex('closed') }} />
