@@ -1,4 +1,4 @@
-import type { AccountSlot, CheckAnswer, HubState } from '../src/api/types'
+import type { AccountSlot, CheckAnswer, HubState, TestRun } from '../src/api/types'
 import type { AccountLook } from '../src/features/accounts/accountView'
 import type { TermTab } from '../src/features/plugins/messages'
 
@@ -54,4 +54,20 @@ export function check(over: Partial<CheckAnswer> = {}): CheckAnswer {
 
 export function tab(id: string, over: Partial<TermTab> = {}): TermTab {
   return { id, name: `agent ${id}`, account: 'a1', alive: true, ...over }
+}
+
+export function testRun(over: Partial<TestRun> = {}): TestRun {
+  return {
+    id: 'r1',
+    name: 'Test group soup',
+    card: 'TASK-7',
+    title: 'SOUP - a soup for Monday',
+    result: 'pass',
+    at: new Date(NOW).toISOString(),
+    seconds: 95,
+    fail: '',
+    pictures: true,
+    page: 'https://tests.example/r1/review.html',
+    ...over,
+  }
 }

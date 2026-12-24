@@ -41,6 +41,7 @@ describe('routes', () => {
       '/api/check',
       '/api/agent-stats',
       '/api/requests',
+      '/api/tests',
     ]) {
       expect(s.handle('GET', path, undefined).status, path).toBe(200)
     }

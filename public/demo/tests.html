@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Test results (demo stand-in)</title>
+    <link rel="icon" href="data:," />
+    <style>
+      body {
+        margin: 0;
+        padding: 20px 24px;
+        background: #0b1118;
+        color: #dce7f1;
+        font:
+          14px/1.5 Inter,
+          system-ui,
+          sans-serif;
+      }
+      h1 {
+        margin: 0 0 4px;
+        font-size: 18px;
+      }
+      p {
+        margin: 0 0 16px;
+        color: #8597a8;
+      }
+      ul {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+        gap: 12px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      li {
+        padding: 12px;
+        border: 1px solid #213041;
+        border-radius: 10px;
+        background: #152130;
+      }
+      svg {
+        display: block;
+        width: 100%;
+        margin-bottom: 8px;
+        border-radius: 6px;
+        background: #101923;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Test results</h1>
+    <p>This page is the demo's stand-in for the result page of a test run: each step with its picture.</p>
+    <ul>
+      <li>
+        <svg viewBox="0 0 240 120" role="img" aria-label="The list with three things on it">
+          <path d="M24 32h120M24 60h160M24 88h90" stroke="#6dfc9b" stroke-width="8" stroke-linecap="round" />
+        </svg>
+        The list opens with three things on it
+      </li>
+      <li>
+        <svg viewBox="0 0 240 120" role="img" aria-label="The list with one thing ticked">
+          <path d="M24 32h120M24 88h90" stroke="#6dfc9b" stroke-width="8" stroke-linecap="round" />
+          <path d="M24 60h160" stroke="#33485c" stroke-width="8" stroke-linecap="round" />
+        </svg>
+        A ticked thing turns grey
+      </li>
+      <li>
+        <svg viewBox="0 0 240 120" role="img" aria-label="Two jars with a label">
+          <path d="M50 30h50v70H50zM140 30h50v70h-50z" fill="none" stroke="#8597a8" stroke-width="4" />
+          <path d="M56 62h38M146 62h38" stroke="#ff9a3c" stroke-width="10" />
+        </svg>
+        Every jar has its label
+      </li>
+    </ul>
+  </body>
+</html>

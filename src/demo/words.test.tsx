@@ -39,7 +39,17 @@ it('names no driver in any answer, on any card, nor in what a started agent prin
     said.push(...named(JSON.stringify(r.body)).map((line) => `${method} ${path}: ${line}`))
     return r.body
   }
-  for (const route of ['state', 'plugins', 'launch', 'board', 'todo', 'costs', 'check', 'agent-stats?days=30']) {
+  for (const route of [
+    'state',
+    'plugins',
+    'launch',
+    'board',
+    'todo',
+    'costs',
+    'check',
+    'agent-stats?days=30',
+    'tests',
+  ]) {
     ask('GET', `/api/${route}`)
   }
   const { cards } = ask('GET', '/api/backlog') as Backlog
@@ -96,6 +106,9 @@ it('names no driver on any tab of the page', async () => {
   const first = (s.handle('GET', '/api/todo', undefined).body as TodoList).parts[0]?.items[0]?.text ?? ''
   await screen.findByText(first)
   look('To-do')
+  await user.click(screen.getByRole('button', { name: /^Tests/ }))
+  await screen.findByTitle(/^Result page/)
+  look('Tests')
   await user.click(screen.getByRole('button', { name: 'Stats' }))
   await screen.findByRole('table')
   look('Stats')

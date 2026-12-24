@@ -495,6 +495,36 @@ export type RequestChange =
   { id: string; state: RequestState; card?: string; why?: string } | { id: string; same: string | null }
 
 // ---------------------------------------------------------------------------------------------------------------
+// GET /api/tests
+// ---------------------------------------------------------------------------------------------------------------
+
+/** One run of tests, as the server's record of runs has it. */
+export interface TestRun {
+  id: string
+  /** What ran, in words. */
+  name: string
+  /** The card whose work was tested (`'TASK-7'`), with its title; null and '' when it cannot be told. */
+  card: string | null
+  title: string
+  /** `stopped`: it ended without a result. */
+  result: 'running' | 'pass' | 'fail' | 'stopped'
+  /** When it started (ISO), and how long it took (null while it runs or when it was stopped). */
+  at: string
+  seconds: number | null
+  /** The first thing that failed, in words; '' when nothing did. */
+  fail: string
+  /** This kind of run makes a page with pictures. */
+  pictures: boolean
+  /** That page (absolute URL); null while there is none. It renews itself while the run goes. */
+  page: string | null
+}
+
+/** The newest runs, the newest start first. */
+export interface TestsAnswer {
+  runs: TestRun[]
+}
+
+// ---------------------------------------------------------------------------------------------------------------
 // GET /api/plugins
 // ---------------------------------------------------------------------------------------------------------------
 

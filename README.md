@@ -70,6 +70,9 @@ A **card** is one task on the board, such as `TASK-49`.
 
   _The four parts of the list._
 
+- **Tests:** the newest test runs, which card each belongs to and how it ended, with the picked run's own result page
+  under the list. A run that starts is announced once, in a small notice that never takes the keyboard.
+
 - **Plug-ins:** separate web pages shown inside the panel. The terminals are one
   ([`public/demo/terminal.html`](public/demo/terminal.html)), and the Example plug-in tab is another
   ([`public/demo/example-plugin/`](public/demo/example-plugin/)).
@@ -86,6 +89,7 @@ usage. That server is not in this repository, so the demo stands in for it:
 | A board of project cards    | 200 invented cards for an invented recipe app, from a seeded random          |
 | Accounts and their usage    | Three made-up accounts with invented usage                                   |
 | Starting an agent           | Adds a scripted terminal tab; nothing runs                                   |
+| Test runs and their pages   | Invented runs, one page: [`public/demo/tests.html`](public/demo/tests.html)  |
 | Plug-ins the server reports | The terminals and the [example plug-in](public/demo/example-plugin/)         |
 
 The data is generated from a fixed seed, so every visit looks the same, and dates are relative to today, so it never

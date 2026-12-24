@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { slot, state } from '../../test/fixtures'
+import { slot, state, testRun } from '../../test/fixtures'
 import type { Plugin } from '../api/types'
 import { hashFor, isWide, tabList, tabOf } from './tabs'
 
@@ -11,8 +11,15 @@ it('maps old bookmarks to the Agents tab', () => {
   expect(tabOf('backlog')).toBe('backlog')
 })
 
-it('gives Agents, Backlog and Stats the full width, not To-do or a plug-in', () => {
-  expect(['agents', 'backlog', 'todo', 'stats', 'notes'].map(isWide)).toEqual([true, true, false, true, false])
+it('gives Agents, Backlog, Tests and Stats the full width, not To-do or a plug-in', () => {
+  expect(['agents', 'backlog', 'todo', 'tests', 'stats', 'notes'].map(isWide)).toEqual([
+    true,
+    true,
+    false,
+    true,
+    true,
+    false,
+  ])
 })
 
 it('keeps Agents at the plain address and the others in the hash', () => {
@@ -27,6 +34,7 @@ describe('tabList', () => {
       ['agents', 'ok'],
       ['backlog', 'ok'],
       ['todo', 'mut'],
+      ['tests', 'mut'],
       ['stats', 'mut'],
       ['notes', 'mut'],
     ])
@@ -47,6 +55,13 @@ describe('tabList', () => {
     expect(tabList(state({ backlog: { tiles: { blocked: 1 } } }), undefined, [])[1]?.dot).toBe('warn')
     const two = { tiles: { open: 3 }, other: { open: 2, awaiting_review: 1 } }
     expect(tabList(state({ backlog: two }), undefined, [])[1]).toMatchObject({ dot: 'warn', count: 5 })
+  })
+  it('counts the test runs that go on, and marks how the last one with pictures ended', () => {
+    const tests = (...runs: Parameters<typeof testRun>[0][]) => tabList(null, undefined, [], runs.map(testRun))[3]
+    expect(tests({ result: 'running' }, { result: 'pass' })).toMatchObject({ id: 'tests', dot: 'ok', count: 1 })
+    expect(tests({ result: 'pass', pictures: false }, { result: 'fail' })).toMatchObject({ dot: 'warn' })
+    expect(tests({ result: 'fail' })?.count).toBeUndefined()
+    expect(tests({ result: 'stopped' })?.dot).toBe('mut')
   })
   it('greys Agents while the terminal is off', () => {
     expect(tabList(state(), plugin({ running: false }), [])[0]?.dot).toBe('mut')
