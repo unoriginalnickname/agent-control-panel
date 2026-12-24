@@ -15,7 +15,11 @@ describe('parseTree', () => {
   it('reads a tab tree and drops what is not one', () => {
     const t = parseTree({
       active: 7,
-      tabs: [{ id: 7, name: 'one', account: 'a1', alive: true, parent: '' }, { name: 'no id' }, 'junk'],
+      tabs: [
+        { id: 7, name: 'one', account: 'a1', alive: true, parent: '', state: 'waiting' },
+        { name: 'no id' },
+        'junk',
+      ],
       subs: [{ id: 's', parent: 7, state: 'done' }, null],
       view: ['7', 8],
       min: 'nope',
@@ -32,6 +36,7 @@ describe('parseTree', () => {
           account: 'a1',
           alive: true,
           exit: null,
+          state: 'waiting',
           parent: '',
           unseen: false,
         },

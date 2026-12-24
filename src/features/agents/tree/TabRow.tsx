@@ -37,7 +37,7 @@ export interface TabRowProps {
 }
 
 export const tabStateText = (tab: TermTab): string => {
-  if (tab.alive) return 'running'
+  if (tab.alive) return tab.state === 'waiting' ? 'waiting' : 'running'
   return tab.exit != null ? `ended, exit ${tab.exit}` : 'ended'
 }
 
@@ -113,7 +113,7 @@ export function TabRow(props: TabRowProps) {
           )}
           <span className="at-meta mono">
             <b style={{ color: hex }}>{account?.tag ?? tab.account}</b>
-            <span className={tab.alive ? 'ok' : 'mut'}>{state}</span>
+            <span className={state === 'waiting' ? 'wait' : tab.alive ? 'ok' : 'mut'}>{state}</span>
             {props.running > 0 && <span>{props.running === 1 ? '1 sub-agent' : `${props.running} sub-agents`}</span>}
             {props.minimized && (
               <span className="mut" title="Minimized to its title bar: click to open it">
