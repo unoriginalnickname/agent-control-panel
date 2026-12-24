@@ -18,6 +18,7 @@ import type {
   RequestsAnswer,
   SheetDraft,
   SheetKind,
+  TestsAnswer,
   TodoAction,
   TodoList,
 } from '../api/types'
@@ -28,6 +29,7 @@ import { cardName, loginScript, newAgentScript, reviewScript, startTerminal, wor
 import { backlogAnswer, backlogCards, type DemoCard } from './data/backlog'
 import { demoRequests, demoSkipped } from './data/requests'
 import { demoStats } from './data/stats'
+import { demoTests } from './data/tests'
 import { TODO } from './data/todo'
 
 /** An answer as the real server gives it: a status and a JSON body. */
@@ -190,6 +192,8 @@ export class DemoServer {
         return ok(this.costs())
       case 'GET /api/agent-stats':
         return ok(demoStats(this.now, Number(url.searchParams.get('days')) || 7))
+      case 'GET /api/tests':
+        return ok({ runs: demoTests(this.now, Date.now(), this.base) } satisfies TestsAnswer)
       case 'GET /api/requests':
         return this.requestList()
       case 'GET /api/drivers':

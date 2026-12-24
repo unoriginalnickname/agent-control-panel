@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { Notice } from '../lib/notice'
-import type { Backlog, HubState, LaunchOptions, PluginsAnswer, SheetRequest, TodoList } from '../api/types'
+import type { Backlog, HubState, LaunchOptions, PluginsAnswer, SheetRequest, TestsAnswer, TodoList } from '../api/types'
 import { useApi } from '../hooks/useApi'
 import { useNow } from '../hooks/useNow'
 import { AccountsContext } from '../features/accounts/AccountsContext'
@@ -14,6 +14,8 @@ import { draftUrl } from '../features/sheet/sheetText'
 import { StartSheet } from '../features/sheet/StartSheet'
 import { Sky } from '../features/sky/Sky'
 import { StatsTab } from '../features/stats/StatsTab'
+import { TestsNotice } from '../features/tests/TestsNotice'
+import { TestsTab } from '../features/tests/TestsTab'
 import { applyTheme, savedTheme, type ThemeName } from '../features/theme/themes'
 import { TodoTab } from '../features/todo/TodoTab'
 import { Header } from './Header'
@@ -40,11 +42,15 @@ export function App() {
   const launch = useApi<LaunchOptions>('/api/launch', 30000, tab === 'agents')
   const backlog = useApi<Backlog>('/api/backlog', 60000, opened.has('backlog'))
   const todo = useApi<TodoList>('/api/todo', 30000, opened.has('todo'))
+  // always: the tab's count and the notice need it on every tab
+  const tests = useApi<TestsAnswer>('/api/tests', 4000)
   const costs = useCosts()
   const [theme, setTheme] = useState<ThemeName>(savedTheme)
   const [warnUnder, setWarnUnder] = useState(savedWarnUnder)
   const [sheet, setSheet] = useState<SheetRequest | null>(null)
   const [sky, setSky] = useState(false)
+  // the test run picked by hand; null = the newest one with a page
+  const [testRun, setTestRun] = useState<string | null>(null)
   const [notice, setNotice] = useState<Notice | null>(null)
   const headRef = useHeadHeight<HTMLElement>()
 
@@ -57,7 +63,8 @@ export function App() {
   const accounts = useAccountsValue(hubState, now, costs, state.reload, warnUnder)
   const planetAccounts = usePlanetAccounts(accounts.looks, accounts.everyday, warnUnder)
 
-  const tabs = tabList(hubState, terminalPlugin, tabPlugins)
+  const testRuns = tests.data?.runs ?? []
+  const tabs = tabList(hubState, terminalPlugin, tabPlugins, testRuns)
   // an unknown #tab (a typo, a plug-in that is gone) would show an empty page: once the plug-ins are known, go to Agents
   const unknownTab = Boolean(plugins.data) && !tabs.some((t) => t.id === tab)
   useEffect(() => {
@@ -142,6 +149,16 @@ export function App() {
               />
             )}
             {tab === 'todo' && <TodoTab data={todo.data} onChange={todo.set} reload={todo.reload} />}
+            {opened.has('tests') && (
+              <TestsTab
+                shown={tab === 'tests'}
+                runs={tests.data?.runs ?? null}
+                error={tests.error}
+                now={now}
+                picked={testRun}
+                onPick={setTestRun}
+              />
+            )}
             {opened.has('stats') && <StatsTab shown={tab === 'stats'} />}
             {tabPlugins
               .filter((p) => opened.has(p.id))
@@ -149,6 +166,14 @@ export function App() {
                 <PluginFrame key={p.id} plugin={p} shown={tab === p.id} values={values} handlers={handlers} />
               ))}
           </main>
+          <TestsNotice
+            runs={testRuns}
+            open={tab === 'tests'}
+            onShow={() => {
+              setTestRun(null)
+              pick('tests')
+            }}
+          />
           {sky && <Sky onClose={closeSky} />}
           {/* a sheet of its own per request: what was typed for one card is never kept for the next */}
           {sheet && (

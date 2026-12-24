@@ -1,0 +1,93 @@
+/* The Tests tab: the runs in a short list that scrolls, the picked run's page under it; and the notice of a run. */
+.tests-tab {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  height: calc(100vh - var(--head, 70px) - 48px);
+  min-height: 480px;
+}
+.tests-tab[hidden] {
+  display: none;
+}
+.tests-list {
+  flex: none;
+  max-height: 27%;
+  overflow-y: auto;
+}
+.tests-list ul {
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+}
+.tests-say {
+  padding: 12px 16px;
+}
+.tests-row {
+  display: grid;
+  grid-template-columns: 90px 86px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 32px;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+}
+button.tests-row {
+  cursor: pointer;
+}
+button.tests-row:hover,
+.tests-row[aria-pressed='true'] {
+  background: var(--panel2);
+}
+.tests-row .status {
+  flex-wrap: nowrap;
+  font-size: 13px;
+}
+.tests-what {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tests-fail {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--warn);
+}
+.tests-tab .plugin-frame {
+  flex: 1;
+  min-height: 0;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+/* under the header at the right: the bottom of the page is where a terminal is typed in */
+.tests-notice {
+  position: fixed;
+  z-index: 15;
+  top: calc(var(--head, 70px) + 12px);
+  right: 16px;
+  max-width: min(520px, calc(100vw - 32px));
+  flex-wrap: nowrap;
+  padding: 8px 8px 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel2);
+  font-size: 13px;
+  box-shadow: 0 12px 40px -12px rgba(0, 0, 0, 0.6);
+}
+.tests-notice button {
+  flex: none;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--fg);
+  cursor: pointer;
+}

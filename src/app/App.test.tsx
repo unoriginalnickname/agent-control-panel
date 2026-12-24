@@ -2,7 +2,7 @@ import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fakeServer, type FakeServer } from '../../test/api'
-import { check, slot, state } from '../../test/fixtures'
+import { check, slot, state, testRun } from '../../test/fixtures'
 import type { Backlog, Plugin } from '../api/types'
 import { App } from './App'
 
@@ -28,6 +28,7 @@ function serve(plugins: Plugin[] = [], over: Record<string, unknown> = {}) {
     'GET /api/launch': { profiles: [], account: null, accounts: [] },
     'GET /api/costs': { accounts: {} },
     'GET /api/check': check(),
+    'GET /api/tests': { runs: [] },
     'GET /api/backlog': backlog,
     'GET /api/board': { url: 'https://board.example/', running: true, error: null },
     'GET /api/todo': { parts: [{ name: 'Now', items: [{ text: 'Water the plants', done: false, topic: null }] }] },
@@ -120,6 +121,39 @@ describe('App', () => {
     expect(await screen.findByRole('dialog', { name: /ABC-7 SOUP/ })).toBeInTheDocument()
     expect(server.fetch.mock.calls.map(([url]) => String(url))).toContain('/api/launch?card=ABC-7')
     expect(server.posts.filter(([url]) => url === '/api/launch')).toEqual([])
+  })
+
+  it('says once that tests run, never moves the page or the focus, and opens the newest page on Show', async () => {
+    const old = testRun({ id: 'old', page: 'https://tests.example/old/review.html' })
+    let runs = [old]
+    serve([], { 'GET /api/tests': () => ({ runs }) })
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+      render(<App />)
+      await screen.findByText('Aurora')
+      const field = screen.getByRole('spinbutton', { name: /Warn when usage left is under/ })
+      await user.click(field)
+      expect(screen.queryByText(/Tests are running/)).not.toBeInTheDocument()
+      runs = [
+        testRun({ id: 'new', result: 'running', seconds: null, page: 'https://tests.example/new/review.html' }),
+        old,
+      ]
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(4000)
+      })
+      expect(await screen.findByText(/Tests are running/)).toBeInTheDocument()
+      expect(field).toHaveFocus()
+      expect(location.hash).toBe('')
+      await user.click(screen.getByRole('button', { name: 'Show' }))
+      expect(location.hash).toBe('#tests')
+      expect(await screen.findByTitle(/^Result page/)).toHaveAttribute('src', 'https://tests.example/new/review.html')
+      expect(screen.queryByText(/Tests are running/)).not.toBeInTheDocument()
+      await user.click(screen.getByRole('button', { name: /Agents/ }))
+      expect(screen.queryByText(/Tests are running/)).not.toBeInTheDocument()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('follows the address hash, and sends an unknown tab back to Agents', async () => {

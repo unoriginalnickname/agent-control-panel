@@ -1,4 +1,4 @@
-import type { HubState, Plugin } from '../api/types'
+import type { HubState, Plugin, TestRun } from '../api/types'
 
 /** The colour of a tab's dot. */
 export type Dot = 'ok' | 'warn' | 'alarm' | 'mut'
@@ -16,8 +16,12 @@ interface CoreTab {
   label: string
   /** The tab uses the full page width. */
   wide: boolean
-  /** Its dot and count from the hub state (`terminal` is the plug-in the Agents tab runs). */
-  badge: (state: HubState | null, terminal: Plugin | undefined) => Pick<TabInfo, 'dot' | 'count'>
+  /** Its dot and count from the hub state, the plug-in the Agents tab runs (`terminal`) and the newest test runs. */
+  badge: (
+    state: HubState | null,
+    terminal: Plugin | undefined,
+    tests: readonly TestRun[],
+  ) => Pick<TabInfo, 'dot' | 'count'>
 }
 
 /**
@@ -55,6 +59,19 @@ export const CORE_TABS: readonly CoreTab[] = [
     wide: false,
     badge: (state) => ({ dot: 'mut', count: state?.todo_now?.length }),
   },
+  {
+    id: 'tests',
+    label: 'Tests',
+    wide: true,
+    // how many run now; the dot is the last ended run with pictures, amber when it failed (tests may fail on purpose)
+    badge: (_state, _terminal, tests) => {
+      const last = tests.find((r) => r.pictures && r.result !== 'running')?.result
+      return {
+        dot: last === 'pass' ? 'ok' : last === 'fail' ? 'warn' : 'mut',
+        count: tests.filter((r) => r.result === 'running').length || undefined,
+      }
+    },
+  },
   { id: 'stats', label: 'Stats', wide: true, badge: () => ({ dot: 'mut' }) },
 ]
 
@@ -80,9 +97,14 @@ export const hashFor = (id: string): string =>
   id === 'agents' ? location.pathname + location.search : `#${encodeURIComponent(id)}`
 
 /** Every tab with its dot and count: the core tabs, then one per other plug-in (green while it runs). */
-export function tabList(state: HubState | null, terminal: Plugin | undefined, others: readonly Plugin[]): TabInfo[] {
+export function tabList(
+  state: HubState | null,
+  terminal: Plugin | undefined,
+  others: readonly Plugin[],
+  tests: readonly TestRun[] = [],
+): TabInfo[] {
   return [
-    ...CORE_TABS.map(({ id, label, badge }): TabInfo => ({ id, label, ...badge(state, terminal) })),
+    ...CORE_TABS.map(({ id, label, badge }): TabInfo => ({ id, label, ...badge(state, terminal, tests) })),
     ...others.map((p): TabInfo => ({ id: p.id, label: p.name, dot: p.running ? 'ok' : 'mut' })),
   ]
 }
