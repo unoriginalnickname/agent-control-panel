@@ -82,6 +82,22 @@ describe('StartSheet', () => {
     })
   })
 
+  it('leaves the message to the server when nobody edited it', async () => {
+    const { server, user, onClose } = setup()
+    await user.click(await screen.findByRole('button', { name: 'Start agent' }))
+    await waitFor(() => {
+      expect(onClose).toHaveBeenCalled()
+    })
+    expect(server.posts[0]?.[1]).toStrictEqual({
+      card: 42,
+      kind: 'work',
+      handoff: null,
+      account: 'a1',
+      profile: 'lean',
+      folder: '/work/app',
+    })
+  })
+
   it('can start the card driver instead', async () => {
     const { server, user, onStarted } = setup()
     await user.click(await screen.findByRole('button', { name: 'Start driver instead' }))

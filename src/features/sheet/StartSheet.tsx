@@ -58,7 +58,8 @@ export function StartSheet({ request, now, drivers, onClose, onStarted }: StartS
           card: data.card,
           kind: data.kind,
           handoff: data.handoff,
-          message: field('message'),
+          // left out unless somebody edited it: the server then drafts it for the card as it is now
+          message: edits.message,
           account: field('account'),
           profile: field('profile'),
           folder: field('folder'),
