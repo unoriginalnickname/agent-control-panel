@@ -133,7 +133,13 @@ export function App() {
               onNotice={setNotice}
             />
             {opened.has('backlog') && (
-              <BacklogTab shown={tab === 'backlog'} data={backlog.data} state={hubState} dark={theme === 'dark'} />
+              <BacklogTab
+                shown={tab === 'backlog'}
+                data={backlog.data}
+                state={hubState}
+                dark={theme === 'dark'}
+                linkHandlers={handlers}
+              />
             )}
             {tab === 'todo' && <TodoTab data={todo.data} onChange={todo.set} reload={todo.reload} />}
             {opened.has('stats') && <StatsTab shown={tab === 'stats'} />}

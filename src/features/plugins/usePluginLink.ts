@@ -31,7 +31,7 @@ export const LINK_SILENT_MS = 12000
  */
 export function usePluginLink(
   frameRef: RefObject<HTMLIFrameElement | null>,
-  plugin: Plugin | null | undefined,
+  plugin: Pick<Plugin, 'page' | 'uses' | 'gives'> | null | undefined,
   values: LinkValues,
   handlers: LinkHandlers,
 ): LinkSend {
