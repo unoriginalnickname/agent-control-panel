@@ -1,16 +1,17 @@
 import { useState } from 'react'
-import { post } from '../../api/client'
-import { errorText } from '../../lib/errors'
 import type { Notice } from '../../lib/notice'
 import type { LaunchOptions, LaunchResult } from '../../api/types'
+import { ChangeStatus } from '../../components/ChangeStatus'
 import { Status } from '../../components/Status'
 import { DEFAULT_FOLDER } from '../../config'
+import { useChange } from '../../hooks/useChange'
 import { useFocusOnMount } from '../../hooks/useFocusOnMount'
 import { useKey } from '../../hooks/useKey'
 import { pct } from '../../lib/fmt'
 import { Planet } from '../3d/Planet'
 import { AccountOptions } from '../accounts/AccountOptions'
 import { useAccounts } from '../accounts/AccountsContext'
+import { STILL_COMING } from '../sheet/sheetText'
 import { FolderField } from './FolderField'
 
 export interface NewAgentDialogProps {
@@ -22,14 +23,12 @@ export interface NewAgentDialogProps {
 /**
  * New session: a small glass card that opens from the agent list's + button, over the list. The defaults are filled in
  * (recommended account, last folder, full profile), so Start is one press. Esc or a click outside closes it; starting
- * closes it too.
+ * closes it too. While a session is on its way to a folder, no second one is started there.
  */
 export function NewAgentDialog({ launchOptions, onStarted, onClose }: NewAgentDialogProps) {
   const { looks, recommendedId } = useAccounts()
   const recommended = looks.find((look) => look.id === recommendedId)
   const [form, setForm] = useState<{ folder?: string; profile?: string; account?: string }>({})
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
   const submit = useFocusOnMount<HTMLButtonElement>()
   useKey('Escape', onClose)
 
@@ -38,19 +37,15 @@ export function NewAgentDialog({ launchOptions, onStarted, onClose }: NewAgentDi
     form.profile ?? (launchOptions?.profiles.some((p) => p.id === 'full') ? 'full' : (launchOptions?.profile ?? ''))
   const account = form.account ?? launchOptions?.account ?? recommendedId ?? ''
   const chosen = looks.find((look) => look.id === account)
+  const change = useChange(`new session in ${folder}`, onClose)
 
   const start = async () => {
-    setBusy(true)
-    setError(null)
-    try {
-      const result = await post<LaunchResult>('/api/launch', { folder, profile, account })
-      const accountName = looks.find((look) => look.id === result.account)?.name ?? result.account
-      onStarted({ text: `Started ${result.name} on ${accountName}.`, tab: result.tab })
-      onClose()
-    } catch (e) {
-      setError(errorText(e))
-    } finally {
-      setBusy(false)
+    const r = await change.run<LaunchResult>('/api/launch', { folder, profile, account })
+    if (r?.ok) {
+      const name = looks.find((look) => look.id === r.answer.account)?.name ?? r.answer.account
+      onStarted({ text: `Started ${r.answer.name} on ${name}.`, tab: r.answer.tab })
+    } else if (r && !r.seen) {
+      onStarted({ error: true, text: `No new session in ${folder}: ${r.problem}` })
     }
   }
 
@@ -131,11 +126,12 @@ export function NewAgentDialog({ launchOptions, onStarted, onClose }: NewAgentDi
               </select>
             </label>
           </div>
-          <button ref={submit} type="submit" className="btn primary" disabled={busy || !account}>
-            {busy ? 'Starting…' : 'Start session'}
+          <button ref={submit} type="submit" className="btn primary" disabled={change.busy || !account}>
+            {change.busy ? 'Starting…' : 'Start session'}
           </button>
         </form>
-        {(error ?? launchOptions?.error) && <Status tone="alarm">{error ?? launchOptions?.error}</Status>}
+        <ChangeStatus change={change} waiting={STILL_COMING} />
+        {launchOptions?.error && <Status tone="alarm">{launchOptions.error}</Status>}
       </section>
     </>
   )

@@ -1,8 +1,8 @@
 import { useId, useState } from 'react'
-import { post } from '../../api/client'
-import { errorText } from '../../lib/errors'
 import type { PickFolderResult } from '../../api/types'
+import { ChangeStatus } from '../../components/ChangeStatus'
 import { Status } from '../../components/Status'
+import { useChange } from '../../hooks/useChange'
 
 /**
  * The Folder box with a Browse button: the hub opens the system's folder dialog (on top of every window) and the
@@ -17,21 +17,15 @@ export function FolderField({
   onChange: (folder: string) => void
   className?: string
 }) {
-  const [busy, setBusy] = useState(false)
-  const [err, setErr] = useState<string | null>(null)
   const id = useId()
+  const pick = useChange(`folder ${id}`)
+  const [open, setOpen] = useState(false) // another folder dialog is
   const browse = async () => {
-    setBusy(true)
-    setErr(null)
-    try {
-      const r = await post<PickFolderResult>('/api/pick-folder', { start: value })
-      if (r.folder) onChange(r.folder)
-      else if (r.busy) setErr('A folder dialog is already open: look behind this window.')
-    } catch (e) {
-      setErr(errorText(e))
-    } finally {
-      setBusy(false)
-    }
+    setOpen(false)
+    const r = await pick.run<PickFolderResult>('/api/pick-folder', { start: value })
+    if (!r?.ok) return
+    if (r.answer.folder) onChange(r.answer.folder)
+    else setOpen(Boolean(r.answer.busy))
   }
   return (
     <div className={className}>
@@ -49,14 +43,15 @@ export function FolderField({
         <button
           type="button"
           className="btn ghost browse"
-          disabled={busy}
+          disabled={pick.busy}
           onClick={() => void browse()}
           title="Choose the folder in a folder dialog"
         >
-          {busy ? 'Choosing…' : 'Browse…'}
+          {pick.busy ? 'Choosing…' : 'Browse…'}
         </button>
       </div>
-      {err && <Status tone="alarm">{err}</Status>}
+      {open && <Status tone="alarm">A folder dialog is already open: look behind this window.</Status>}
+      <ChangeStatus change={pick} waiting="The folder dialog is open: look behind this window." />
     </div>
   )
 }

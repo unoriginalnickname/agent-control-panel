@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { getJson, TIMEOUT_TEXT } from '../../api/client'
+import { getJson, NoAnswer } from '../../api/client'
 import type { CheckAnswer } from '../../api/types'
 import { useNow } from '../../hooks/useNow'
 import { errorText } from '../../lib/errors'
@@ -44,9 +44,7 @@ export function useCheck(): CheckView {
             if (alive) setSeen({ answer, error: null, at: Date.now() })
           },
           (e: unknown) => {
-            // fetch itself rejects with a TypeError when no answer came; any other error is one the server gave
-            const silent = e instanceof TypeError || errorText(e) === TIMEOUT_TEXT
-            if (alive) setSeen((s) => ({ ...s, error: { text: errorText(e), silent } }))
+            if (alive) setSeen((s) => ({ ...s, error: { text: errorText(e), silent: e instanceof NoAnswer } }))
           },
         )
         .finally(() => {

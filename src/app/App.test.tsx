@@ -156,6 +156,55 @@ describe('App', () => {
     }
   })
 
+  it("an answer for one card leaves another card's sheet open", async () => {
+    let answer: (a: unknown) => void = () => undefined
+    const draft = (_body: unknown, url: string) => {
+      const card = new URL(url, 'http://x.invalid').searchParams.get('card')
+      const accounts = [{ id: 'a1', label: 'Aurora', startable: true }]
+      return {
+        profiles: [],
+        account: 'a1',
+        accounts,
+        card,
+        card_id: card,
+        kind: 'work',
+        title: 'SOUP: a',
+        message: 'Go.',
+      }
+    }
+    serve([], {
+      'GET /api/launch': draft,
+      'POST /api/launch': () =>
+        new Promise((done) => {
+          answer = done
+        }),
+    })
+    const user = userEvent.setup()
+    render(<App />)
+    await user.click(screen.getByRole('button', { name: /Backlog/ }))
+    const frame = await screen.findByTitle<HTMLIFrameElement>('Backlog.md')
+    const open = async (card: string) => {
+      const data = { hub: 1, type: 'sheet', data: { card, kind: 'work' } }
+      act(() => {
+        window.dispatchEvent(
+          new MessageEvent('message', { source: frame.contentWindow, origin: 'https://board.example', data }),
+        )
+      })
+      await screen.findByRole('dialog', { name: new RegExp(`${card} SOUP`) })
+    }
+    await open('ABC-7')
+    await user.click(screen.getByRole('button', { name: 'Start agent' }))
+    await user.keyboard('{Escape}')
+    await open('ABC-8')
+    await act(async () => {
+      answer({ ok: true, tab: 't1', name: 'soup-7', account: 'a1' })
+      await Promise.resolve()
+    })
+    expect(await screen.findByText(/Started "soup-7"/)).toBeInTheDocument()
+    expect(screen.getByRole('dialog', { name: /ABC-8 SOUP/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Start agent' })).toBeEnabled()
+  })
+
   it('follows the address hash, and sends an unknown tab back to Agents', async () => {
     serve()
     history.replaceState(null, '', '/#nowhere')

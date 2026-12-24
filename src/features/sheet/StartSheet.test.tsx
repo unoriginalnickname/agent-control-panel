@@ -113,6 +113,23 @@ describe('StartSheet', () => {
     expect(screen.queryByRole('button', { name: /driver/i })).not.toBeInTheDocument()
   })
 
+  it.each([
+    [{ card: 42, kind: 'work' as const }, 'Card 42', 'Reading the card…'],
+    [{ card: 'ASK-8', kind: 'review' as const }, 'ASK-8', 'Reading the card…'],
+    [{ handoff: 'h1' }, 'Handoff', 'Reading the handoff…'],
+  ])('says what it is loading until the draft is in: %o', (request, heading, reading) => {
+    fakeServer({ 'GET /api/launch': () => new Promise(() => undefined) })
+    renderWithAccounts(<StartSheet request={request} now={NOW} drivers={false} onClose={vi.fn()} onStarted={vi.fn()} />)
+    expect(screen.getByRole('heading')).toHaveTextContent(new RegExp(`^${heading}$`))
+    expect(screen.getByText(reading)).toBeInTheDocument()
+  })
+
+  it('names the card also when its draft could not be made', async () => {
+    setup({ profiles: [], accounts: [], sheet_error: 'no such card' })
+    await screen.findByText('no such card')
+    expect(screen.getByRole('heading')).toHaveTextContent(/^Card 42$/)
+  })
+
   it('will not start with an empty message', async () => {
     const { user } = setup()
     const message = await screen.findByRole('textbox', { name: 'First message to the agent' })

@@ -1,9 +1,8 @@
 import { Fragment, useState } from 'react'
 import type { AgentRequest, RequestChange, RequestsAnswer } from '../../api/types'
-import { post } from '../../api/client'
-import { Status } from '../../components/Status'
+import { ChangeStatus } from '../../components/ChangeStatus'
 import { useApi } from '../../hooks/useApi'
-import { errorText } from '../../lib/errors'
+import { useChange } from '../../hooks/useChange'
 import { resetText } from '../../lib/fmt'
 import { DataTable, type Column } from '../stats/DataTable'
 import { RequestDetail } from './RequestDetail'
@@ -43,31 +42,22 @@ const columns = (now: number, answered: boolean): Column<AgentRequest>[] => [
 /** What agents asked for, most asked first. A row opens to who asked, in their words, and to the answer. */
 export function RequestsView({ shown, now }: { shown: boolean; now: number }) {
   const [answered, setAnswered] = useState(false)
-  const [err, setErr] = useState<string | null>(null)
-  const [busy, setBusy] = useState(false)
+  const change = useChange('requests')
   const { data, error, reload, set } = useApi<RequestsAnswer>('/api/requests', 60000, shown)
   const all = data?.requests ?? []
   const open = all.filter((r) => r.state === 'new')
   const problem = error ?? data?.error
 
-  const change = async (body: RequestChange) => {
-    if (busy) return
-    setBusy(true)
-    try {
-      set(await post<RequestsAnswer>('/api/requests', body))
-      setErr(null)
-    } catch (e) {
-      setErr(errorText(e))
-      void reload()
-    } finally {
-      setBusy(false)
-    }
+  const answer = async (body: RequestChange) => {
+    const r = await change.run<RequestsAnswer>('/api/requests', body)
+    if (r?.ok) set(r.answer)
+    else if (r) void reload()
   }
 
   return (
     <>
       {problem && <div className="sub">Not all is read: {problem}</div>}
-      {err && <Status tone="alarm">{err}</Status>}
+      <ChangeStatus change={change} />
       {!data?.requests ? (
         !problem && <div className="sub">Reading the requests…</div>
       ) : (
@@ -95,7 +85,7 @@ export function RequestsView({ shown, now }: { shown: boolean; now: number }) {
             rowKey={(r) => r.id}
             initial={{ key: 'count', down: true }}
             detail={(r) => (
-              <RequestDetail request={r} all={all} now={now} busy={busy} onChange={(c) => void change(c)} />
+              <RequestDetail request={r} all={all} now={now} busy={change.busy} onChange={(c) => void answer(c)} />
             )}
             detailName={(r) => r.text}
           />
