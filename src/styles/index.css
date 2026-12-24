@@ -7,6 +7,7 @@
 @import './base.css';
 @import './controls.css';
 @import './panels.css';
+@import '../components/sheet.css';
 @import '../app/app.css';
 @import '../features/accounts/accounts.css';
 @import '../features/backlog/backlog.css';

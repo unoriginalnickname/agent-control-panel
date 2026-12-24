@@ -22,23 +22,98 @@
   accent-color: var(--accent);
   flex: 0 0 auto;
 }
+/* the Move menu: small, so the text gets the width, and always shown, so it works by touch */
 .todo-item select {
+  appearance: none;
+  width: 32px;
   height: 32px;
-  padding: 0 6px;
-  font-size: 12px;
+  margin: -4px -8px -4px 0;
+  padding: 0;
+  text-align: center;
+  text-align-last: center;
+  border-color: transparent;
+  background: transparent;
   color: var(--mut);
+  cursor: pointer;
   flex: 0 0 auto;
 }
-.todo-text {
+.todo-item select:hover {
+  border-color: var(--line);
+  color: var(--fg);
+}
+/* the list it opens is drawn by the browser on this colour */
+.todo-item select option,
+.todo-item select optgroup {
+  background: var(--panel2);
+  color: var(--fg);
+}
+.todo-body {
+  position: relative;
   flex: 1;
   min-width: 0;
+}
+/* a long text shows its first lines; Read all opens the rest (ReadItem) */
+.todo-text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.todo-more {
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--accent);
+  cursor: pointer;
+}
+/* the whole preview opens the text, not only the words Read all */
+.todo-more::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.todo-more:hover {
+  text-decoration: underline;
+}
+.todo-more:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
 }
 .todo-item.done .todo-text {
   color: var(--mut);
   text-decoration: line-through;
 }
-.todo-part form input {
+.todo-part form textarea {
+  display: block;
   width: 100%;
-  height: 40px;
+  min-height: 40px;
+  max-height: 40vh;
   margin-top: 8px;
+  padding: 9px 12px;
+  line-height: 20px;
+  resize: none;
+  field-sizing: content; /* grows with the text; a browser without it scrolls inside the box */
+}
+/* one to-do in full */
+/* stays in view while a long text scrolls under it, so Close is always there */
+.todo-read-head {
+  position: sticky;
+  top: -24px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: -24px -24px 0;
+  padding: 24px 24px 12px;
+  background: var(--panel);
+}
+.todo-full {
+  max-width: 68ch;
+  font-size: 15px;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }

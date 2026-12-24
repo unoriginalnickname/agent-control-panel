@@ -135,6 +135,7 @@ flowchart LR
 - `src/app`: the shell (header, tab bar, addresses like `#backlog`, plug-in frames).
 - `src/features/*`: one folder per feature (agents, backlog, todo, accounts, drivers, sheet, 3d, theme, …), each
   with its own components, hooks and tests.
+- `src/components`: what several features show: the status line, and the sheet (dialog) that opens over the page.
 - `src/api`: the typed API client and the response types. The one other `fetch` is the page trace
   (`src/features/trace`), which sends and does not wait for an answer.
 - `src/hooks`, `src/lib`: small shared hooks (polling, focus, stored flags) and helpers (formatting, storage).
