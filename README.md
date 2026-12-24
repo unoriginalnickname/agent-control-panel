@@ -73,6 +73,9 @@ A **card** is one task on the board, such as `TASK-49`.
 - **Tests:** the newest test runs, which card each belongs to and how it ended, with the picked run's own result page
   under the list. A run that starts is announced once, in a small notice that never takes the keyboard.
 
+- **Stats:** raw numbers for every agent run (tokens, price, how often its context was compacted), with totals per card, per
+  model and per day, and a list of what the agents asked for.
+
 - **Plug-ins:** separate web pages shown inside the panel. The terminals are one
   ([`public/demo/terminal.html`](public/demo/terminal.html)), and the Example plug-in tab is another
   ([`public/demo/example-plugin/`](public/demo/example-plugin/)).
@@ -124,24 +127,42 @@ Library (tests), ESLint and Prettier (lint and format), GitHub Actions (CI). Typ
 ### Architecture
 
 Three layers: the React app draws the page, a small API client is its only way to ask for data, and behind the client is
-either `DemoServer` (in the browser) or a real server. To read the code, start with [`src/main.tsx`](src/main.tsx), then
+either `DemoServer` (in the browser) or a real server. Other pages (the terminals, the board) stand in frames. To read the code, start with [`src/main.tsx`](src/main.tsx), then
 [`src/app/App.tsx`](src/app/App.tsx).
 
 ```mermaid
-flowchart LR
+flowchart TB
   subgraph Browser
-    UI["React app<br/>src/app + src/features"] -->|"fetch /api/*"| C["API client<br/>src/api"]
-    C -->|demo mode| D["DemoServer<br/>src/demo (in memory)"]
-    UI <-->|"postMessage<br/>connector.js"| P["Plug-in pages<br/>terminals, example"]
-    P -.->|"window.acpDemo<br/>(terminals)"| D
-    B["Board page<br/>board.html"] -.->|window.acpDemo| D
+    subgraph App["React app"]
+      Shell["Shell: src/app<br/>header, tab bar, plug-in frames"]
+      Tabs["Tabs: src/features<br/>Agents, Backlog, To-do, Tests, Stats"]
+      Over["Over any tab: src/features<br/>Start sheet, sky, test run notice"]
+    end
+    Client["API client<br/>src/api"]
+    Frames["Framed pages<br/>terminals, board,<br/>test results, plug-ins"]
+    Demo["DemoServer<br/>src/demo, in memory"]
   end
-  C -.->|"live mode<br/>VITE_LIVE_API=1"| S[("Real server<br/>(not in this repo)")]
+  Server["Real servers<br/>not in this repo"]
+
+  Shell -->|"shows"| Tabs
+  Shell -->|"opens"| Over
+  App -->|"questions, changes"| Client
+  App <-->|"postMessage,<br/>connector.js"| Frames
+  Client -->|"demo: /api/*"| Demo
+  Frames -->|"demo: terminals,<br/>board (acpDemo)"| Demo
+  Client -.->|"live: /api/*"| Server
+  Frames -.->|"live: their<br/>own pages"| Server
 ```
 
-- `src/app`: the shell (header, tab bar, addresses like `#backlog`, plug-in frames).
-- `src/features/*`: one folder per feature (agents, backlog, todo, accounts, sheet, 3d, theme, …), each
-  with its own components, hooks and tests.
+- `src/app`: the shell (header, tab bar, addresses like `#backlog`, plug-in frames). The tabs are listed in
+  [`tabs.ts`](src/app/tabs.ts); each other plug-in gets one after them.
+- `src/features/*`: one folder per feature, each with its own components, hooks and tests.
+  - Tabs: `agents`, `backlog`, `todo`, `tests`, `stats` (with `requests`, its list of what agents asked for).
+  - Over any tab: `sheet` (the Start sheet), `sky` (the finished cards as a night sky, opened from the header clock) and the notice of `tests`.
+  - Used by several: `accounts` (usage, and which one to pick), `3d` (planets, the header's tesseract, the galaxy of cards),
+    `plugins` (the messages with framed pages), `theme`.
+  - In the background: `check` (the header's line that says whether the server's own check is well) and `trace` (what the
+    page reports about itself).
 - `src/components`: what several features show: the status line, and the sheet (dialog) that opens over the page.
 - `src/api`: the typed API client and the response types. The one other `fetch` is the page trace
   (`src/features/trace`), which sends and does not wait for an answer.
