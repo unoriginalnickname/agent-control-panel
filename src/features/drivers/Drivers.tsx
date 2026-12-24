@@ -1,9 +1,9 @@
 import { useState } from 'react'
-import { post } from '../../api/client'
-import { errorText } from '../../lib/errors'
 import type { DriverRequest, DriverResult, DriversAnswer } from '../../api/types'
+import { ChangeStatus } from '../../components/ChangeStatus'
 import { Status } from '../../components/Status'
 import { useApi } from '../../hooks/useApi'
+import { useChange } from '../../hooks/useChange'
 import { useAccounts } from '../accounts/AccountsContext'
 import { DriverRow } from './DriverRow'
 import { isShown, lastLine, sortDrivers } from './driverOrder'
@@ -12,21 +12,15 @@ import { isShown, lastLine, sortDrivers } from './driverOrder'
 export function Drivers({ shown }: { shown: boolean }) {
   const { looks } = useAccounts()
   const { data, error, reload } = useApi<DriversAnswer>('/api/drivers', 15000, shown)
-  const [busy, setBusy] = useState(false)
-  const [msg, setMsg] = useState<{ text: string; error?: boolean } | null>(null)
+  const change = useChange('driver')
+  const [msg, setMsg] = useState<string | null>(null)
   const [showDone, setShowDone] = useState(false)
 
   const act = async (req: DriverRequest) => {
-    setBusy(true)
-    try {
-      const r = await post<DriverResult>('/api/driver', req)
-      setMsg({ text: `${r.id} ${r.op}: ${lastLine(r.output)}` })
-    } catch (e) {
-      setMsg({ error: true, text: errorText(e) })
-    } finally {
-      setBusy(false)
-      void reload()
-    }
+    setMsg(null)
+    const r = await change.run<DriverResult>('/api/driver', req)
+    if (r?.ok) setMsg(`${r.answer.id} ${r.answer.op}: ${lastLine(r.answer.output)}`)
+    void reload()
   }
 
   const list = sortDrivers(data?.drivers ?? [])
@@ -35,13 +29,14 @@ export function Drivers({ shown }: { shown: boolean }) {
     <section className="panel pad" aria-labelledby="drv-h">
       <h2 id="drv-h">Drivers</h2>
       {error && <Status tone="alarm">{error}</Status>}
-      {msg && <Status tone={msg.error ? 'alarm' : 'ok'}>{msg.text}</Status>}
+      <ChangeStatus change={change} />
+      {msg && <Status tone="ok">{msg}</Status>}
       {listed.map((d) => (
         <DriverRow
           key={d.card}
           driver={d}
           onAct={(req) => void act(req)}
-          busy={busy}
+          busy={change.busy}
           account={looks.find((look) => look.id === d.account?.slot)}
         />
       ))}

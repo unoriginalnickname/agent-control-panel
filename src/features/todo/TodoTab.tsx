@@ -1,8 +1,7 @@
 import { useState } from 'react'
-import { post } from '../../api/client'
-import { errorText } from '../../lib/errors'
 import type { TodoAction, TodoItem, TodoList } from '../../api/types'
-import { Status } from '../../components/Status'
+import { ChangeStatus } from '../../components/ChangeStatus'
+import { useChange } from '../../hooks/useChange'
 import { AddBox } from './AddBox'
 import { canAdd, partCount, rowKeys } from './parts'
 import { ReadItem } from './ReadItem'
@@ -20,29 +19,19 @@ export interface TodoTabProps {
  * move sends the item's text too, so a page that is out of date never changes the wrong line.
  */
 export function TodoTab({ data, onChange, reload }: TodoTabProps) {
-  const [err, setErr] = useState<string | null>(null)
   // one change at a time: a fast double click sent two ticks (= no tick)
-  const [busy, setBusy] = useState(false)
+  const change = useChange('to-do')
   // the item being read is kept here, not in its row: the list may change under the reader
   const [reading, setReading] = useState<{ item: TodoItem; part: string } | null>(null)
   const act = async (body: TodoAction): Promise<boolean> => {
-    if (busy) return false
-    setBusy(true)
-    try {
-      onChange(await post<TodoList>('/api/todo', body))
-      setErr(null)
-      return true
-    } catch (e) {
-      setErr(errorText(e))
-      void reload()
-      return false
-    } finally {
-      setBusy(false)
-    }
+    const r = await change.run<TodoList>('/api/todo', body)
+    if (r?.ok) onChange(r.answer)
+    else if (r) void reload()
+    return Boolean(r?.ok)
   }
   return (
     <>
-      {err && <Status tone="alarm">{err}</Status>}
+      <ChangeStatus change={change} />
       <div className="todo-grid">
         {(data?.parts ?? []).map((p) => {
           const keys = rowKeys(p.items)
@@ -57,7 +46,7 @@ export function TodoTab({ data, onChange, reload }: TodoTabProps) {
                   key={keys[i]}
                   item={item}
                   part={p.name}
-                  busy={busy}
+                  busy={change.busy}
                   onTick={() => void act({ op: 'tick', part: p.name, index: i, text: item.text })}
                   onMove={(to) => void act({ op: 'move', part: p.name, index: i, text: item.text, to })}
                   onRead={() => {

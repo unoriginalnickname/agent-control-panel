@@ -6,6 +6,16 @@ export const KIND_TITLE: Record<SheetKind, string> = {
   continue: 'Continue from a handoff',
 }
 
+/** Under a start that got no answer in time. */
+export const STILL_COMING =
+  'Still coming: the terminal is slow to open it. This page says where it is as soon as it is there.'
+
+/** What the sheet is for, as far as the request itself says it: until the draft is in, and when there is none. */
+export function requestName(req: SheetRequest): string {
+  if (req.card == null) return 'Handoff'
+  return /^\d+$/.test(String(req.card)) ? `Card ${req.card}` : String(req.card)
+}
+
 /** The draft's address: GET /api/launch with the request's set fields. */
 export function draftUrl(req: SheetRequest): string {
   const q = new URLSearchParams()

@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import { post } from '../../api/client'
-import { errorText } from '../../lib/errors'
 import type { Notice } from '../../lib/notice'
 import type { LoginResult, RefreshUsageResult } from '../../api/types'
+import { ChangeStatus } from '../../components/ChangeStatus'
+import { useChange } from '../../hooks/useChange'
 import { AccountRow } from './AccountRow'
 import { useAccounts } from './AccountsContext'
 import type { AccountLook } from './accountView'
@@ -14,42 +14,40 @@ export interface AccountRowsProps {
 /** The Accounts panel: one row per account, Refresh asks every account for its usage now. */
 export function AccountRows({ onNotice }: AccountRowsProps) {
   const { looks, costs, reload } = useAccounts()
-  const [refreshing, setRefreshing] = useState(false)
+  const usage = useChange('usage')
+  const loginTab = useChange('log in')
+  const [reading, setReading] = useState(false)
+  const refreshing = usage.busy || reading
   // { slot id: why it gave no numbers }, until the next press
   const [failed, setFailed] = useState<Record<string, string>>({})
   // one log-in at a time: a double click opened two log-in tabs
   const [opening, setOpening] = useState<string | null>(null)
 
   const refresh = async () => {
-    setRefreshing(true)
     setFailed({})
-    try {
-      const result = await post<RefreshUsageResult>('/api/refresh-usage', {})
-      setFailed(result.failed)
-    } catch (e) {
-      onNotice({ error: true, text: `Refresh failed: ${errorText(e)}` })
-    }
+    const r = await usage.run<RefreshUsageResult>('/api/refresh-usage', {})
+    if (!r) return
+    if (r.ok) setFailed(r.answer.failed)
+    else onNotice({ error: true, text: `Refresh failed: ${r.problem}` })
+    setReading(true)
     try {
       await reload()
     } finally {
-      setRefreshing(false)
+      setReading(false)
     }
   }
 
   const login = async (account: AccountLook) => {
-    if (opening) return
+    if (loginTab.busy) return
     setOpening(account.id)
-    try {
-      await post<LoginResult>('/api/login', { account: account.id })
+    const r = await loginTab.run<LoginResult>('/api/login', { account: account.id })
+    if (r?.ok) {
       onNotice({
         text: `Opened a log-in tab for ${account.name} in the terminal: type /login there and sign in as ${account.email ?? ''}.`,
         tab: true,
       })
-    } catch (e) {
-      onNotice({ error: true, text: errorText(e) })
-    } finally {
-      setOpening(null)
-    }
+    } else if (r) onNotice({ error: true, text: r.problem })
+    setOpening(null)
   }
 
   return (
@@ -65,6 +63,9 @@ export function AccountRows({ onNotice }: AccountRowsProps) {
           {refreshing ? 'Refreshing…' : 'Refresh'}
         </button>
       </div>
+      {/* a problem is told by the message over the terminal */}
+      <ChangeStatus change={{ ...usage, problem: null }} />
+      <ChangeStatus change={{ ...loginTab, problem: null }} waiting="The log-in tab is still coming." />
       {looks.map((look) => (
         <AccountRow
           key={look.id}

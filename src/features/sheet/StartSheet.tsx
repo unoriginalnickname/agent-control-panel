@@ -1,17 +1,17 @@
 import { useState } from 'react'
-import { post } from '../../api/client'
-import { errorText } from '../../lib/errors'
 import type { Notice } from '../../lib/notice'
 import type { DriverResult, LaunchResult, SheetDraft, SheetRequest } from '../../api/types'
+import { ChangeStatus } from '../../components/ChangeStatus'
 import { Sheet } from '../../components/Sheet'
 import { Status } from '../../components/Status'
 import { useApi } from '../../hooks/useApi'
+import { useChange, type Outcome } from '../../hooks/useChange'
 import { money, plural, splitTitle, whoText } from '../../lib/fmt'
 import { AccountOptions } from '../accounts/AccountOptions'
 import { AccountPick } from '../accounts/AccountPick'
 import { useAccounts } from '../accounts/AccountsContext'
 import { FolderField } from '../agents/FolderField'
-import { cardSpend, draftUrl, KIND_TITLE } from './sheetText'
+import { cardSpend, draftUrl, KIND_TITLE, requestName, STILL_COMING } from './sheetText'
 
 type Field = 'account' | 'profile' | 'folder' | 'message'
 
@@ -28,58 +28,58 @@ export interface StartSheetProps {
  * The Start sheet: work on a card, review it, or continue from a handoff. The server drafts it (recommended account,
  * folder, a first message the owner may edit, who is on the card already); Start agent posts it. On a work card of the
  * first board (its cards are bare numbers) it can start the card's driver instead, when the server has drivers: they run
- * no other board's cards.
+ * no other board's cards. A start is known by what the sheet is for (its draft's address), so a sheet that is closed and
+ * opened again while its start is still coming says so, and only that sheet closes when it is there.
  */
 export function StartSheet({ request, now, drivers, onClose, onStarted }: StartSheetProps) {
   const { looks, costs } = useAccounts()
   const { data, error } = useApi<SheetDraft>(draftUrl(request), 0)
   const [edits, setEdits] = useState<Partial<Record<Field, string>>>({})
-  const [busy, setBusy] = useState(false)
-  const [startError, setStartError] = useState<string | null>(null)
+  const change = useChange(draftUrl(request), onClose)
 
   const field = (k: Field): string => edits[k] ?? data?.[k] ?? ''
   const edit = (k: Field) => (x: string) => {
     setEdits({ ...edits, [k]: x })
   }
   const title = splitTitle(data?.title)
+  const name = data?.card_id ?? requestName(request)
+  const kind = data?.kind ?? request.kind
   const spent = cardSpend(costs, data?.card)
 
-  const start = async (driver: boolean) => {
+  const tell = <T,>(r: Outcome<T> | null, said: (answer: T) => Notice) => {
+    if (r?.ok) onStarted(said(r.answer))
+    else if (r && !r.seen) onStarted({ error: true, text: `${name} was not started: ${r.problem}` })
+  }
+  const startDriver = async () => {
     if (!data) return
-    setBusy(true)
-    setStartError(null)
-    try {
-      let n: Notice
-      if (driver) {
-        const r = await post<DriverResult>('/api/driver', { card: data.card, op: 'start', account: field('account') })
-        n = { text: `Driver started on ${r.id} (${r.account ?? ''}).` }
-      } else {
-        const r = await post<LaunchResult>('/api/launch', {
-          card: data.card,
-          kind: data.kind,
-          handoff: data.handoff,
-          message: field('message'),
-          account: field('account'),
-          profile: field('profile'),
-          folder: field('folder'),
-        })
-        n = { text: `Started "${r.name}" in Agent terminals. The card shows it while it runs.`, tab: r.tab }
-      }
-      onStarted(n)
-      onClose()
-    } catch (e) {
-      setStartError(errorText(e))
-    } finally {
-      setBusy(false)
+    const body = { card: data.card, op: 'start', account: field('account') }
+    tell(await change.run<DriverResult>('/api/driver', body), (r) => ({
+      text: `Driver started on ${r.id} (${r.account ?? ''}).`,
+    }))
+  }
+  const start = async () => {
+    if (!data) return
+    const body = {
+      card: data.card,
+      kind: data.kind,
+      handoff: data.handoff,
+      message: field('message'),
+      account: field('account'),
+      profile: field('profile'),
+      folder: field('folder'),
     }
+    tell(await change.run<LaunchResult>('/api/launch', body), (r) => ({
+      text: `Started "${r.name}" in Agent terminals. The card shows it while it runs.`,
+      tab: r.tab,
+    }))
   }
 
   return (
     <Sheet labelledBy="sheet-h" onClose={onClose}>
       <div>
-        <div className="sub">{data?.kind ? KIND_TITLE[data.kind] : 'Start an agent'}</div>
+        <div className="sub">{kind ? KIND_TITLE[kind] : 'Start an agent'}</div>
         <h2 id="sheet-h" className="big">
-          {data?.card_id ?? 'Handoff'} {title.key}
+          {name} {title.key}
         </h2>
         <div className="sub">
           {title.rest}
@@ -144,15 +144,15 @@ export function StartSheet({ request, now, drivers, onClose, onStarted }: StartS
               }}
             />
           </label>
-          {startError && <Status tone="alarm">{startError}</Status>}
+          <ChangeStatus change={change} waiting={STILL_COMING} />
           <div className="sheet-actions">
             {drivers && data.kind === 'work' && typeof data.card === 'number' && (
               <button
                 type="button"
                 className="btn ghost"
-                disabled={busy}
+                disabled={change.busy}
                 title="Runs the card's driver with the chosen account"
-                onClick={() => void start(true)}
+                onClick={() => void startDriver()}
               >
                 Start driver instead
               </button>
@@ -164,15 +164,17 @@ export function StartSheet({ request, now, drivers, onClose, onStarted }: StartS
             <button
               type="button"
               className="btn primary"
-              disabled={busy || !field('message').trim()}
-              onClick={() => void start(false)}
+              disabled={change.busy || !field('message').trim()}
+              onClick={() => void start()}
             >
-              Start agent
+              {change.busy ? 'Starting…' : 'Start agent'}
             </button>
           </div>
         </>
       )}
-      {!data && !error && <div className="sub">Drafting…</div>}
+      {!data && !error && (
+        <div className="sub">{request.card == null ? 'Reading the handoff…' : 'Reading the card…'}</div>
+      )}
     </Sheet>
   )
 }
