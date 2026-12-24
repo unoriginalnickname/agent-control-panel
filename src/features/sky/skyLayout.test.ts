@@ -6,7 +6,7 @@ import { skyLayout } from './skyLayout'
 const card = (n: number, closed: string | null, over: Partial<BacklogCard> = {}): BacklogCard => ({
   n,
   id: `TASK-${String(n)}`,
-  status: closed ? 'Done' : 'To Do',
+  status: closed ? 'Done' : 'Planned',
   open: !closed,
   waiting: false,
   title: `card ${n}`,

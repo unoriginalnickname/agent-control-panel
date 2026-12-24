@@ -3,7 +3,7 @@ import { useStableJson } from '../../hooks/useStableJson'
 import { galaxyInput, type GalaxyMark } from './galaxyLayout'
 
 export interface GalaxyProps {
-  cards: readonly { n: number; open: boolean; status: string; waiting: boolean }[]
+  cards: readonly { n: number; open: boolean; status: string }[]
   /** One per live agent session on a card. */
   agents: GalaxyMark[]
 }

@@ -46,10 +46,10 @@ export const CORE_TABS: readonly CoreTab[] = [
     id: 'backlog',
     label: 'Backlog',
     wide: true,
-    // the open cards of both boards; amber while one of them waits for review or is blocked
+    // the open cards of both boards; amber while one of them waits for the owner's look
     badge: (state) => {
       const { tiles, other } = state?.backlog ?? {}
-      const waiting = [tiles, other].reduce((sum, t) => sum + (t?.awaiting_review ?? 0) + (t?.blocked ?? 0), 0)
+      const waiting = [tiles, other].reduce((sum, t) => sum + (t?.your_look ?? 0), 0)
       return { dot: waiting ? 'warn' : 'ok', count: tiles?.open == null ? undefined : tiles.open + (other?.open ?? 0) }
     },
   },

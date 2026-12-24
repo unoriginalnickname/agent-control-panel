@@ -1,3 +1,4 @@
+import { BUGS, DONE, IDEAS, LOOK, PARKED, PLANNED, QUEUE, REVIEW, WORKING } from '../../api/columns'
 import type { Backlog, BacklogCard, CardRow } from '../../api/types'
 import { DAY, HOUR, dayOf, dayStart, stampOf } from '../clock'
 import { between, pick, random, type Random } from '../random'
@@ -108,17 +109,20 @@ export type Area = (typeof AREAS)[number]['key']
 
 const VERBS = ['Fix', 'Speed up', 'Test', 'Redesign', 'Document', 'Clean up', 'Measure', 'Simplify'] as const
 
-/** Open cards are mostly planned; a few are in progress, blocked or on hold. */
+/** Open cards are mostly planned; a few are in every other column. */
 const OPEN_STATUS = [
-  'To Do',
-  'To Do',
-  'To Do',
-  'To Do',
-  'To Do',
-  'In Progress',
-  'In Progress',
-  'Blocked',
-  'On Hold',
+  PLANNED,
+  PLANNED,
+  PLANNED,
+  IDEAS,
+  BUGS,
+  QUEUE,
+  WORKING,
+  WORKING,
+  WORKING,
+  REVIEW,
+  LOOK,
+  PARKED,
 ] as const
 
 export interface DemoCard extends BacklogCard {
@@ -149,7 +153,7 @@ export function backlogCards(now: number): DemoCard[] {
     const done = r() < Math.min(0.9, age / 30)
     const { title: t, label, area } = title(r)
     const closed = done ? Math.min(today, born + between(r, 1, Math.max(1, Math.min(age, 14))) * DAY) : null
-    const status = closed !== null ? 'Done' : pick(r, OPEN_STATUS)
+    const status = closed !== null ? DONE : pick(r, OPEN_STATUS)
     const updated = closed ?? born + r() * (today - born)
     return {
       n,
@@ -159,7 +163,7 @@ export function backlogCards(now: number): DemoCard[] {
       area,
       status,
       open: closed === null,
-      waiting: closed === null && status === 'In Progress' && r() < 0.5,
+      waiting: status === LOOK,
       closed: closed !== null ? dayOf(closed) : null,
       checks: between(r, 0, 9),
       created: dayOf(born),
@@ -186,10 +190,10 @@ export function backlogAnswer(cards: readonly DemoCard[], now: number): Backlog 
     tiles: {
       cards: cards.length,
       open: open.length,
-      awaiting_review: open.filter((c) => c.waiting).length,
-      blocked: open.filter((c) => c.status === 'Blocked').length,
-      in_progress: open.filter((c) => c.status === 'In Progress').length,
-      on_hold: open.filter((c) => c.status === 'On Hold').length,
+      your_look: open.filter((c) => c.status === LOOK).length,
+      agent_review: open.filter((c) => c.status === REVIEW).length,
+      parked: open.filter((c) => c.status === PARKED).length,
+      in_progress: open.filter((c) => c.status === WORKING).length,
       checks_ticked_pct: 64,
     },
     open_by_day: days.map((d) => ({

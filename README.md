@@ -55,11 +55,11 @@ A **card** is one task on the board, such as `TASK-49`.
 
   _Three invented accounts with their 5-hour and weekly usage._
 
-- **Backlog:** a Kanban board of 200 invented cards with a text filter, and a side panel of stats (open, blocked,
-  awaiting review, a 30-day trend and more) that folds away. The board is its own page,
+- **Backlog:** a Kanban board of 200 invented cards with a text filter, and a side panel of stats (open, your look,
+  agent review, a 30-day trend and more) that folds away. The board is its own page,
   [`public/demo/board.html`](public/demo/board.html), shown in an iframe.
 
-  ![The Backlog tab: stats on the left, a board with five columns](docs/backlog.png)
+  ![The Backlog tab: stats on the left, a board with nine columns](docs/backlog.png)
 
   _The stats panel and the board._
 

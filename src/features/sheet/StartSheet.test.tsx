@@ -11,7 +11,7 @@ const draft: SheetDraft = {
   title: 'LOGIN-FIX - The login page forgets the user',
   card: 42,
   card_id: 'TASK-42',
-  card_status: 'To Do',
+  card_status: 'Planned',
   kind: 'work',
   handoff: null,
   folder: '/work/app',
@@ -43,7 +43,7 @@ describe('StartSheet', () => {
   it('shows the server draft: the card, its spend and who is on it', async () => {
     const { server } = setup()
     expect(await screen.findByRole('heading', { name: 'TASK-42 LOGIN-FIX' })).toBeInTheDocument()
-    expect(screen.getByText('The login page forgets the user (To Do)')).toBeInTheDocument()
+    expect(screen.getByText('The login page forgets the user (Planned)')).toBeInTheDocument()
     expect(screen.getByText(/Spent on this card so far/)).toHaveTextContent(
       'Spent on this card so far: $12.50 in 3 sessions, $2.00 of it this week (API-equivalent).',
     )

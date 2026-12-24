@@ -46,6 +46,8 @@ export interface DemoBridge {
   terminal: () => DemoTerminal
   /** Calls `fn` for each tab the hub starts (New agent, Log in, a Start sheet); returns the unsubscribe. */
   onSpawn: (fn: (tab: DemoTab) => void) => () => void
+  /** The board's columns, in their order (api/columns.ts). */
+  columns: readonly string[]
   board: () => BoardCard[]
 }
 

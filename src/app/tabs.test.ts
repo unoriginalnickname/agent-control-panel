@@ -39,10 +39,10 @@ describe('tabList', () => {
       ['notes', 'mut'],
     ])
   })
-  it('turns Agents red on a broken login and Backlog amber when a card waits', () => {
+  it('turns Agents red on a broken login and Backlog amber when a card waits for a look', () => {
     const st = state({
       accounts: { slots: [slot({ login_state: 'expired' })] },
-      backlog: { tiles: { open: 12, awaiting_review: 1 } },
+      backlog: { tiles: { open: 12, your_look: 1 } },
       todo_now: [{ text: 'x', done: false, topic: null }],
     })
     const [agents, backlog, todo] = tabList(st, undefined, [])
@@ -50,10 +50,10 @@ describe('tabList', () => {
     expect(backlog).toMatchObject({ dot: 'warn', count: 12 })
     expect(todo?.count).toBe(1)
   })
-  it('keeps Backlog green with no cards waiting, amber when one is blocked', () => {
+  it('keeps Backlog green with no cards waiting, also when agents review one or one is parked, amber for a look on another board', () => {
     expect(tabList(state({ backlog: { tiles: { open: 3 } } }), undefined, [])[1]).toMatchObject({ dot: 'ok', count: 3 })
-    expect(tabList(state({ backlog: { tiles: { blocked: 1 } } }), undefined, [])[1]?.dot).toBe('warn')
-    const two = { tiles: { open: 3 }, other: { open: 2, awaiting_review: 1 } }
+    expect(tabList(state({ backlog: { tiles: { agent_review: 1, parked: 1 } } }), undefined, [])[1]?.dot).toBe('ok')
+    const two = { tiles: { open: 3 }, other: { open: 2, your_look: 1 } }
     expect(tabList(state({ backlog: two }), undefined, [])[1]).toMatchObject({ dot: 'warn', count: 5 })
   })
   it('counts the test runs that go on, and marks how the last one with pictures ended', () => {

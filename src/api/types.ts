@@ -64,10 +64,10 @@ export interface AccountsStatus {
 export interface BacklogTiles {
   cards: number
   open: number
-  awaiting_review: number
-  blocked: number
+  your_look: number
+  agent_review: number
+  parked: number
   in_progress: number
-  on_hold: number
   checks_ticked_pct: number | null
 }
 
@@ -87,7 +87,7 @@ export interface HubState {
   /** `tiles`: the first board's numbers; `other`: the second board's counts. */
   backlog?: {
     tiles?: Partial<BacklogTiles>
-    other?: { open?: number; awaiting_review?: number; blocked?: number } | null
+    other?: { open?: number; your_look?: number; agent_review?: number; parked?: number } | null
   }
   todo_now?: TodoItem[]
   /** `{ card number: sessions on it, newest first }` */
@@ -201,6 +201,7 @@ export interface BacklogCard {
   id: string
   status: string
   open: boolean
+  /** It waits for the owner's look. */
   waiting: boolean
   title: string
   /** The day it was finished (`YYYY-MM-DD`), or null while open. */

@@ -1,26 +1,25 @@
+import { LOOK, PARKED, PLANNED, REVIEW, WORKING } from '../../api/columns'
 import type { BacklogCard } from '../../api/types'
 import { seeded } from './seeded'
 
-export type GalaxyGroup = 'waiting' | 'progress' | 'blocked' | 'planned' | 'hold' | 'closed'
+export type GalaxyGroup = 'waiting' | 'progress' | 'planned' | 'hold' | 'closed'
 
-/** Every card is a point of a three-armed galaxy, coloured by its group. */
+/** Every card is a point of a three-armed galaxy, coloured by its group. A card in review is work in progress. */
 export const GALAXY: readonly { key: GalaxyGroup; label: string; hex: string }[] = [
-  { key: 'waiting', label: 'Waiting on you', hex: '#ff9a3c' },
+  { key: 'waiting', label: LOOK, hex: '#ff9a3c' },
   { key: 'progress', label: 'In progress', hex: '#6dfc9b' },
-  { key: 'blocked', label: 'Blocked', hex: '#ff4d6d' },
-  { key: 'planned', label: 'Planned', hex: '#e8f4ff' },
-  { key: 'hold', label: 'On hold', hex: '#5a6b78' },
+  { key: 'planned', label: PLANNED, hex: '#e8f4ff' },
+  { key: 'hold', label: PARKED, hex: '#5a6b78' },
   { key: 'closed', label: 'Closed', hex: '#2f6f9a' },
 ]
 
 export const groupHex = (k: GalaxyGroup): string => GALAXY.find((g) => g.key === k)?.hex ?? '#ffffff'
 
-export function galaxyGroup(c: Pick<BacklogCard, 'open' | 'status' | 'waiting'>): GalaxyGroup {
+export function galaxyGroup(c: Pick<BacklogCard, 'open' | 'status'>): GalaxyGroup {
   if (!c.open) return 'closed'
-  if (c.status === 'Blocked') return 'blocked'
-  if (c.waiting) return 'waiting'
-  if (c.status === 'In Progress') return 'progress'
-  if (c.status === 'On Hold') return 'hold'
+  if (c.status === LOOK) return 'waiting'
+  if (c.status === WORKING || c.status === REVIEW) return 'progress'
+  if (c.status === PARKED) return 'hold'
   return 'planned'
 }
 
@@ -39,7 +38,6 @@ export const PLACE: Record<GalaxyGroup, readonly [number, number, number]> = {
   closed: [2.6, 10, 0.22],
   planned: [0.9, 3.2, 0.32],
   hold: [0.9, 3.4, 0.3],
-  blocked: [0.6, 1.6, 0.55],
   progress: [0.5, 1.4, 0.6],
   waiting: [0.8, 2.6, 0.75],
 }
@@ -115,6 +113,6 @@ export interface GalaxyInput {
 
 /** The cards as the scene needs them (a stable input: only what changes the picture). */
 export const galaxyInput = (
-  cards: readonly { n: number; open: boolean; status: string; waiting: boolean }[],
+  cards: readonly { n: number; open: boolean; status: string }[],
   agents: GalaxyMark[],
 ): GalaxyInput => ({ cards: cards.map((c) => ({ n: c.n, group: galaxyGroup(c) })), agents })

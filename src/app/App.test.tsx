@@ -7,16 +7,16 @@ import type { Backlog, Plugin } from '../api/types'
 import { App } from './App'
 
 const backlog: Backlog = {
-  tiles: { cards: 40, open: 12, awaiting_review: 0, blocked: 0, in_progress: 2, on_hold: 1, checks_ticked_pct: 50 },
+  tiles: { cards: 40, open: 12, your_look: 0, agent_review: 0, parked: 1, in_progress: 2, checks_ticked_pct: 50 },
   open_by_day: [
     { day: '2026-03-13', open: 11 },
     { day: '2026-03-14', open: 12 },
   ],
   trend: [{ day: '2026-03-14', created: 2, closed: 1 }],
-  by_status: [{ status: 'To Do', n: 9 }],
+  by_status: [{ status: 'Planned', n: 9 }],
   by_label: [{ label: 'ui', n: 3 }],
   untouched: [],
-  cards: [{ n: 1, id: 'TASK-1', status: 'To Do', open: true, waiting: false, title: 'one', closed: null }],
+  cards: [{ n: 1, id: 'TASK-1', status: 'Planned', open: true, waiting: false, title: 'one', closed: null }],
 }
 
 let server: FakeServer

@@ -1,3 +1,4 @@
+import { COLUMNS, REVIEW, WORKING } from '../api/columns'
 import type {
   AgentRequest,
   CheckAnswer,
@@ -103,8 +104,8 @@ export class DemoServer {
     this.cards = backlogCards(now)
     this.todo = structuredClone(TODO)
     this.requests = demoRequests(now)
-    const working = this.cards.filter((c) => c.status === 'In Progress' && !c.waiting)
-    const review = this.cards.find((c) => c.waiting)
+    const working = this.cards.filter((c) => c.status === WORKING)
+    const review = this.cards.find((c) => c.status === REVIEW)
     this.terminal = startTerminal(working, review)
     const [a, b] = working
     this.onCard = {}
@@ -120,6 +121,7 @@ export class DemoServer {
         this.spawned.add(fn)
         return () => this.spawned.delete(fn)
       },
+      columns: COLUMNS,
       board: () =>
         this.cards.map((c): BoardCard => ({
           n: c.n,

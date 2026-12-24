@@ -3,8 +3,7 @@
 ;(function () {
   'use strict'
 
-  const COLUMNS = ['To Do', 'In Progress', 'Blocked', 'On Hold', 'Done']
-  /** Done has most of the cards; it shows the newest few. */
+  /** The last column (what is finished) has most of the cards; it shows the newest few. */
   const DONE_SHOWN = 30
 
   const bridge = window.parent !== window ? window.parent.acpDemo : undefined
@@ -17,6 +16,7 @@
     return
   }
   const cards = bridge.board()
+  const COLUMNS = bridge.columns
 
   // follow the panel's theme (its <html data-theme>)
   const root = window.parent.document.documentElement
@@ -43,12 +43,6 @@
       s.textContent = label
       li.append(s)
     }
-    if (c.waiting) {
-      const s = document.createElement('span')
-      s.className = 'tag review'
-      s.textContent = 'awaiting review'
-      li.append(s)
-    }
     return li
   }
 
@@ -59,7 +53,7 @@
     cols.replaceChildren(
       ...COLUMNS.map((status) => {
         const all = shown.filter((c) => c.status === status).sort((a, b) => b.n - a.n)
-        const list = status === 'Done' ? all.slice(0, DONE_SHOWN) : all
+        const list = status === COLUMNS.at(-1) ? all.slice(0, DONE_SHOWN) : all
         const col = document.createElement('section')
         col.className = 'col'
         col.setAttribute('aria-label', status)

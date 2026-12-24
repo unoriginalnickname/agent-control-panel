@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { COLUMNS } from '../../api/columns'
 import { dayOf, stampOf } from '../clock'
 import { CARD_COUNT, backlogAnswer, backlogCards } from './backlog'
 
@@ -27,19 +28,18 @@ describe('backlogCards', () => {
     for (const c of cards) {
       expect(c.open, `card ${String(c.n)}`).toBe(c.status !== 'Done')
       expect(c.open).toBe(c.closed === null)
-      if (c.waiting) expect(c.status).toBe('In Progress')
+      expect(c.waiting).toBe(c.status === 'Your Look')
       expect(c.created <= today).toBe(true)
       if (c.closed) expect(c.closed >= c.created && c.closed <= today).toBe(true)
       expect(c.title).toMatch(/^[A-Z0-9-]+ - \S/)
     }
   })
 
-  it('leaves work for the demo to show: open, in progress, waiting and blocked cards', () => {
+  it('leaves work for the demo to show: a card in every column', () => {
     const open = cards.filter((c) => c.open)
     expect(open.length).toBeGreaterThan(10)
-    expect(open.filter((c) => c.status === 'In Progress' && !c.waiting).length).toBeGreaterThanOrEqual(3)
-    expect(open.some((c) => c.waiting)).toBe(true)
-    expect(open.some((c) => c.status === 'Blocked')).toBe(true)
+    expect(open.filter((c) => c.status === 'In Progress').length).toBeGreaterThanOrEqual(3)
+    expect(new Set(cards.map((c) => c.status))).toEqual(new Set(COLUMNS))
   })
 })
 
@@ -52,8 +52,9 @@ describe('backlogAnswer', () => {
     expect(answer.tiles).toMatchObject({
       cards: CARD_COUNT,
       open: open.length,
-      awaiting_review: open.filter((c) => c.waiting).length,
-      blocked: open.filter((c) => c.status === 'Blocked').length,
+      your_look: open.filter((c) => c.status === 'Your Look').length,
+      agent_review: open.filter((c) => c.status === 'Agent Review').length,
+      parked: open.filter((c) => c.status === 'Parked').length,
     })
     expect(answer.by_status.reduce((sum, s) => sum + s.n, 0)).toBe(open.length)
     expect(answer.by_label.reduce((sum, s) => sum + s.n, 0)).toBe(open.length)

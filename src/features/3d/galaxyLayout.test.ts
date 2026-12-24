@@ -12,20 +12,19 @@ import {
 } from './galaxyLayout'
 import { seeded } from './seeded'
 
-const card = (over: Partial<{ open: boolean; status: string; waiting: boolean }> = {}) => ({
+const card = (over: Partial<{ open: boolean; status: string }> = {}) => ({
   open: true,
-  status: 'To Do',
-  waiting: false,
+  status: 'Planned',
   ...over,
 })
 
 describe('galaxyGroup', () => {
   it.each([
-    [card({ open: false, status: 'Blocked' }), 'closed'],
-    [card({ status: 'Blocked', waiting: true }), 'blocked'],
-    [card({ waiting: true, status: 'In Progress' }), 'waiting'],
+    [card({ open: false, status: 'Parked' }), 'closed'],
+    [card({ status: 'Your Look' }), 'waiting'],
+    [card({ status: 'Agent Review' }), 'progress'],
     [card({ status: 'In Progress' }), 'progress'],
-    [card({ status: 'On Hold' }), 'hold'],
+    [card({ status: 'Parked' }), 'hold'],
     [card(), 'planned'],
   ])('%o is %s', (c, group) => {
     expect(galaxyGroup(c)).toBe(group)
@@ -34,8 +33,8 @@ describe('galaxyGroup', () => {
   it('counts the cards per group', () => {
     expect(
       groupCounts([
-        { ...card(), n: 1, id: 'TASK-1', title: '', closed: null },
-        { ...card(), n: 2, id: 'TASK-2', title: '', closed: null },
+        { ...card(), n: 1, id: 'TASK-1', title: '', waiting: false, closed: null },
+        { ...card(), n: 2, id: 'TASK-2', title: '', waiting: false, closed: null },
       ]),
     ).toEqual({
       planned: 2,

@@ -1,3 +1,4 @@
+import { LOOK, PARKED, REVIEW } from '../../api/columns'
 import type { Backlog } from '../../api/types'
 import { groupHex, type GalaxyGroup } from '../3d/galaxyLayout'
 import { lastDays } from './backlogStats'
@@ -26,11 +27,11 @@ export function Summary({
     <section className="panel glass stat summary" aria-label="Backlog at a glance">
       <span className="big">{tiles.open} open</span>
       <span>of {tiles.cards} cards</span>
-      <Item group="waiting" n={tiles.awaiting_review} text="to review" warn />
-      <Item group="blocked" n={tiles.blocked} text="blocked" warn />
+      <Item group="waiting" n={tiles.your_look} text={LOOK.toLowerCase()} warn />
+      <Item group="progress" n={tiles.agent_review} text={REVIEW.toLowerCase()} />
       <Item group="progress" n={tiles.in_progress} text="in progress" />
       <Item group="planned" n={counts.planned ?? 0} text="planned" />
-      <Item group="hold" n={tiles.on_hold} text="on hold" />
+      <Item group="hold" n={tiles.parked} text={PARKED.toLowerCase()} />
       <span className="it">
         <i className="dot" style={{ background: groupHex('closed') }} />
         <b>{week.closed}</b> closed, <b>{week.created}</b> created in 7 days
