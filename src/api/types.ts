@@ -29,6 +29,11 @@ export type SlotState = 'fresh' | 'active' | 'ending' | 'lapsed' | (string & {})
 
 export interface AccountSlot {
   id: string
+  program?: string
+  /** A provider-managed account has no launch or login action in this hub. */
+  read_only?: boolean
+  plan_label?: string
+  checking?: boolean
   label?: string
   tag?: string
   /** The account's own colour (`#rrggbb`) from accounts.json. */

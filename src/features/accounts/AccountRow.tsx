@@ -42,14 +42,16 @@ export function AccountRow({ account, spend, spendNote, failed, opening, onLogin
         color="var(--accent)"
       />
       <UsageBar className="week" label="Week left" value={account.week} sub={account.weekSub} color="var(--ok)" />
-      <button
-        type="button"
-        className={'btn ' + (account.bad ? 'danger' : 'ghost')}
-        disabled={Boolean(opening)}
-        onClick={onLogin}
-      >
-        {opening === account.id ? 'Opening…' : 'Log in'}
-      </button>
+      {!account.readOnly && (
+        <button
+          type="button"
+          className={'btn ' + (account.bad ? 'danger' : 'ghost')}
+          disabled={Boolean(opening)}
+          onClick={onLogin}
+        >
+          {opening === account.id ? 'Opening…' : 'Log in'}
+        </button>
+      )}
       {account.advice && <div className={'advice ' + account.adviceTone}>{account.advice}</div>}
     </div>
   )

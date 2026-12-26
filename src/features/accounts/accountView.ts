@@ -23,6 +23,7 @@ export interface AccountView {
   five: number | null
   week: number | null
   canStart: boolean
+  readOnly?: boolean
   plan: string
   numbers: string
   fiveSub: string
@@ -48,6 +49,8 @@ const STATUS = {
 } as const satisfies Record<string, readonly [Tone, string]>
 
 function statusOf(s: AccountSlot, bad: boolean, rec: boolean): readonly [Tone, string] {
+  if (s.checking && bad) return ['mut', 'Checking']
+  if (bad && s.read_only) return ['alarm', 'Unavailable']
   if (bad) return [STATUS.bad[0], s.login_state || STATUS.bad[1]]
   if (s.state === 'lapsed') return STATUS.lapsed
   if (s.grey) return STATUS.grey
@@ -58,6 +61,7 @@ function statusOf(s: AccountSlot, bad: boolean, rec: boolean): readonly [Tone, s
 }
 
 function adviceOf(s: AccountSlot, now: number): [string | null, Tone] {
+  if (s.read_only && s.login_state !== 'ok') return [null, 'mut']
   if (s.alarms?.length) return [s.alarms.join('; '), 'alarm']
   if (s.burn_next) return [adviceText(s.burn_next), 'warn']
   if (s.advice) return [adviceText(s.advice), 'warn']
@@ -67,6 +71,7 @@ function adviceOf(s: AccountSlot, now: number): [string | null, Tone] {
 }
 
 function planText(s: AccountSlot): string {
+  if (s.plan_label) return s.plan_label
   if (!s.plan_ends) return 'No plan end in accounts.json'
   const days = s.plan_days_left
   let when = ''
@@ -79,6 +84,7 @@ function planText(s: AccountSlot): string {
 }
 
 function numbersText(s: AccountSlot, bad: boolean, now: number): string {
+  if (s.read_only && bad) return s.login_state
   if (s.login_state === 'REFUSED') return 'No numbers: Claude Code refuses this account'
   if (bad) return 'No numbers: fix the login first'
   if (s.seen) return `Updated ${ago(s.seen, now)}${s.stale ? ' (stale)' : ''}`
@@ -103,10 +109,11 @@ export function accountView(s: AccountSlot, recId: string | null | undefined, no
     tone,
     status,
     rec,
-    bad,
+    bad: bad && !s.checking,
     five: s.five?.left ?? null,
     week: s.week?.left ?? null,
-    canStart: !bad && s.state !== 'lapsed',
+    readOnly: Boolean(s.read_only),
+    canStart: !s.read_only && !bad && s.state !== 'lapsed',
     plan: planText(s),
     numbers: numbersText(s, bad, now),
     fiveSub: windowSub(s.five, now),

@@ -30,6 +30,14 @@ describe('accountView words', () => {
     expect(accountView(slot({ label: '' }), null, NOW).name).toBe('a1')
   })
 
+  it('shows the provider plan and the reason a read-only account has no numbers', () => {
+    const s = slot({ read_only: true, plan_label: 'ChatGPT Plus' })
+    expect(accountView(s, null, NOW)).toMatchObject({ plan: 'ChatGPT Plus', canStart: false, five: 80 })
+    const v = accountView({ ...s, login_state: 'Codex is logged out' }, null, NOW)
+    expect(v).toMatchObject({ status: 'Unavailable', numbers: 'Codex is logged out', advice: null })
+    expect(accountView({ ...s, checking: true, login_state: 'Checking' }, null, NOW).tone).toBe('mut')
+  })
+
   it('words the plan end', () => {
     const plan = (days: number | null) =>
       accountView(slot({ plan_ends: '2026-04-01', plan_days_left: days }), null, NOW).plan

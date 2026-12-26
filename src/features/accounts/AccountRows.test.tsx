@@ -39,6 +39,16 @@ describe('AccountRows', () => {
     expect(b.getByRole('button', { name: 'Log in' })).toHaveClass('danger')
   })
 
+  it('keeps both usage bars but hides the login action for a read-only account', () => {
+    const managed = look({ id: 'other', name: 'Codex', readOnly: true, plan: 'ChatGPT Plus' })
+    renderWithAccounts(<AccountRows onNotice={vi.fn()} />, accounts({ looks: [...looks, managed] }))
+    const account = row('Codex')
+    expect(account.getByText('ChatGPT Plus')).toBeInTheDocument()
+    expect(account.getByText('5 hours left')).toBeInTheDocument()
+    expect(account.getByText('Week left')).toBeInTheDocument()
+    expect(account.queryByRole('button')).not.toBeInTheDocument()
+  })
+
   it('opens one log-in tab and says how to sign in', async () => {
     const server = fakeServer({ 'POST /api/login': { ok: true, tab: 't1', name: 'login', account: 'a2' } })
     const { onNotice, user } = setup()

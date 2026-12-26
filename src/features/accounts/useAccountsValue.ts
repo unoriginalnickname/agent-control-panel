@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 import type { Costs, HubState } from '../../api/types'
 import type { Accounts } from './AccountsContext'
 import { accountLooks, everydayLook } from './accountView'
@@ -11,6 +11,14 @@ export function useAccountsValue(
   reload: () => unknown,
   warnUnder: number,
 ): Accounts {
+  // A background reading should appear without waiting for the normal state poll.
+  useEffect(() => {
+    if (!state?.accounts?.slots.some((s) => s.checking) || document.hidden) return
+    const timer = setTimeout(() => void reload(), 1200)
+    return () => {
+      clearTimeout(timer)
+    }
+  }, [state, reload])
   const looks = useMemo(() => accountLooks(state, now), [state, now])
   const everyday = useMemo(() => everydayLook(state, looks), [state, looks])
   const recommendedId = state?.recommended?.id
