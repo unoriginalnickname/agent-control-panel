@@ -72,16 +72,21 @@ export const MOON_SIZE = 10
 /** A row with its place in the list (px). */
 export type PlacedRow = TreeRow & { h: number; size: number; pad: number; y: number; cx: number; cy: number }
 
-/** Every row's height, planet size, indent and centre; `step` is the indent per level. */
+/**
+ * Every row's height, planet size, indent and centre; `step` is the indent per level, `tall` the one row that unfolded
+ * and how tall it came out.
+ */
 export function placeRows(
   rows: readonly TreeRow[],
   step: number,
+  tall?: { id: string; h: number } | null,
 ): { at: Map<string, PlacedRow>; rows: PlacedRow[]; height: number } {
   let y = 0
   const at = new Map<string, PlacedRow>()
   const placed = rows.map((r) => {
     const sub = r.kind === 'sub'
-    const h = sub ? ROW_H.sub : r.depth ? ROW_H.child : ROW_H.root
+    const low = sub ? ROW_H.sub : r.depth ? ROW_H.child : ROW_H.root
+    const h = tall?.id === r.id ? Math.max(low, tall.h) : low
     const size = sub ? MOON_SIZE : (PLANET_SIZE[Math.min(r.depth, PLANET_SIZE.length - 1)] ?? MOON_SIZE)
     const pad = 16 + step * r.depth
     const p: PlacedRow = { ...r, h, size, pad, y, cx: pad + size / 2 + (sub ? 2 : 0), cy: y + h / 2 }

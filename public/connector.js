@@ -26,6 +26,7 @@
 //   add       {id, at?, after?}          put this tab in the grid (before / after tab 'at', else at the end)
 //   rename    {id, name}                 the owner's own name for the tab ('' = the automatic name again)
 //   parent    {id, parent}                 a row moved under another ('' = top level): the page tells its server
+//   names     {id: {name, line, hover}}    what the hub's list calls each tab: in short, on one line (a title bar), whole
 //   ping                                   the hub asks whether the page still lives: this file answers 'pong' by itself,
 //                                          with its mark (which process it is), JS heap, DOM size, window size, visibility, long tasks and window.hubStats() (for the hub's trace)
 //                                          (a page that answered once and then goes silent for 30 s is reloaded)

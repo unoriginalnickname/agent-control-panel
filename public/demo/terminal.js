@@ -87,6 +87,9 @@
     return false
   }
 
+  /** What the hub's list calls each tab (the `names` message): the title bars say the same. */
+  let called = {}
+
   const handlers = {
     accounts(list) {
       accounts = new Map((Array.isArray(list) ? list : []).map((a) => [a.id, a]))
@@ -134,6 +137,10 @@
       const t = tabs.get(id)
       if (!t) return
       t.label = typeof name === 'string' ? name.trim() : ''
+      render()
+    },
+    names(v) {
+      called = v || {}
       render()
     },
     parent({ id, parent }) {
@@ -265,7 +272,9 @@
       img.src = acc.icon
       head.replaceChild(img, icon)
     }
-    name.textContent = t.label || t.name
+    const said = called[t.id]
+    name.textContent = said ? said.line : t.label || t.name
+    head.title = said ? said.hover : name.textContent
     state.textContent = t.alive ? 'running' : `ended, exit ${t.exit ?? 0}`
     state.className = 'state' + (t.alive ? ' run' : '')
     t.el.style.setProperty('--hue', hueOf(t) || 'var(--acc)')

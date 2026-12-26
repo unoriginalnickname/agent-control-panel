@@ -229,6 +229,64 @@
   font-size: 13px;
   color: #dfe8f1;
 }
+/* a card's name: the words are cut, the kind of work after them stays */
+.at-name:has(.at-job) {
+  display: flex;
+}
+.at-words {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.at-job {
+  flex: none;
+}
+/* the picked row writes its whole name out, over as many lines as it needs; the others stay one line */
+.at-row.on .at-body {
+  padding-block: 5px;
+}
+.at-row.on .at-text {
+  flex: 1;
+}
+/* the state follows the name's last word, so the name has the whole width */
+.at-row.on .at-line {
+  display: block;
+}
+.at-row.on .at-state {
+  margin-left: 8px;
+  white-space: nowrap;
+}
+.at-row.on .at-name,
+.at-row.on .at-words {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.at-row.on .at-name:has(.at-job) {
+  display: inline;
+}
+.at-more {
+  display: grid;
+  grid-template-rows: 1fr;
+  font-size: 11.5px;
+  color: #b9c6d3;
+  overflow-wrap: anywhere;
+  animation: unroll 0.3s var(--ease);
+}
+.at-more > span {
+  display: grid;
+  gap: 2px;
+  min-height: 0;
+  overflow: hidden;
+  padding-top: 3px;
+}
+.at-ref {
+  font-size: 10.5px;
+  color: #7f8d9b;
+}
+@keyframes unroll {
+  from {
+    grid-template-rows: 0fr;
+  }
+}
 .at-row[data-depth]:not([data-depth='0']) .at-name {
   font-size: 12.5px;
 }
@@ -537,6 +595,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .atree::before,
+  .at-more,
   .moon.run,
   .moon.run::after,
   .at-sys > .acc-icon.tabmoon.run {

@@ -1,8 +1,9 @@
-import { useState, type DragEvent, type KeyboardEvent, type MouseEvent } from 'react'
+import { useCallback, useState, type DragEvent, type KeyboardEvent, type MouseEvent } from 'react'
 import { useStoredFlag } from '../../../hooks/useStoredFlag'
 import { isStringList, storage } from '../../../lib/storage'
 import { useAccounts } from '../../accounts/AccountsContext'
 import { EVERYDAY_HEX } from '../../accounts/accountView'
+import { agentName, shortName, type AgentName } from '../agentName'
 import type { TermTab, TermTree } from '../../plugins/messages'
 import type { Moon } from './Orbit'
 import { OrbitLines } from './OrbitLines'
@@ -17,6 +18,8 @@ const ORDER_KEY = 'hub-agent-order'
 
 export interface AgentTreeProps {
   tree: TermTree
+  /** What each tab is called (agentName.ts); a tab that is missing goes by its own name. */
+  names?: ReadonlyMap<string, AgentName> | undefined
   /** Show a tab (or a sub-agent's transcript). */
   onPick: (id: string) => void
   /** Stop / close a tab, or take a sub-agent's row away. */
@@ -50,9 +53,15 @@ export function AgentTree(props: AgentTreeProps) {
   const [moving, setMoving] = useState<string | null>(null)
   const [mark, setMark] = useState<{ id: string; to: DropMark | null } | null>(null)
   const [folded, fold] = useStoredFlag(FOLD_KEY)
+  // the picked row unfolds to as many lines as its name needs, so it says how tall it came out
+  const [tall, setTall] = useState<{ id: string; h: number } | null>(null)
+  const measure = useCallback((id: string, h: number) => {
+    setTall((was) => (was?.id === id && was.h === h ? was : { id, h }))
+  }, [])
 
   const { tabs, subs } = tree
-  const { at, rows, height } = placeRows(treeRows(byOrder(tabs, order), subs), folded ? 6 : 22)
+  const unfolded = !folded && tall?.id === tree.active ? tall : null
+  const { at, rows, height } = placeRows(treeRows(byOrder(tabs, order), subs), folded ? 6 : 22, unfolded)
   const accountOf = (id: string | undefined) => (id ? looks.find((look) => look.id === id) : everyday) // '' = the everyday login
   const tabOf = (r: PlacedRow): TermTab | undefined => {
     const row = r.kind === 'tab' ? r : r.parent ? at.get(r.parent) : undefined
@@ -89,6 +98,7 @@ export function AgentTree(props: AgentTreeProps) {
     if (tree.active !== id || 'key' in e) onPick(id)
   }
 
+  const nameOf = (tab: TermTab): AgentName => props.names?.get(tab.id) ?? agentName(tab, undefined)
   const tabRow = (r: PlacedRow & { kind: 'tab' }) => {
     const tab = r.tab
     const account = accountOf(tab.account)
@@ -105,6 +115,9 @@ export function AgentTree(props: AgentTreeProps) {
         key={r.id}
         row={r}
         tab={tab}
+        name={nameOf(tab)}
+        open={tree.active === r.id && !folded}
+        onHeight={measure}
         account={account}
         hex={hexOf(r)}
         moons={moons}
@@ -119,7 +132,8 @@ export function AgentTree(props: AgentTreeProps) {
         folded={folded}
         onPick={pick(r.id)}
         onClose={() => {
-          if (tab.alive && !window.confirm(`Stop ${tab.name}? (the agent is killed)`)) return
+          const called = shortName(nameOf(tab))
+          if (tab.alive && !window.confirm(`Stop ${called}? (the agent is killed)`)) return
           onClose(tab.id)
         }}
         onAdd={
@@ -214,23 +228,27 @@ export function AgentTree(props: AgentTreeProps) {
       )}
       <div className="at-rows" style={{ height }}>
         <OrbitLines rows={rows} at={at} height={height} hexOf={hexOf} />
-        {rows.map((r) =>
-          r.kind === 'sub' ? (
+        {rows.map((r) => {
+          if (r.kind !== 'sub') return tabRow(r)
+          const of = tabOf(r)
+          return (
             <SubRow
               key={r.id}
               row={r}
               sub={r.sub}
               active={tree.active === r.id}
+              open={tree.active === r.id && !folded}
+              of={of}
+              ofName={of && nameOf(of)}
+              onHeight={measure}
               hex={hexOf(r)}
               onPick={pick(r.id)}
               onClose={() => {
                 onClose(r.id)
               }}
             />
-          ) : (
-            tabRow(r)
-          ),
-        )}
+          )
+        })}
       </div>
       {onMove && moving && movingRow?.parent && (
         <div

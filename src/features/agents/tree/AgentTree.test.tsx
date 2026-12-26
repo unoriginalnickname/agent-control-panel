@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { renderWithAccounts } from '../../../../test/accounts'
 import { tab } from '../../../../test/fixtures'
 import type { TermTree } from '../../plugins/messages'
+import { agentName } from '../agentName'
 import { AgentTree, type AgentTreeProps } from './AgentTree'
 import treeCss from './tree.css?raw'
 
@@ -74,7 +75,7 @@ describe('AgentTree', () => {
     expect(onPick).toHaveBeenLastCalledWith('2')
     await user.click(screen.getByText('lead'))
     expect(onPick).toHaveBeenCalledTimes(1)
-    within(rowOf('lead')).getByTitle('lead: Aurora, running Ready. 5 hours 80% left, week 60% left').focus()
+    within(rowOf('lead')).getByRole('button', { current: true }).focus()
     await user.keyboard('{Enter}')
     expect(onPick).toHaveBeenLastCalledWith('1')
   })
@@ -135,5 +136,60 @@ describe('AgentTree', () => {
   it('says when there are no tabs', () => {
     setup({ tree: { active: null, tabs: [], subs: [], view: [], min: [] } })
     expect(screen.getByText('No agent tabs yet.')).toBeInTheDocument()
+  })
+
+  const card = {
+    card: 'DEV-7',
+    kind: 'review',
+    title: 'SOUP-POT - one look at the pot says whether there is soup',
+    at: '2026-12-26 20:08:15',
+  }
+  const onCard = () => new Map(tree.tabs.map((t) => [t.id, agentName(t, t.id === '1' ? card : undefined)]))
+
+  it('writes out the whole name of the picked row only (DEV-180)', () => {
+    const style = document.head.appendChild(document.createElement('style'))
+    style.textContent = treeCss
+    const { view } = setup({ names: onCard() })
+    const [picked, other] = ['1', '2'].map((id) => view.container.querySelector<HTMLElement>(`[data-id="${id}"]`))
+    if (!picked || !other) throw new Error('no rows')
+    expect(picked).toHaveTextContent('Soup pot: review')
+    expect(picked).toHaveTextContent('one look at the pot says whether there is soup')
+    expect(picked).toHaveTextContent('DEV-7 · SOUP-POT · started 20:08')
+    expect(getComputedStyle(picked.querySelector('.at-words') ?? picked).whiteSpace).toBe('normal')
+    expect(getComputedStyle(other.querySelector('.at-name') ?? picked).whiteSpace).toBe('nowrap')
+    // as tall as its text, never lower than before; the others keep their height
+    expect(picked.style.height).toBe('')
+    expect(picked.style.minHeight).toBe('56px')
+    expect(other.style.height).toBe('46px')
+    expect(view.container.querySelectorAll('.at-more')).toHaveLength(1)
+    style.remove()
+  })
+
+  it('gives the whole name on hover wherever the pointer is on a row or a sub-agent row (DEV-180)', () => {
+    const { view } = setup({ names: onCard() })
+    const titles = (id: string) => {
+      const row = view.container.querySelector(`[data-id="${id}"]`)
+      if (!row) throw new Error(`no row ${id}`)
+      return [row, ...row.querySelectorAll('[title]')].map((el) => el.getAttribute('title') ?? '')
+    }
+    const whole = 'Soup pot: review\none look at the pot says whether there is soup\nDEV-7 · SOUP-POT · started 20:08'
+    for (const title of titles('1')) expect(title.startsWith(whole)).toBe(true)
+    for (const title of titles('s1')) {
+      expect(title.startsWith('Find the bug')).toBe(true)
+      expect(title).toContain('In Soup pot: review · DEV-7 · SOUP-POT · started 20:08')
+    }
+    expect(titles('1')[0]).toContain('Double click the name to rename')
+  })
+
+  it('renames a card agent on a double click; a box left as it was renames nothing (DEV-180)', async () => {
+    const { user, onRename } = setup({ names: onCard() })
+    await user.dblClick(screen.getByText('Soup pot'))
+    await user.keyboard('{Enter}')
+    expect(onRename).not.toHaveBeenCalled()
+    await user.dblClick(screen.getByText('Soup pot'))
+    const box = screen.getByRole('textbox', { name: 'Name for lead' })
+    await user.clear(box)
+    await user.type(box, 'mine{Enter}')
+    expect(onRename).toHaveBeenCalledWith('1', 'mine')
   })
 })
