@@ -28,7 +28,12 @@ export function useProgram(programs?: string[]) {
       <div className="program-fields">
         <label className="field">
           Program
-          <select value={program} onChange={(e) => select({ program: e.target.value, model: '', effort: '' })}>
+          <select
+            value={program}
+            onChange={(e) => {
+              select({ program: e.target.value, model: '', effort: '' })
+            }}
+          >
             <option value="claude">Claude</option>
             <option value="codex">Codex</option>
           </select>
@@ -38,7 +43,9 @@ export function useProgram(programs?: string[]) {
           <select
             value={model}
             disabled={!rows.length}
-            onChange={(e) => select({ program, model: e.target.value, effort: '' })}
+            onChange={(e) => {
+              select({ program, model: e.target.value, effort: '' })
+            }}
           >
             {!codex && <option value="">From profile</option>}
             {rows.map((row) => (
@@ -51,7 +58,9 @@ export function useProgram(programs?: string[]) {
           <select
             value={effort}
             disabled={!efforts.length}
-            onChange={(e) => select({ program, model, effort: e.target.value })}
+            onChange={(e) => {
+              select({ program, model, effort: e.target.value })
+            }}
           >
             {!codex && <option value="">From profile</option>}
             {efforts.map((value) => (
