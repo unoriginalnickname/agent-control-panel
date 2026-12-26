@@ -59,7 +59,9 @@ export function StartSheet({ request, now, onClose, onStarted }: StartSheetProps
     }
     const r = await change.run<LaunchResult>('/api/launch', body)
     if (r?.ok) {
-      const text = `Started "${r.answer.name}" in Agent terminals. The card shows it while it runs.`
+      const then =
+        r.answer.state === 'starting' ? 'It is still starting: look at its tab.' : 'The card shows it while it runs.'
+      const text = `Started "${r.answer.name}" in Agent terminals. ${then}`
       onStarted({ text, tab: r.answer.tab })
     } else if (r && !r.seen) {
       onStarted({ error: true, text: `${name} was not started: ${r.problem}` })

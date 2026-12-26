@@ -47,6 +47,9 @@
 }
 .status.alarm {
   color: var(--alarm);
+  /* a start that failed brings the program's own last lines, one under the other */
+  white-space: pre-line;
+  overflow-wrap: anywhere;
 }
 .status.alarm .dot {
   background: var(--alarm);

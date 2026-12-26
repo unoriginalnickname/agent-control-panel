@@ -49,7 +49,8 @@ export function NewAgentDialog({ launchOptions, onStarted, onClose }: NewAgentDi
     })
     if (r?.ok) {
       const name = looks.find((look) => look.id === r.answer.account)?.name ?? r.answer.account
-      onStarted({ text: `Started ${r.answer.name} on ${name}.`, tab: r.answer.tab })
+      const slow = r.answer.state === 'starting' ? ' It is still starting: look at its tab.' : ''
+      onStarted({ text: `Started ${r.answer.name} on ${name}.${slow}`, tab: r.answer.tab })
     } else if (r && !r.seen) {
       onStarted({ error: true, text: `No new session in ${folder}: ${r.problem}` })
     }

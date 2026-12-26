@@ -172,6 +172,8 @@ export interface LaunchResult {
   name: string
   account: string
   profile?: string
+  /** `starting`: the tab is open and the program in it has not said yet that it is up. */
+  state?: 'up' | 'starting'
 }
 
 export interface LoginResult {

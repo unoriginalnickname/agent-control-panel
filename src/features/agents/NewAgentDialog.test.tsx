@@ -68,6 +68,18 @@ describe('NewAgentDialog', () => {
     expect(onStarted).toHaveBeenCalledWith({ text: 'Started site-agent on Aurora.', tab: 't9' })
   })
 
+  it('says that a slow agent is still starting', async () => {
+    fakeServer({ 'POST /api/launch': { ok: true, tab: 't9', name: 'site-agent', account: 'a1', state: 'starting' } })
+    const { user, onStarted } = setup()
+    await user.click(screen.getByRole('button', { name: 'Start session' }))
+    await waitFor(() => {
+      expect(onStarted).toHaveBeenCalledWith({
+        text: 'Started site-agent on Aurora. It is still starting: look at its tab.',
+        tab: 't9',
+      })
+    })
+  })
+
   it('stays open and says why when the start fails', async () => {
     fakeServer({ 'POST /api/launch': { status: 502, body: { error: 'the terminal is down' } } })
     const { user, onClose } = setup()
