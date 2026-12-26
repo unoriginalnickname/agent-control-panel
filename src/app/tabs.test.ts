@@ -63,6 +63,13 @@ describe('tabList', () => {
     expect(tests({ result: 'fail' })?.count).toBeUndefined()
     expect(tests({ result: 'stopped' })?.dot).toBe('mut')
   })
+  it('leaves a read-only account out of the Agents login badge', () => {
+    const states = ['Checking Codex', 'Codex not found on PATH', 'Codex is logged out', 'Codex did not answer in 8 s']
+    for (const login_state of states) {
+      const st = state({ accounts: { slots: [slot(), slot({ read_only: true, login_state })] } })
+      expect(tabList(st, plugin(), [])[0]?.dot, login_state).toBe('ok')
+    }
+  })
   it('greys Agents while the terminal is off', () => {
     expect(tabList(state(), plugin({ running: false }), [])[0]?.dot).toBe('mut')
   })

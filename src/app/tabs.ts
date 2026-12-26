@@ -33,9 +33,9 @@ export const CORE_TABS: readonly CoreTab[] = [
     id: 'agents',
     label: 'Agents',
     wide: true,
-    // red while a login is broken, green while the terminal runs
+    // red while a login this hub can repair is broken (not a read-only account's), green while the terminal runs
     badge: (state, terminal) => ({
-      dot: (state?.accounts?.slots ?? []).some((s) => s.login_state !== 'ok')
+      dot: (state?.accounts?.slots ?? []).some((s) => !s.read_only && s.login_state !== 'ok')
         ? 'alarm'
         : terminal?.running
           ? 'ok'
