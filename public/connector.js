@@ -12,7 +12,9 @@
 //   hub.on(type, fn)     fn(data) for each message the hub sends (and at once for the last one already sent)
 //   hub.send(type, data) a message to the hub
 //   hub.ready()          tells the hub the page listens; the hub then sends everything the plug-in "uses". Said again
-//                        every 300 ms until the hub answers (the page may load before the hub listens to its frame)
+//                        every 300 ms until the hub answers (the page may load before the hub listens to its frame).
+//                        Once is enough: the "uses" and "gives" lists may change later without a new one. A page with
+//                        something in "uses" has to call it: one not ready 30 s after it loaded is reloaded
 //
 // What the hub sends (the manifest's "uses" picks which):
 //   accounts  [{id, tag, label, colour, status, icon}]   the account slots, plus id '' = the everyday login (an agent's tab shows its account by id);

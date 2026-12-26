@@ -4,8 +4,11 @@ import { describe, expect, it, vi } from 'vitest'
 import type { Plugin } from '../../api/types'
 import {
   LINK_DEAD_MS,
+  LINK_HOLD_MS,
   LINK_PING_MS,
   LINK_SILENT_MS,
+  LINK_UNREADY_MAX_MS,
+  LINK_UNREADY_MS,
   usePluginLink,
   type LinkHandlers,
   type LinkSend,
@@ -122,9 +125,12 @@ describe('usePluginLink watchdog (TASK-718: a dead frame is reloaded, the hub pa
     expect(reloads).toHaveBeenCalledTimes(1)
     expect(reloads).toHaveBeenCalledWith(PAGE)
     posted.mockClear()
-    later(5 * LINK_DEAD_MS)
-    expect(posted).not.toHaveBeenCalled()
+    // nothing is sent to it; if it does not get ready either (the server was down), it is loaded once more
+    later(LINK_UNREADY_MS - 2 * LINK_PING_MS)
     expect(reloads).toHaveBeenCalledTimes(1)
+    later(3 * LINK_PING_MS)
+    expect(reloads).toHaveBeenCalledTimes(2)
+    expect(posted).not.toHaveBeenCalled()
     vi.useRealTimers()
   })
 
@@ -186,6 +192,155 @@ describe('usePluginLink trace (14 Dec: the terminal frame went gray and nothing 
     const sent = lines(fetched).join('\n')
     for (const ev of ['frame-ready', 'frame-silent', 'frame-back', 'frame-error']) expect(sent).toContain(ev)
     expect(sent).toContain('boom')
+    vi.useRealTimers()
+  })
+})
+
+/** A link whose manifest the test can change while the page stays in its frame. */
+function live(first: Plugin = plugin) {
+  const handlers = { open: vi.fn(), sheet: vi.fn() }
+  let manifest = first
+  function Frame({ of }: { of: Plugin }) {
+    const frameRef = useRef<HTMLIFrameElement>(null)
+    const linkSend = usePluginLink(frameRef, of, { theme: 'dark', names: { a: 'A' } }, handlers)
+    useEffect(() => {
+      keepSend(linkSend)
+    }, [linkSend])
+    return <iframe ref={frameRef} title="t" />
+  }
+  const view = render(<Frame of={manifest} />)
+  const frame = view.container.querySelector('iframe')
+  const win = frame?.contentWindow
+  if (!frame || !win) throw new Error('no frame window')
+  const posted = vi.spyOn(win, 'postMessage').mockImplementation(() => undefined)
+  const reloads = vi.fn()
+  Object.defineProperty(frame, 'src', { get: () => manifest.page, set: reloads, configurable: true })
+  const from = (data: unknown, origin = ORIGIN) => {
+    act(() => {
+      window.dispatchEvent(new MessageEvent('message', { data, origin, source: win }))
+    })
+  }
+  const change = (next: Partial<Plugin>) => {
+    manifest = { ...manifest, ...next }
+    view.rerender(<Frame of={manifest} />)
+  }
+  const sent = (type: string) =>
+    posted.mock.calls
+      .filter(([m]) => (m as { type?: string }).type === type)
+      .map(([m]) => (m as { data?: unknown }).data)
+  return { handlers, posted, reloads, from, change, sent, frame }
+}
+
+const later = (ms: number) => {
+  act(() => {
+    vi.advanceTimersByTime(ms)
+  })
+}
+
+/** The lines the page has written in the trace. */
+const traced = (fetched: { mock: { calls: unknown[][] } }) =>
+  fetched.mock.calls.map((c: unknown[]) => JSON.parse((c[1] as { body: string }).body) as Record<string, unknown>)
+
+describe('usePluginLink: a manifest that changes under a live page (DEV-184)', () => {
+  const terminal: Plugin = { ...plugin, uses: ['theme', 'select'] }
+
+  it('still delivers select after "uses" and then "gives" changed, without a new ready', () => {
+    const { from, change, sent, handlers } = live(terminal)
+    from({ hub: 1, type: 'ready' })
+    change({ uses: ['theme', 'select', 'names'] })
+    send('select', { id: 'a' })
+    expect(sent('select')).toEqual([{ id: 'a' }])
+    // what the hub did not send before goes at once: the page will not ask again
+    expect(sent('names')).toEqual([{ a: 'A' }])
+    change({ gives: ['open', 'sheet'] })
+    send('select', { id: 'b' })
+    expect(sent('select')).toEqual([{ id: 'a' }, { id: 'b' }])
+    from({ hub: 1, type: 'sheet', data: 1 })
+    expect(handlers.sheet).toHaveBeenCalledWith(1)
+  })
+
+  it('asks a new page to be ready again, and holds a click for it until it is', () => {
+    const fetched = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{}'))
+    const { from, change, sent } = live(terminal)
+    from({ hub: 1, type: 'ready' })
+    change({ page: PAGE + '?t=2' })
+    send('select', { id: 'a' })
+    expect(sent('select')).toEqual([])
+    expect(traced(fetched)).toContainEqual(expect.objectContaining({ ev: 'frame-held', type: 'select' }))
+    from({ hub: 1, type: 'ready' })
+    expect(sent('select')).toEqual([{ id: 'a' }])
+    from({ hub: 1, type: 'ready' })
+    expect(sent('select')).toEqual([{ id: 'a' }])
+    fetched.mockRestore()
+  })
+
+  it('drops a held click that is too old, and says so in the trace', () => {
+    vi.useFakeTimers()
+    const fetched = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{}'))
+    const { from, sent } = live(terminal)
+    send('select', { id: 'a' })
+    later(LINK_HOLD_MS + 1000)
+    from({ hub: 1, type: 'ready' })
+    expect(sent('select')).toEqual([])
+    expect(traced(fetched)).toContainEqual(expect.objectContaining({ ev: 'frame-dropped', type: 'select' }))
+    fetched.mockRestore()
+    vi.useRealTimers()
+  })
+})
+
+describe('usePluginLink: a page that does not get ready (DEV-184)', () => {
+  it('loads the frame again, says so in the trace, and waits longer each time', () => {
+    vi.useFakeTimers()
+    const fetched = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{}'))
+    const { reloads, from } = live()
+    later(LINK_UNREADY_MS - LINK_PING_MS)
+    expect(reloads).not.toHaveBeenCalled()
+    later(2 * LINK_PING_MS)
+    expect(reloads).toHaveBeenCalledTimes(1)
+    expect(traced(fetched)).toContainEqual(expect.objectContaining({ ev: 'frame-reload', why: 'unready' }))
+    later(2 * LINK_UNREADY_MS - 2 * LINK_PING_MS)
+    expect(reloads).toHaveBeenCalledTimes(1)
+    later(3 * LINK_PING_MS)
+    expect(reloads).toHaveBeenCalledTimes(2)
+    // never rarer than the longest wait, so a server that comes back late still gets its page
+    later(10 * LINK_UNREADY_MAX_MS)
+    const before = reloads.mock.calls.length
+    later(LINK_UNREADY_MAX_MS + 2 * LINK_PING_MS)
+    expect(reloads.mock.calls.length).toBeGreaterThan(before)
+    // ready ends it
+    from({ hub: 1, type: 'ready' })
+    reloads.mockClear()
+    later(3 * LINK_UNREADY_MAX_MS)
+    expect(reloads).not.toHaveBeenCalled()
+    fetched.mockRestore()
+    vi.useRealTimers()
+  })
+
+  it('counts from when the frame had loaded, and not while the hub page is hidden', () => {
+    vi.useFakeTimers()
+    const { reloads, frame } = live()
+    later(LINK_UNREADY_MS - LINK_PING_MS)
+    act(() => {
+      frame.dispatchEvent(new Event('load'))
+    })
+    later(LINK_UNREADY_MS - LINK_PING_MS)
+    expect(reloads).not.toHaveBeenCalled()
+    const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true)
+    later(10 * LINK_UNREADY_MS)
+    hidden.mockReturnValue(false)
+    later(LINK_UNREADY_MS - LINK_PING_MS)
+    expect(reloads).not.toHaveBeenCalled()
+    later(2 * LINK_PING_MS)
+    expect(reloads).toHaveBeenCalledTimes(1)
+    hidden.mockRestore()
+    vi.useRealTimers()
+  })
+
+  it('leaves a page alone that the hub sends nothing: a board never says ready', () => {
+    vi.useFakeTimers()
+    const { reloads } = live({ ...plugin, uses: [], gives: ['sheet'] })
+    later(10 * LINK_UNREADY_MS)
+    expect(reloads).not.toHaveBeenCalled()
     vi.useRealTimers()
   })
 })
