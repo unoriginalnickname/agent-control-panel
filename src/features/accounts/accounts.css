@@ -71,7 +71,7 @@ canvas.pl.ring {
 }
 .arow {
   display: grid;
-  grid-template-columns: 64px minmax(190px, 1.1fr) minmax(170px, 1fr) minmax(170px, 1fr) auto;
+  grid-template-columns: 64px minmax(190px, 1.1fr) minmax(170px, 1fr) minmax(170px, 1fr) 5.5rem;
   gap: 8px 28px;
   align-items: center;
   padding: 18px 24px;
