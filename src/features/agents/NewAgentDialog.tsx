@@ -1,3 +1,4 @@
+import { useProgram } from '../sheet/useProgram'
 import { useState } from 'react'
 import type { Notice } from '../../lib/notice'
 import type { LaunchOptions, LaunchResult } from '../../api/types'
@@ -26,6 +27,7 @@ export interface NewAgentDialogProps {
  * closes it too. While a session is on its way to a folder, no second one is started there.
  */
 export function NewAgentDialog({ launchOptions, onStarted, onClose }: NewAgentDialogProps) {
+  const run = useProgram(launchOptions?.programs)
   const { looks, recommendedId } = useAccounts()
   const recommended = looks.find((look) => look.id === recommendedId)
   const [form, setForm] = useState<{ folder?: string; profile?: string; account?: string }>({})
@@ -36,11 +38,15 @@ export function NewAgentDialog({ launchOptions, onStarted, onClose }: NewAgentDi
   const profile =
     form.profile ?? (launchOptions?.profiles.some((p) => p.id === 'full') ? 'full' : (launchOptions?.profile ?? ''))
   const account = form.account ?? launchOptions?.account ?? recommendedId ?? ''
-  const chosen = looks.find((look) => look.id === account)
+  const chosen = looks.find((look) => look.id === (run.codex ? 'codex' : account))
   const change = useChange(`new session in ${folder}`, onClose)
 
   const start = async () => {
-    const r = await change.run<LaunchResult>('/api/launch', { folder, profile, account })
+    const r = await change.run<LaunchResult>('/api/launch', {
+      folder,
+      ...run.fields,
+      ...(!run.codex && { profile, account }),
+    })
     if (r?.ok) {
       const name = looks.find((look) => look.id === r.answer.account)?.name ?? r.answer.account
       onStarted({ text: `Started ${r.answer.name} on ${name}.`, tab: r.answer.tab })
@@ -62,7 +68,9 @@ export function NewAgentDialog({ launchOptions, onStarted, onClose }: NewAgentDi
           <div className="na-title">
             <h2 id="na-h">New session</h2>
             <div className="sub">
-              {recommended ? (
+              {run.codex ? (
+                'Codex · ChatGPT'
+              ) : recommended ? (
                 <>
                   Recommended <b style={{ color: recommended.hex }}>{recommended.name}</b>
                   {recommended.five != null && recommended.week != null
@@ -84,49 +92,57 @@ export function NewAgentDialog({ launchOptions, onStarted, onClose }: NewAgentDi
             void start()
           }}
         >
+          {run.controls}
           <FolderField
             value={folder}
             onChange={(value) => {
               setForm((current) => ({ ...current, folder: value }))
             }}
           />
-          <div className="na-two">
-            <label className="field">
-              Profile
-              <select
-                value={profile}
-                onChange={(e) => {
-                  const value = e.target.value
-                  setForm((current) => ({ ...current, profile: value }))
-                }}
-              >
-                {(launchOptions?.profiles ?? []).map((choice) => (
-                  <option key={choice.id} value={choice.id} title={choice.about}>
-                    {choice.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="field">
-              Account
-              <select
-                value={account}
-                onChange={(e) => {
-                  const value = e.target.value
-                  setForm((current) => ({ ...current, account: value }))
-                }}
-              >
-                {/* with no default the browser would show the first account as if it were picked */}
-                {!account && (
-                  <option value="" disabled>
-                    Pick an account
-                  </option>
-                )}
-                <AccountOptions accounts={launchOptions?.accounts ?? []} looks={looks} />
-              </select>
-            </label>
-          </div>
-          <button ref={submit} type="submit" className="btn primary" disabled={change.busy || !account}>
+          {!run.codex && (
+            <div className="na-two">
+              <label className="field">
+                Profile
+                <select
+                  value={profile}
+                  onChange={(e) => {
+                    const value = e.target.value
+                    setForm((current) => ({ ...current, profile: value }))
+                  }}
+                >
+                  {(launchOptions?.profiles ?? []).map((choice) => (
+                    <option key={choice.id} value={choice.id} title={choice.about}>
+                      {choice.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="field">
+                Account
+                <select
+                  value={account}
+                  onChange={(e) => {
+                    const value = e.target.value
+                    setForm((current) => ({ ...current, account: value }))
+                  }}
+                >
+                  {/* with no default the browser would show the first account as if it were picked */}
+                  {!account && (
+                    <option value="" disabled>
+                      Pick an account
+                    </option>
+                  )}
+                  <AccountOptions accounts={launchOptions?.accounts ?? []} looks={looks} />
+                </select>
+              </label>
+            </div>
+          )}
+          <button
+            ref={submit}
+            type="submit"
+            className="btn primary"
+            disabled={change.busy || !run.ready || (!run.codex && !account)}
+          >
             {change.busy ? 'Starting…' : 'Start session'}
           </button>
         </form>

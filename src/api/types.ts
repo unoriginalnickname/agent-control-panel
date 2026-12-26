@@ -117,6 +117,7 @@ export interface LaunchAccount {
 }
 
 export interface LaunchOptions {
+  programs?: string[]
   folder?: string
   profile?: string
   profiles: Profile[]
@@ -153,9 +154,12 @@ export interface SheetDraft extends LaunchOptions {
 // ---------------------------------------------------------------------------------------------------------------
 
 export interface LaunchRequest {
-  folder: string
-  profile: string
-  account: string
+  folder?: string
+  profile?: string
+  account?: string
+  program?: string
+  model?: string
+  effort?: string
   card?: number | string | null
   kind?: SheetKind | null
   handoff?: string | null

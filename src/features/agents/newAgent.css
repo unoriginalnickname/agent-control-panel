@@ -78,6 +78,8 @@
   position: absolute;
   z-index: 21;
   top: 104px;
+  max-height: calc(100% - 112px);
+  overflow: auto;
   left: 14px;
   width: min(400px, calc(100% - 28px));
   display: grid;

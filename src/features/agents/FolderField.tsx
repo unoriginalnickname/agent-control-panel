@@ -10,9 +10,11 @@ import { useChange } from '../../hooks/useChange'
  */
 export function FolderField({
   value,
+  placeholder,
   onChange,
   className = 'field folder',
 }: {
+  placeholder?: string
   value: string
   onChange: (folder: string) => void
   className?: string
@@ -35,6 +37,7 @@ export function FolderField({
           id={id}
           className="mono"
           value={value}
+          placeholder={placeholder}
           spellCheck="false"
           onChange={(e) => {
             onChange(e.target.value)

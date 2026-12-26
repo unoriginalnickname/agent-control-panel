@@ -1,3 +1,4 @@
+import { useProgram } from './useProgram'
 import { useState } from 'react'
 import type { Notice } from '../../lib/notice'
 import type { LaunchResult, SheetDraft, SheetRequest } from '../../api/types'
@@ -31,6 +32,7 @@ export interface StartSheetProps {
 export function StartSheet({ request, now, onClose, onStarted }: StartSheetProps) {
   const { looks, costs } = useAccounts()
   const { data, error } = useApi<SheetDraft>(draftUrl(request), 0)
+  const run = useProgram(data?.programs)
   const [edits, setEdits] = useState<Partial<Record<Field, string>>>({})
   const change = useChange(draftUrl(request), onClose)
 
@@ -51,9 +53,9 @@ export function StartSheet({ request, now, onClose, onStarted }: StartSheetProps
       handoff: data.handoff,
       // left out unless somebody edited it: the server then drafts it for the card as it is now
       message: edits.message,
-      account: field('account'),
-      profile: field('profile'),
-      folder: field('folder'),
+      ...run.fields,
+      ...(!run.codex && { account: field('account'), profile: field('profile') }),
+      folder: run.codex && data.card != null ? edits.folder : field('folder'),
     }
     const r = await change.run<LaunchResult>('/api/launch', body)
     if (r?.ok) {
@@ -86,43 +88,53 @@ export function StartSheet({ request, now, onClose, onStarted }: StartSheetProps
       {data?.on_card?.length ? <Status tone="warn">Already on this card: {whoText(data.on_card, now)}</Status> : null}
       {data && !data.sheet_error && (
         <>
+          {run.controls}
           <div className="form-row">
-            <label className="field">
-              Account
-              <select
-                value={field('account')}
-                onChange={(e) => {
-                  edit('account')(e.target.value)
-                }}
-              >
-                {!data.account && <option value="">Let the hub pick</option>}
-                <AccountOptions
-                  accounts={data.accounts}
-                  looks={looks}
-                  fallback={(look) => (look.id === data.account ? 'recommended' : '')}
-                />
-              </select>
-              <AccountPick
-                look={looks.find((look) => look.id === field('account'))}
-                launch={data.accounts.find((launch) => launch.id === field('account'))}
-              />
-            </label>
-            <label className="field">
-              Profile
-              <select
-                value={field('profile')}
-                onChange={(e) => {
-                  edit('profile')(e.target.value)
-                }}
-              >
-                {data.profiles.map((p) => (
-                  <option key={p.id} value={p.id} title={p.about}>
-                    {p.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <FolderField className="field grow2" value={field('folder')} onChange={edit('folder')} />
+            {!run.codex && (
+              <>
+                <label className="field">
+                  Account
+                  <select
+                    value={field('account')}
+                    onChange={(e) => {
+                      edit('account')(e.target.value)
+                    }}
+                  >
+                    {!data.account && <option value="">Let the hub pick</option>}
+                    <AccountOptions
+                      accounts={data.accounts}
+                      looks={looks}
+                      fallback={(look) => (look.id === data.account ? 'recommended' : '')}
+                    />
+                  </select>
+                  <AccountPick
+                    look={looks.find((look) => look.id === field('account'))}
+                    launch={data.accounts.find((launch) => launch.id === field('account'))}
+                  />
+                </label>
+                <label className="field">
+                  Profile
+                  <select
+                    value={field('profile')}
+                    onChange={(e) => {
+                      edit('profile')(e.target.value)
+                    }}
+                  >
+                    {data.profiles.map((p) => (
+                      <option key={p.id} value={p.id} title={p.about}>
+                        {p.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </>
+            )}
+            <FolderField
+              className="field grow2"
+              placeholder={run.codex ? 'Use the card’s worktree' : undefined}
+              value={run.codex && data.card != null ? (edits.folder ?? '') : field('folder')}
+              onChange={edit('folder')}
+            />
           </div>
           <label className="field">
             First message to the agent
@@ -143,7 +155,7 @@ export function StartSheet({ request, now, onClose, onStarted }: StartSheetProps
             <button
               type="button"
               className="btn primary"
-              disabled={change.busy || !field('message').trim()}
+              disabled={change.busy || !run.ready || !field('message').trim()}
               onClick={() => void start()}
             >
               {change.busy ? 'Starting…' : 'Start agent'}

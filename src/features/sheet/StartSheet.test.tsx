@@ -26,6 +26,17 @@ const draft: SheetDraft = {
 function setup(answer: unknown = draft) {
   const server = fakeServer({
     'GET /api/launch': answer,
+    'GET /api/models': (_: unknown, url: string) =>
+      url.endsWith('codex')
+        ? {
+            program: 'codex',
+            models: [
+              { id: 'small', efforts: ['low', 'medium'], default_effort: 'medium' },
+              { id: 'large', efforts: ['high'], default_effort: 'high' },
+            ],
+          }
+        : { program: 'claude', models: [{ id: 'sonnet', efforts: ['high'] }] },
+
     'POST /api/launch': { ok: true, tab: 't1', name: 'login-fix', account: 'a1' },
   })
   const props = { onClose: vi.fn(), onStarted: vi.fn() }
@@ -35,6 +46,23 @@ function setup(answer: unknown = draft) {
 }
 
 describe('StartSheet', () => {
+  it('uses the selected program catalog and leaves the card worktree to the server', async () => {
+    const { user, server } = setup({ ...draft, programs: ['claude', 'codex'] })
+    await user.selectOptions(await screen.findByLabelText('Program'), 'codex')
+    await screen.findByRole('option', { name: 'small' })
+    expect(screen.getByLabelText('Effort')).toHaveValue('medium')
+    await user.selectOptions(screen.getByLabelText('Model'), 'large')
+    expect(screen.getByLabelText('Effort')).toHaveValue('high')
+    expect(screen.queryByRole('option', { name: 'low' })).toBeNull()
+    await user.selectOptions(screen.getByLabelText('Model'), 'small')
+    await user.selectOptions(screen.getByLabelText('Effort'), 'low')
+    await user.click(screen.getByRole('button', { name: 'Start agent' }))
+    expect(server.posts[0]).toEqual([
+      '/api/launch',
+      { card: 42, kind: 'work', handoff: null, program: 'codex', model: 'small', effort: 'low' },
+    ])
+  })
+
   it('names a card of another board by its id', async () => {
     setup({ ...draft, card: 'ASK-8', card_id: 'ASK-8', title: 'BOARD-SPACE: the board is narrow' })
     expect(await screen.findByRole('heading', { name: 'ASK-8 BOARD-SPACE' })).toBeInTheDocument()

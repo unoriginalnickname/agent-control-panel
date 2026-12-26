@@ -5,3 +5,15 @@
   gap: 8px;
   align-items: center;
 }
+
+.program-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  gap: 10px;
+}
+.program-fields select {
+  width: 100%;
+}
+.na .program-fields {
+  grid-template-columns: 1fr 1.5fr 1fr;
+}
