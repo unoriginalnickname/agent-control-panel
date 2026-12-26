@@ -9,7 +9,7 @@ import { useChange } from '../../hooks/useChange'
 import { useFocusOnMount } from '../../hooks/useFocusOnMount'
 import { useKey } from '../../hooks/useKey'
 import { pct } from '../../lib/fmt'
-import { Planet } from '../3d/Planet'
+import { AccountIcon } from '../accounts/AccountIcon'
 import { AccountOptions } from '../accounts/AccountOptions'
 import { useAccounts } from '../accounts/AccountsContext'
 import { STILL_COMING } from '../sheet/sheetText'
@@ -61,7 +61,7 @@ export function NewAgentDialog({ launchOptions, onStarted, onClose }: NewAgentDi
       <section className="na" role="dialog" aria-labelledby="na-h" style={chosen ? { '--acc': chosen.hex } : undefined}>
         <div className="na-head">
           {chosen ? (
-            <Planet id={chosen.id} hex={chosen.hex} size={40} label={chosen.name} />
+            <AccountIcon account={chosen} size={40} titled />
           ) : (
             <span className="noacc" style={{ width: 40, height: 40 }} />
           )}

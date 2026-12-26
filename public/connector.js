@@ -16,7 +16,7 @@
 //
 // What the hub sends (the manifest's "uses" picks which):
 //   accounts  [{id, tag, label, colour, status, icon}]   the account slots, plus id '' = the everyday login (an agent's tab shows its account by id);
-//                                          icon = a still PNG data: URL of the account's planet (null without WebGL)
+//                                          icon = a still picture (data: URL) of the account's icon
 //   theme     'dark' | 'light'
 //   shown     true | false                 whether the plug-in is on screen now
 //   tablist   'hub'                        the hub draws the page's tab list itself: hide your own

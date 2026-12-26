@@ -14,6 +14,7 @@ export function accounts(over: Partial<Accounts> = {}): Accounts {
     costs: null,
     reload: vi.fn(),
     warnUnder: 20,
+    iconTheme: 'halo',
     ...over,
   }
 }

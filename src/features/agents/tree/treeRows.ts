@@ -65,7 +65,7 @@ export function moved(
 
 /** Row heights (px): the orbit lines are drawn from them. */
 export const ROW_H = { root: 56, child: 46, sub: 30 } as const
-/** Planet size by depth (deeper = smaller), and a sub-agent's moon. */
+/** Icon size by depth (deeper = smaller), and a sub-agent's moon. */
 export const PLANET_SIZE = [30, 24, 20] as const
 export const MOON_SIZE = 10
 

@@ -1,7 +1,8 @@
 import type { DragEvent, KeyboardEvent, MouseEvent } from 'react'
+import { AccountFacts, AccountIcon } from '../../accounts/AccountIcon'
+import { useAccounts } from '../../accounts/AccountsContext'
+import { facts, signalOf } from '../../accounts/accountSignal'
 import type { AccountLook } from '../../accounts/accountView'
-import { EVERYDAY } from '../../accounts/accountView'
-import { Planet } from '../../3d/Planet'
 import type { TermTab } from '../../plugins/messages'
 import { NameBox } from './NameBox'
 import { Orbit, type Moon } from './Orbit'
@@ -36,19 +37,26 @@ export interface TabRowProps {
   onDrop: (e: DragEvent) => void
 }
 
+/** The width of a started agent's icon: a moon, smaller than the planet of the one that started it. */
+const MOON_ICON = 14
+
 export const tabStateText = (tab: TermTab): string => {
   if (tab.alive) return tab.state === 'waiting' ? 'waiting' : 'running'
   return tab.exit != null ? `ended, exit ${tab.exit}` : 'ended'
 }
 
 /**
- * One agent tab: its account's live planet (an agent started by another agent is a moon of its parent), its name
- * (double click renames), account tag and state; + shows it beside the others, × stops or closes it.
+ * One agent tab: its account's icon (an agent started by another agent has a small moon of one), its name (double
+ * click renames) and state, the account's tag and what is left of it; + shows it beside the others, × stops or closes.
  */
 export function TabRow(props: TabRowProps) {
   const { row, tab, account, hex } = props
   const state = tabStateText(tab)
   const who = account ? account.name : tab.account
+  const { warnUnder } = useAccounts()
+  const moon = row.depth > 0 && !props.orphan
+  const size = moon ? MOON_ICON : row.size
+  const left = account ? `\n${facts(signalOf(account, warnUnder))}` : ''
   const cls = [
     'at-row tab',
     props.active && 'on',
@@ -82,38 +90,38 @@ export function TabRow(props: TabRowProps) {
         aria-current={props.active || undefined}
         onClick={props.onPick}
         onKeyDown={props.onPick}
-        title={`${tab.name}: ${who}, ${state}${props.orphan ? ` (started from tab ${tab.parent ?? ''}, which is gone)` : ''}`}
+        title={`${tab.name}: ${who}, ${state}${props.orphan ? ` (started from tab ${tab.parent ?? ''}, which is gone)` : ''}${left}`}
       >
         <span className="at-sys" style={{ width: row.size, height: row.size }}>
-          {row.depth > 0 && !props.orphan ? (
-            <span className={'moon tabmoon' + (tab.alive ? ' run' : '')} role="img" aria-label={who} />
-          ) : (
-            <Planet id={tab.account || EVERYDAY} hex={hex} size={row.size} label={who} />
-          )}
+          <AccountIcon account={account} size={size} className={moon ? 'tabmoon' + (tab.alive ? ' run' : '') : ''} />
           <Orbit size={row.size} moons={props.moons} />
         </span>
         <span className="at-text">
           {props.naming ? (
             <NameBox tab={tab} onDone={props.onRenamed} />
           ) : (
-            <span
-              className="at-name"
-              onDoubleClick={
-                props.onStartRename
-                  ? (e) => {
-                      e.stopPropagation()
-                      props.onStartRename?.()
-                    }
-                  : undefined
-              }
-              title={props.onStartRename ? 'Double click to rename' : undefined}
-            >
-              {tab.name}
+            <span className="at-line">
+              <span
+                className="at-name"
+                onDoubleClick={
+                  props.onStartRename
+                    ? (e) => {
+                        e.stopPropagation()
+                        props.onStartRename?.()
+                      }
+                    : undefined
+                }
+                title={props.onStartRename ? 'Double click to rename' : undefined}
+              >
+                {tab.name}
+              </span>
+              <span className={'at-state mono ' + (state === 'waiting' ? 'wait' : tab.alive ? 'ok' : 'mut')}>
+                {state}
+              </span>
             </span>
           )}
           <span className="at-meta mono">
-            <b style={{ color: hex }}>{account?.tag ?? tab.account}</b>
-            <span className={state === 'waiting' ? 'wait' : tab.alive ? 'ok' : 'mut'}>{state}</span>
+            {account ? <AccountFacts account={account} size={size} tag={account.tag} /> : <b>{tab.account}</b>}
             {props.running > 0 && <span>{props.running === 1 ? '1 sub-agent' : `${props.running} sub-agents`}</span>}
             {props.minimized && (
               <span className="mut" title="Minimized to its title bar: click to open it">

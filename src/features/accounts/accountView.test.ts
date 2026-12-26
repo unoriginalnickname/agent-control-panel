@@ -75,10 +75,8 @@ describe('accountView words', () => {
     expect(advice({ alarms: ['a', 'b'], burn_next: 'x' })).toEqual(['a; b', 'alarm'])
     expect(advice({ burn_next: { text: 'burn it' }, advice: 'x' })).toEqual(['burn it', 'warn'])
     expect(advice({ advice: 'swap' })).toEqual(['swap', 'warn'])
-    expect(advice({ grey: true, next_chance: new Date(NOW + 3600_000).toISOString() })).toEqual([
-      'Empty for now; usable again 13:00.',
-      'mut',
-    ])
+    // empty for now is said by the icon's word (Back 13:00), not a second time here
+    expect(advice({ grey: true, next_chance: new Date(NOW + 3600_000).toISOString() })).toEqual([null, 'mut'])
     expect(advice({ last_chance: 'last' })).toEqual(['last', 'mut'])
     expect(advice({})).toEqual([null, 'mut'])
   })
@@ -91,6 +89,19 @@ describe('accountView words', () => {
 })
 
 describe('accountLooks', () => {
+  it('numbers each account: the digits of its tag, else its place among those of its program', () => {
+    const slots = [
+      slot({ id: 'a1', tag: 'A2' }),
+      slot({ id: 'b', tag: 'TD' }),
+      slot({ id: 'codex', tag: 'CX', program: 'codex' }),
+    ]
+    const looks = accountLooks(state({ accounts: { slots } }), NOW)
+    expect(looks.map((v) => [v.program, v.number])).toEqual([
+      ['claude', '2'],
+      ['claude', '2'],
+      ['codex', '1'],
+    ])
+  })
   it('adds each slot its colour and tag', () => {
     const [v] = accountLooks(state(), NOW)
     expect(v).toMatchObject({ hex: '#a885f5', tag: 'AU', rec: true })

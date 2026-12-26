@@ -1,6 +1,6 @@
 /* The agent list beside the terminal. */
 /*The agent list beside the terminal, drawn by the hub (AgentTree.tsx). A strip of night sky like the 3D stages (kept dark in both
-   themes, as the terminal beside it): live account planets, orbit lines from parent to child with a slow current,
+   themes, as the terminal beside it): account icons, orbit lines from parent to child with a slow current,
    sub-agents as moons that pulse while they run; the open row glows in its account colour. */
 .term.has-tree {
   display: grid;
@@ -184,19 +184,16 @@
 .at-body:focus-visible {
   box-shadow: 0 0 0 2px var(--accent);
 }
-.at-row canvas.pl {
+.at-row .acc-icon {
   transition:
     transform 0.3s var(--ease),
-    box-shadow 0.3s var(--ease),
     filter 0.3s;
 }
-.at-row.on canvas.pl {
+.at-row.on .at-sys > .acc-icon {
   transform: scale(1.1);
-  box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--acc) 45%, transparent),
-    0 0 8px color-mix(in srgb, var(--acc) 50%, transparent);
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--acc) 55%, transparent));
 }
-.at-row.ended canvas.pl {
+.at-row.ended .at-sys > .acc-icon {
   filter: grayscale(0.85) brightness(0.6);
 }
 .at-text {
@@ -204,7 +201,28 @@
   min-width: 0;
   line-height: 1.25;
 }
+/* the name, with what the agent does right after it */
+.at-line {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+.at-state {
+  flex: none;
+  font-size: 10.5px;
+}
+.at-state.ok {
+  color: #6fdc95;
+}
+.at-state.wait {
+  color: #d9b45b;
+}
+.at-state.mut {
+  color: #7f8d9b;
+}
 .at-name {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -236,23 +254,40 @@
 }
 .at-meta {
   display: flex;
-  gap: 7px;
+  align-items: center;
+  gap: 6px;
   font-size: 10.5px;
-  color: #8d9aa8;
+  color: #b1c2d6;
   white-space: nowrap;
   overflow: hidden;
-}
-.at-meta .ok {
-  color: #6fdc95;
-}
-.at-meta .wait {
-  color: #d9b45b;
 }
 .at-meta .mut {
   color: #7f8d9b;
 }
-.at-row[data-depth]:not([data-depth='0']) .at-meta b {
-  display: none;
+.at-meta .acc-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+/* the list stays dark in both themes, so its own colours */
+.at-meta .acc-word {
+  color: #ffb5a4;
+}
+.at-meta .acc-word.ready {
+  color: #94edc1;
+}
+.at-meta .acc-word.low {
+  color: #ffd17d;
+}
+.at-meta .acc-word.unknown {
+  color: #98a6bb;
+}
+.at-meta .acc-logo {
+  width: 11px;
+  height: 11px;
+}
+.at-meta .acc-rails > span {
+  background: #485369;
 }
 .at-x {
   position: relative;
@@ -386,6 +421,28 @@
   color: #fff;
   background: color-mix(in srgb, var(--acc) 18%, transparent);
 }
+/* + and × lie over the end of the name's line, so the account's line under it has the row's whole width */
+.at-row .at-add,
+.at-row .at-x {
+  position: absolute;
+  top: calc(50% - 17px);
+  width: 20px;
+  height: 18px;
+  line-height: 1;
+}
+.at-row .at-x {
+  right: 4px;
+}
+.at-row .at-add {
+  right: 26px;
+}
+.at-row:hover .at-line,
+.at-row.on .at-line {
+  padding-right: 22px;
+}
+.at-row:hover:has(.at-add) .at-line {
+  padding-right: 44px;
+}
 .at-row.tab[draggable='true'] .at-body {
   cursor: grab;
 }
@@ -442,22 +499,13 @@
   opacity: 0;
   animation: moonring 4s ease-out infinite;
 }
-/* an agent started by another agent: a moon too, a little bigger than a built-in sub-agent's, centred in its slot */
-.at-sys > .moon.tabmoon {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 14px;
-  height: 14px;
-  margin: -7px 0 0 -7px;
-}
-.at-sys > .moon.tabmoon.run {
-  animation-name: tabmoonbeat;
+/* an agent started by another agent: its account's icon as a moon, a little bigger than a built-in sub-agent's */
+.at-sys > .acc-icon.tabmoon.run {
+  animation: tabmoonbeat 4s ease-in-out infinite;
 }
 @keyframes tabmoonbeat {
   50% {
-    transform: scale(1.06);
-    box-shadow: 0 0 9px var(--acc);
+    transform: scale(1.08);
   }
 }
 @keyframes moonbeat {
@@ -480,7 +528,7 @@
   padding: 8px 16px;
   color: #7f8d9b;
 }
-/* folded: the planets and moons alone; the names are in each row's tooltip */
+/* folded: the icons and moons alone; the names are in each row's tooltip */
 .atree.folded .at-text,
 .atree.folded .at-x,
 .atree.folded .at-kind,
@@ -490,13 +538,14 @@
 @media (prefers-reduced-motion: reduce) {
   .atree::before,
   .moon.run,
-  .moon.run::after {
+  .moon.run::after,
+  .at-sys > .acc-icon.tabmoon.run {
     animation: none;
   }
   .atree,
   .at-row::before,
   .at-row::after,
-  .at-row canvas.pl {
+  .at-row .acc-icon {
     transition: none;
   }
 }

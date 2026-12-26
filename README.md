@@ -47,9 +47,11 @@ A **card** is one task on the board, such as `TASK-49`.
 - **Start sheet:** the form that opens over the page to start an agent on a card, review a card, or continue from a
   handoff (a note one agent leaves for the next; the demo data has none). The server (in the demo, `DemoServer`) drafts
   the account, the folder and a first message that you can edit, and says who is on the card already.
-- **Accounts:** the usage each account has left, and which one is recommended. Each account has its own "planet", a small
-  coloured 3D icon (drawn with the three.js graphics library) that marks its agents too. The **Warn under**
-  setting (20% to start), behind the header's **Settings** button, marks accounts that are running low.
+- **Accounts:** the usage each account has left, and which one is recommended. Each account has an icon in its own
+  colour that marks its agents too: the left half of its rim is what is left of the 5 hours, the right half what is left
+  of the week, and an account that cannot be used shows why (wait, log in, renew, not known) instead. Behind the
+  header's **Settings** button: two other looks for the icon, and the **Warn under** setting (20% to start), which marks
+  accounts that are running low.
 
   ![The Accounts panel: three accounts with usage bars](docs/accounts.png)
 
@@ -159,7 +161,7 @@ flowchart TB
 - `src/features/*`: one folder per feature, each with its own components, hooks and tests.
   - Tabs: `agents`, `backlog`, `todo`, `tests`, `stats` (with `requests`, its list of what agents asked for).
   - Over any tab: `sheet` (the Start sheet), `sky` (the finished cards as a night sky, opened from the header clock) and the notice of `tests`.
-  - Used by several: `accounts` (usage, and which one to pick), `3d` (planets, the header's tesseract, the galaxy of cards),
+  - Used by several: `accounts` (usage, and which one to pick), `3d` (the header's tesseract, the galaxy of cards),
     `plugins` (the messages with framed pages), `theme`.
   - In the background: `check` (the header's dot that says whether the server's own check is well) and `trace` (what the
     page reports about itself).

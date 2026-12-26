@@ -1,4 +1,4 @@
-/* Account rows and pickers: planets, usage bars and the advice under them. */
+/* Account rows and pickers: account icons, usage bars and the advice under them. */
 /* accounts */
 .advice {
   flex: 1 1 100%;
@@ -12,7 +12,7 @@
 .advice.alarm {
   color: var(--alarm);
 }
-/* the chosen account under an account dropdown: planet, tag in the account's colour, its state in the state's colour */
+/* the chosen account under an account dropdown: icon, tag in the account's colour, its state in the state's colour */
 .pick {
   display: flex;
   align-items: center;
@@ -53,15 +53,83 @@
   margin-top: 6px;
   font-weight: 400;
 }
-canvas.pl {
-  display: block;
+/* an account's icon (AccountIcon.tsx): its drawing may reach a little past its own box (glow, number badge) */
+.acc-icon {
+  display: inline-block;
   flex: 0 0 auto;
-  border-radius: 50%;
+  line-height: 0;
 }
-canvas.pl.ring {
-  box-shadow:
-    0 0 0 1px rgba(255, 255, 255, 0.07),
-    0 0 16px -4px var(--glow);
+.acc-icon svg {
+  display: block;
+  overflow: visible;
+}
+.acc-icon .breathe {
+  animation: breathe 3.2s ease-in-out infinite;
+}
+@keyframes breathe {
+  0%,
+  100% {
+    opacity: 0.5;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .acc-icon .breathe {
+    animation: none;
+  }
+}
+.acc-logo {
+  width: 12px;
+  height: 12px;
+  flex: none;
+  vertical-align: -2px;
+}
+/* the word of an account: Ready, Low, Back 17:10, Check usage, Log in, Renew */
+.acc-word {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  color: var(--alarm);
+}
+.acc-word.ready {
+  color: var(--ok);
+}
+.acc-word.low {
+  color: var(--warn);
+}
+.acc-word.unknown {
+  color: var(--mut);
+}
+/* Eclipse: the 5 hours over the week, two thin rails */
+.acc-rails {
+  display: inline-grid;
+  flex: none;
+  gap: 2px;
+  width: 22px;
+}
+.acc-rails > span {
+  display: block;
+  height: 3px;
+  border-radius: 3px;
+  overflow: hidden;
+  background: var(--track);
+}
+.acc-rails i {
+  display: block;
+  height: 100%;
+}
+/* the icon of an account row, with its word under it */
+.acc-face {
+  display: grid;
+  justify-items: center;
+  gap: 7px;
+  font-size: 12px;
+}
+.acc-face .acc-rails {
+  width: 54px;
 }
 .noacc {
   display: inline-block;
@@ -71,8 +139,8 @@ canvas.pl.ring {
 }
 .arow {
   display: grid;
-  grid-template-columns: 64px minmax(190px, 1.1fr) minmax(170px, 1fr) minmax(170px, 1fr) 5.5rem;
-  gap: 8px 28px;
+  grid-template-columns: 96px minmax(190px, 1.1fr) minmax(170px, 1fr) minmax(170px, 1fr) 5.5rem;
+  gap: 8px 20px;
   align-items: center;
   padding: 18px 24px;
   border-bottom: 1px solid var(--line);
@@ -121,10 +189,9 @@ canvas.pl.ring {
 }
 @media (max-width: 1100px) {
   .arow {
-    grid-template-columns: 64px minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: 96px minmax(0, 1fr) minmax(0, 1fr);
   }
-  .arow > canvas,
-  .arow > .noacc {
+  .arow > .acc-face {
     grid-row: span 3;
     align-self: start;
   }

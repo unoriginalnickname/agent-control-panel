@@ -73,7 +73,7 @@ describe('AgentTree', () => {
     expect(onPick).toHaveBeenLastCalledWith('2')
     await user.click(screen.getByText('lead'))
     expect(onPick).toHaveBeenCalledTimes(1)
-    within(rowOf('lead')).getByTitle('lead: Aurora, running').focus()
+    within(rowOf('lead')).getByTitle('lead: Aurora, running Ready. 5 hours 80% left, week 60% left').focus()
     await user.keyboard('{Enter}')
     expect(onPick).toHaveBeenLastCalledWith('1')
   })

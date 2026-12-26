@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Sheet } from '../components/Sheet'
+import { ICON_THEMES, type IconTheme } from '../features/accounts/iconThemes'
 import { WarnUnderField } from '../features/accounts/WarnUnderField'
 import { THEMES, type ThemeName } from '../features/theme/themes'
 
@@ -9,10 +10,12 @@ export interface SettingsProps {
   onTheme: (t: ThemeName) => void
   warnUnder: number
   onWarnUnder: (percent: number) => void
+  iconTheme: IconTheme
+  onIconTheme: (t: IconTheme) => void
 }
 
 /** The page's settings, behind a button among the tabs. Their panel opens under the button; a change applies at once. */
-export function Settings({ theme, onTheme, warnUnder, onWarnUnder }: SettingsProps) {
+export function Settings({ theme, onTheme, warnUnder, onWarnUnder, iconTheme, onIconTheme }: SettingsProps) {
   // where the panel opens (the button's left edge); null = closed
   const [left, setLeft] = useState<number | null>(null)
   return (
@@ -59,6 +62,24 @@ export function Settings({ theme, onTheme, warnUnder, onWarnUnder }: SettingsPro
                     }}
                   >
                     {THEMES[name].label}
+                  </button>
+                ))}
+              </span>
+            </div>
+            <div className="settings-row">
+              Account icons
+              <span className="theme-choice" role="group" aria-label="Account icons">
+                {(Object.keys(ICON_THEMES) as IconTheme[]).map((name) => (
+                  <button
+                    key={name}
+                    type="button"
+                    className="btn small"
+                    aria-pressed={name === iconTheme}
+                    onClick={() => {
+                      onIconTheme(name)
+                    }}
+                  >
+                    {ICON_THEMES[name]}
                   </button>
                 ))}
               </span>

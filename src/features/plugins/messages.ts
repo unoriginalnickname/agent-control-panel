@@ -27,7 +27,7 @@ export interface LinkAccount {
   label: string
   colour: string
   status: string
-  /** A still PNG data: URL of the account's planet (null without WebGL). */
+  /** A still picture (data: URL) of the account's icon; null = none. */
   icon: string | null
 }
 

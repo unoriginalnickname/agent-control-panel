@@ -1,6 +1,6 @@
 import type { AccountSpend } from '../../api/types'
 import { money } from '../../lib/fmt'
-import { Planet } from '../3d/Planet'
+import { AccountCaption, AccountIcon } from './AccountIcon'
 import type { AccountLook } from './accountView'
 import { UsageBar } from './UsageBar'
 
@@ -15,11 +15,14 @@ export interface AccountRowProps {
   onLogin: () => void
 }
 
-/** One account with every detail: planet, state, plan, spend, both usage windows, Log in and the advice line. */
+/** One account with every detail: icon, state, plan, spend, both usage windows, Log in and the advice line. */
 export function AccountRow({ account, spend, spendNote, failed, opening, onLogin }: AccountRowProps) {
   return (
     <div className="arow" style={{ '--acc': account.hex }}>
-      <Planet id={account.id} hex={account.hex} size={60} label={account.name} />
+      <div className="acc-face">
+        <AccountIcon account={account} size={60} titled />
+        <AccountCaption account={account} size={60} />
+      </div>
       <div className="who">
         <div className="nm">
           <b style={{ color: account.hex }}>{account.name}</b>

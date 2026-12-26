@@ -1,4 +1,5 @@
 import { Tesseract } from '../features/3d/Tesseract'
+import type { IconTheme } from '../features/accounts/iconThemes'
 import { CheckStatus } from '../features/check/CheckStatus'
 import type { ThemeName } from '../features/theme/themes'
 import { Clock } from './Clock'
@@ -12,19 +13,20 @@ export interface HeaderProps {
   onTheme: (t: ThemeName) => void
   warnUnder: number
   onWarnUnder: (percent: number) => void
+  iconTheme: IconTheme
+  onIconTheme: (t: IconTheme) => void
   onSky: () => void
 }
 
-export function Header({ offline, theme, onTheme, warnUnder, onWarnUnder, onSky }: HeaderProps) {
+export function Header(props: HeaderProps) {
+  const { offline, onSky, ...settings } = props
   return (
     <header className="top">
       <div className="brand">
         <Tesseract size={28} />
         <span>{import.meta.env.VITE_TITLE}</span>
       </div>
-      <TabBar
-        afterStats={<Settings theme={theme} onTheme={onTheme} warnUnder={warnUnder} onWarnUnder={onWarnUnder} />}
-      />
+      <TabBar afterStats={<Settings {...settings} />} />
       <div className="top-right">
         <CheckStatus offline={offline} />
         <Clock onClick={onSky} />

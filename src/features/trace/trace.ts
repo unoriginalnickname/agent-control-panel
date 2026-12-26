@@ -5,7 +5,7 @@
  *   load   once: how the page was opened (navigate / reload), its size, screen and pixel ratio
  *   beat   every BEAT_MS: visibility, focus, frames drawn in half a second (-1 = hidden), size and window place, heap MB,
  *          long tasks since the last beat, which overlay is open, what is at the middle and the top of the window,
- *          every probe (the planets' WebGL state) and what the beat itself cost (ms)
+ *          every probe (the plug-in frames' state) and what the beat itself cost (ms)
  *   ev     at once: visibility, pagehide/pageshow, freeze/resume, a pixel-ratio change (another monitor), a resize, a lost
  *          or restored WebGL context, a page error (at most MAX_EV a minute, the terminal's tab switches counted apart;
  *          a line over the cap is counted in lost; the goodbye and the return always go);

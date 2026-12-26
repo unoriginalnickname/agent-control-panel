@@ -5,6 +5,7 @@ import { useApi } from '../hooks/useApi'
 import { useNow } from '../hooks/useNow'
 import { AccountsContext } from '../features/accounts/AccountsContext'
 import { useAccountsValue } from '../features/accounts/useAccountsValue'
+import { saveIconTheme, savedIconTheme, type IconTheme } from '../features/accounts/iconThemes'
 import { savedWarnUnder, saveWarnUnder } from '../features/accounts/warnUnder'
 import { AgentsTab } from '../features/agents/AgentsTab'
 import { BacklogTab } from '../features/backlog/BacklogTab'
@@ -23,7 +24,7 @@ import { PluginFrame } from './PluginFrame'
 import { isWide, tabList, tabOf } from './tabs'
 import { TabsContext } from './TabsContext'
 import { useCosts } from './useCosts'
-import { usePlanetAccounts } from './usePlanetAccounts'
+import { useLinkAccounts } from './useLinkAccounts'
 import { useTabRoute } from './useTabRoute'
 
 /**
@@ -46,6 +47,7 @@ export function App() {
   const costs = useCosts()
   const [theme, setTheme] = useState<ThemeName>(savedTheme)
   const [warnUnder, setWarnUnder] = useState(savedWarnUnder)
+  const [iconTheme, setIconTheme] = useState<IconTheme>(savedIconTheme)
   const [sheet, setSheet] = useState<SheetRequest | null>(null)
   const [sky, setSky] = useState(false)
   // the test run picked by hand; null = the newest one with a page
@@ -56,8 +58,8 @@ export function App() {
   const allPlugins = plugins.data?.plugins ?? []
   const terminalPlugin = allPlugins.find((p) => p.place === 'agents')
   const tabPlugins = allPlugins.filter((p) => p !== terminalPlugin)
-  const accounts = useAccountsValue(hubState, now, costs, state.reload, warnUnder)
-  const planetAccounts = usePlanetAccounts(accounts.looks, accounts.everyday, warnUnder)
+  const accounts = useAccountsValue(hubState, now, costs, state.reload, warnUnder, iconTheme)
+  const linkAccounts = useLinkAccounts(accounts.looks, accounts.everyday, warnUnder, iconTheme)
 
   const testRuns = tests.data?.runs ?? []
   const tabs = tabList(hubState, terminalPlugin, tabPlugins, testRuns)
@@ -93,6 +95,10 @@ export function App() {
     saveWarnUnder(percent)
     setWarnUnder(percent)
   }, [])
+  const changeIconTheme = useCallback((t: IconTheme) => {
+    saveIconTheme(t)
+    setIconTheme(t)
+  }, [])
   // what every plug-in page may ask of the hub
   const handlers = useMemo<LinkHandlers>(
     () => ({
@@ -106,7 +112,7 @@ export function App() {
     }),
     [pick],
   )
-  const values = useMemo(() => ({ accounts: planetAccounts, theme }), [planetAccounts, theme])
+  const values = useMemo(() => ({ accounts: linkAccounts, theme }), [linkAccounts, theme])
 
   // made anew on every render, like the list in it: its only readers are the header's children
   const tabsValue = { tabs, tab, pick }
@@ -121,6 +127,8 @@ export function App() {
             onTheme={changeTheme}
             warnUnder={warnUnder}
             onWarnUnder={changeWarnUnder}
+            iconTheme={iconTheme}
+            onIconTheme={changeIconTheme}
             onSky={openSky}
           />
           <main className={isWide(tab) ? 'wide' : ''}>

@@ -2,6 +2,7 @@ import { useEffect, useMemo } from 'react'
 import type { Costs, HubState } from '../../api/types'
 import type { Accounts } from './AccountsContext'
 import { accountLooks, everydayLook } from './accountView'
+import type { IconTheme } from './iconThemes'
 
 /** The value of AccountsContext; the same object until something in it changes. */
 export function useAccountsValue(
@@ -10,6 +11,7 @@ export function useAccountsValue(
   costs: Costs | null,
   reload: () => unknown,
   warnUnder: number,
+  iconTheme: IconTheme,
 ): Accounts {
   // A background reading should appear without waiting for the normal state poll.
   useEffect(() => {
@@ -23,7 +25,7 @@ export function useAccountsValue(
   const everyday = useMemo(() => everydayLook(state, looks), [state, looks])
   const recommendedId = state?.recommended?.id
   return useMemo(
-    () => ({ looks, everyday, recommendedId, costs, reload, warnUnder }),
-    [looks, everyday, recommendedId, costs, reload, warnUnder],
+    () => ({ looks, everyday, recommendedId, costs, reload, warnUnder, iconTheme }),
+    [looks, everyday, recommendedId, costs, reload, warnUnder, iconTheme],
   )
 }

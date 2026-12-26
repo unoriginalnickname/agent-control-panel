@@ -1,5 +1,7 @@
 import type { AccountSlot, HubState, Tone } from '../../api/types'
 import { adviceText, ago, day, resetText } from '../../lib/fmt'
+import { holdOf, type Hold } from './accountSignal'
+import type { Program } from './iconThemes'
 
 /** The planet id of the everyday login (a terminal tab whose account is `''`). */
 export const EVERYDAY = 'everyday'
@@ -22,6 +24,9 @@ export interface AccountView {
   /** Percent left of the 5-hour and the week window; null = unknown. */
   five: number | null
   week: number | null
+  /** Why it cannot start now or cannot be told yet (accountSignal.ts); null = its two numbers decide. */
+  hold: Hold | null
+  program: Program
   canStart: boolean
   readOnly?: boolean
   plan: string
@@ -36,6 +41,8 @@ export interface AccountView {
 export interface AccountLook extends AccountView {
   hex: string
   tag: string
+  /** The account's number on its icon (A2 is 2); null = it has none. */
+  number: string | null
 }
 
 const STATUS = {
@@ -60,12 +67,11 @@ function statusOf(s: AccountSlot, bad: boolean, rec: boolean): readonly [Tone, s
   return STATUS.active
 }
 
-function adviceOf(s: AccountSlot, now: number): [string | null, Tone] {
+function adviceOf(s: AccountSlot): [string | null, Tone] {
   if (s.read_only && s.login_state !== 'ok') return [null, 'mut']
   if (s.alarms?.length) return [s.alarms.join('; '), 'alarm']
   if (s.burn_next) return [adviceText(s.burn_next), 'warn']
   if (s.advice) return [adviceText(s.advice), 'warn']
-  if (s.grey && s.next_chance) return [`Empty for now; usable again ${resetText(s.next_chance, now)}.`, 'mut']
   if (s.last_chance) return [adviceText(s.last_chance), 'mut']
   return [null, 'mut']
 }
@@ -101,7 +107,7 @@ export function accountView(s: AccountSlot, recId: string | null | undefined, no
   const bad = s.login_state !== 'ok'
   const rec = !bad && s.id === recId
   const [tone, status] = statusOf(s, bad, rec)
-  const [advice, adviceTone] = adviceOf(s, now)
+  const [advice, adviceTone] = adviceOf(s)
   return {
     id: s.id,
     name: s.label || s.id,
@@ -112,6 +118,8 @@ export function accountView(s: AccountSlot, recId: string | null | undefined, no
     bad: bad && !s.checking,
     five: s.five?.left ?? null,
     week: s.week?.left ?? null,
+    hold: holdOf(s, now),
+    program: s.program === 'codex' ? 'codex' : 'claude',
     readOnly: Boolean(s.read_only),
     canStart: !s.read_only && !bad && s.state !== 'lapsed',
     plan: planText(s),
@@ -126,10 +134,15 @@ export function accountView(s: AccountSlot, recId: string | null | undefined, no
 /** Every slot of the state as the page shows it. */
 export function accountLooks(state: HubState | null | undefined, now: number): AccountLook[] {
   const recId = state?.recommended?.id
-  return (state?.accounts?.slots ?? []).map((s) => ({
+  const views = (state?.accounts?.slots ?? []).map((s) => ({
     ...accountView(s, recId, now),
     hex: s.colour || DEFAULT_HEX,
     tag: s.tag || s.id,
+  }))
+  // the number in the tag (A2), else its place among the accounts of its program (the one Codex account is 1)
+  return views.map((v, i) => ({
+    ...v,
+    number: /\d+/.exec(v.tag)?.[0] ?? String(views.slice(0, i + 1).filter((o) => o.program === v.program).length),
   }))
 }
 
@@ -145,8 +158,11 @@ export function everydayLook(state: HubState | null | undefined, looks: readonly
     name: 'everyday login',
     tag: 'main',
     hex: EVERYDAY_HEX,
+    number: null,
     five: null,
     week: null,
+    hold: { kind: 'unknown', word: 'Usage unknown' },
+    program: 'claude',
     rec: false,
     status: 'Everyday login',
     tone: 'mut',
