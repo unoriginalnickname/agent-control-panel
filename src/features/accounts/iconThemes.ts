@@ -3,9 +3,9 @@
  * (accountSignal.ts); nothing here decides what an account's state is.
  *   halo     A Split halo (standard): the rim's left half is the 5 hours, the right half the week
  *   cells    B Twin cells: a bar on each side of the account's number
- *   eclipse  C Eclipse: a globe filled to the lower of the two, two thin rails beside its numbers (rails.tsx)
- * The result is SVG as text, so the same drawing is put into the page and sent to a plug-in page as a picture. Only
- * numbers and a checked colour go into it.
+ *   eclipse  C Eclipse: a globe filled to the lower of the two, two thin rails beside its numbers (AccountIcon.tsx)
+ * The result is SVG as text, so the same drawing is put into the page (iconSvg) and sent to a plug-in page as a
+ * picture (iconPicture). Only numbers and a checked colour go into it.
  */
 import { storage } from '../../lib/storage'
 import { isLit, type Signal } from './accountSignal'
@@ -213,7 +213,14 @@ export const logoInIcon = (theme: IconTheme, signal: Signal, size: number): bool
 
 const DRAW: Record<IconTheme, (p: Parts) => string> = { halo, cells, eclipse }
 
-export function iconSvg(theme: IconTheme, d: Drawing): string {
+/**
+ * How far from its middle each drawing goes, in the 100 wide box: the light at an arc's end, the corner of a bar, the
+ * logo on the corner. In the page that may lie outside the box; a picture ends there.
+ */
+const REACH: Record<IconTheme, number> = { halo: 57, cells: 65, eclipse: 67 }
+
+/** `reach` = how far from the middle the box goes; 50 is the icon's own size in the page. */
+function draw(theme: IconTheme, d: Drawing, reach: number): string {
   const col = HEX.test(d.hex) ? d.hex : DIM
   const id = d.uid.replace(/[^\w-]/g, '')
   const { signal: s, size } = d
@@ -247,7 +254,20 @@ export function iconSvg(theme: IconTheme, d: Drawing): string {
       [1, col, 0.42],
     ]) +
     `<clipPath id="${id}clip">${dot(50, 50, 43, '#fff')}</clipPath></defs>`
-  const shine = mute ? '' : `<g opacity="${(0.28 + power * 0.66).toFixed(2)}">${dot(50, 50, 73, url('shine'))}</g>`
+  // the light around a lit icon fades out where a picture ends
+  const around = reach > 50 ? reach : 73
+  const shine = mute ? '' : `<g opacity="${(0.28 + power * 0.66).toFixed(2)}">${dot(50, 50, around, url('shine'))}</g>`
   const art = DRAW[theme]({ ...d, col, mute, tiny: size <= TINY, power, url })
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 100 100" overflow="visible" aria-hidden="true">${defs}${shine}${art}</svg>`
+  const box = `${50 - reach} ${50 - reach} ${2 * reach} ${2 * reach}`
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="${box}" overflow="visible" aria-hidden="true">${defs}${shine}${art}</svg>`
 }
+
+/** The icon as it stands in the page. */
+export const iconSvg = (theme: IconTheme, d: Drawing): string => draw(theme, d, 50)
+
+/**
+ * The icon as a still picture for an `<img>`, which may be rounded to a circle: everything lies inside that circle.
+ * No number badge: the tag stands beside a picture.
+ */
+export const iconPicture = (theme: IconTheme, d: Omit<Drawing, 'number'>): string =>
+  draw(theme, { ...d, number: null }, REACH[theme])

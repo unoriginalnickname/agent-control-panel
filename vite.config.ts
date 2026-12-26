@@ -54,6 +54,8 @@ export default defineConfig(({ mode }) => {
       environment: 'jsdom',
       setupFiles: ['./test/setup.ts'],
       include: ['src/**/*.test.{ts,tsx}'],
+      // a test that reads a stylesheet as text (?raw) gets its text; without this it is empty
+      css: { include: [/\?raw$/] },
       restoreMocks: true,
       coverage: {
         provider: 'v8',

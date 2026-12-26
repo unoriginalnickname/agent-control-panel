@@ -5,6 +5,7 @@ import { renderWithAccounts } from '../../../../test/accounts'
 import { tab } from '../../../../test/fixtures'
 import type { TermTree } from '../../plugins/messages'
 import { AgentTree, type AgentTreeProps } from './AgentTree'
+import treeCss from './tree.css?raw'
 
 const tree: TermTree = {
   active: '1',
@@ -110,14 +111,25 @@ describe('AgentTree', () => {
     expect(screen.getByRole('button', { name: 'Single' })).toBeDisabled()
   })
 
-  it('folds to the planets and remembers it', async () => {
+  it('folds to the icons and remembers it', async () => {
     const { user, onNew, view } = setup()
-    await user.click(screen.getByRole('button', { name: 'Fold the agent list to its planets' }))
+    await user.click(screen.getByRole('button', { name: 'Fold the agent list to its icons' }))
     expect(view.container.querySelector('.atree')).toHaveClass('folded')
     expect(screen.queryByText('New session')).not.toBeInTheDocument()
     expect(localStorage.getItem('hub-agent-tree-folded')).toBe('1')
     await user.click(screen.getByRole('button', { name: /Start a new session|^\+$/ }))
     expect(onNew).toHaveBeenCalled()
+  })
+
+  // only a tab row's name line makes room for a × that lies over it: a sub-agent's × keeps a place of its own
+  it('does not lay the × of a sub-agent row over its state (DEV-171)', () => {
+    const style = document.head.appendChild(document.createElement('style'))
+    style.textContent = treeCss
+    setup()
+    const x = (name: string) => getComputedStyle(screen.getByRole('button', { name })).position
+    expect(x('Close lead')).toBe('absolute')
+    expect(x('Close the row of Find the bug')).toBe('relative')
+    style.remove()
   })
 
   it('says when there are no tabs', () => {

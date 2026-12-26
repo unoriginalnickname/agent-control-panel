@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { useStableJson } from '../hooks/useStableJson'
 import { signalOf } from '../features/accounts/accountSignal'
 import type { AccountLook } from '../features/accounts/accountView'
-import { iconSvg, type IconTheme } from '../features/accounts/iconThemes'
+import { iconPicture, type IconTheme } from '../features/accounts/iconThemes'
 import type { LinkAccount } from '../features/plugins/messages'
 
 /** The width plug-in pages show the picture at. */
@@ -26,7 +26,7 @@ const lookOf = (v: AccountLook, id: string) => ({
 
 /**
  * The accounts as plug-in pages get them, for the slots and the everyday login, each with a still picture of its icon
- * (the same drawing as on the page, without the number badge: the tag stands beside it).
+ * (the same drawing as on the page, without the number badge).
  */
 export function useLinkAccounts(
   looks: readonly AccountLook[],
@@ -48,11 +48,10 @@ export function useLinkAccounts(
             icon:
               'data:image/svg+xml;charset=utf-8,' +
               encodeURIComponent(
-                iconSvg(theme, {
+                iconPicture(theme, {
                   signal: signalOf(look, warnUnder),
                   hex: look.hex,
                   program: look.program,
-                  number: null,
                   size: PICTURE,
                   uid: `p${i}`,
                 }),

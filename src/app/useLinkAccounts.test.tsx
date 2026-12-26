@@ -1,7 +1,7 @@
 import { renderHook } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { look } from '../../test/fixtures'
-import type { IconTheme } from '../features/accounts/iconThemes'
+import { ICON_THEMES, type IconTheme } from '../features/accounts/iconThemes'
 import { useLinkAccounts } from './useLinkAccounts'
 
 const everyday = look({ id: 'everyday', name: 'Everyday', tag: 'main', number: null })
@@ -19,6 +19,36 @@ describe('useLinkAccounts', () => {
     expect(svg(icon)).toContain('<svg xmlns="http://www.w3.org/2000/svg"')
     // the tag stands beside the picture: no number badge in it
     expect(svg(icon)).not.toContain('data-number')
+  })
+
+  // the terminal page shows it in an <img> it rounds to a circle: what is drawn outside is cut off (DEV-171)
+  it.each(Object.keys(ICON_THEMES) as IconTheme[])('cuts nothing of a %s picture at its box', (theme) => {
+    for (const over of [{}, { five: 5 }, { five: 0, hold: { kind: 'wait' as const, word: 'Back 17:10' } }]) {
+      const { result } = renderHook(() => useLinkAccounts([look(over)], everyday, 20, theme))
+      const root = new DOMParser().parseFromString(svg(result.current?.[0]?.icon), 'image/svg+xml').documentElement
+      const [left = 0, , width = 0] = (root.getAttribute('viewBox') ?? '').split(' ').map(Number)
+      expect(left + width / 2).toBe(50)
+      const reach = (x: number, y: number) => Math.hypot(x - 50, y - 50)
+      // what lies in a moved or clipped group, or only defines something, is not measured here
+      const drawn = [...root.querySelectorAll('circle, rect')].filter(
+        (e) => !e.closest('defs, g[transform], g[clip-path]'),
+      )
+      expect(drawn.length).toBeGreaterThan(0)
+      for (const e of drawn) {
+        const n = (name: string) => Number(e.getAttribute(name) ?? 0)
+        const r = n(e.tagName === 'circle' ? 'r' : 'rx')
+        // a rounded rect reaches as far as the circle of its farthest corner
+        const far =
+          e.tagName === 'circle'
+            ? reach(n('cx'), n('cy')) + r
+            : Math.max(
+                ...[n('x') + r, n('x') + n('width') - r].flatMap((x) =>
+                  [n('y') + r, n('y') + n('height') - r].map((y) => reach(x, y) + r),
+                ),
+              )
+        expect(far, e.outerHTML).toBeLessThanOrEqual(width / 2)
+      }
+    }
   })
 
   it('keeps the same pictures until something they show changes', () => {

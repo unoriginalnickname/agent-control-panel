@@ -3,7 +3,7 @@ import { adviceText, ago, day, resetText } from '../../lib/fmt'
 import { holdOf, type Hold } from './accountSignal'
 import type { Program } from './iconThemes'
 
-/** The planet id of the everyday login (a terminal tab whose account is `''`). */
+/** The id of the everyday login's look (a terminal tab whose account is `''`). */
 export const EVERYDAY = 'everyday'
 /** A slot without its own colour. */
 export const DEFAULT_HEX = '#5cc8ff'
@@ -37,7 +37,7 @@ export interface AccountView {
   adviceTone: Tone
 }
 
-/** An AccountView with the slot's own colour and tag, as the page and the planets use it. */
+/** An AccountView with the slot's own colour and tag, as the page and its icons use it. */
 export interface AccountLook extends AccountView {
   hex: string
   tag: string
@@ -148,7 +148,7 @@ export function accountLooks(state: HubState | null | undefined, now: number): A
 
 /**
  * A tab started outside the hub runs on the everyday login, which is in no slot (its account is `''`). It still gets
- * a planet: that of the slot with the same login (usage belongs to the login), else a plain one.
+ * an icon: that of the slot with the same login (usage belongs to the login), else a plain one.
  */
 export function everydayLook(state: HubState | null | undefined, looks: readonly AccountLook[]): AccountLook {
   const same = looks.find((look) => look.id === state?.accounts?.everyday)

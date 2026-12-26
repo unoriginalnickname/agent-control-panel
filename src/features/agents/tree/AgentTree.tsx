@@ -37,10 +37,10 @@ export interface AgentTreeProps {
 const isPick = (e: MouseEvent | KeyboardEvent): boolean => !('key' in e) || e.key === 'Enter' || e.key === ' '
 
 /**
- * The agent list beside the terminal, drawn by the hub from the terminal page's `tabs` message. Each agent is its
- * account's live planet; an agent it started is a smaller planet under it with an orbit line to its parent; a Claude
+ * The agent list beside the terminal, drawn by the hub from the terminal page's `tabs` message. Each agent shows its
+ * account's icon; an agent it started has a smaller one under it with an orbit line to its parent; a Claude
  * built-in sub-agent is a moon. Rows can be dragged to reorder among siblings, onto the middle of another row to
- * become its child, or onto the terminal to show side by side. Folds to the planets alone.
+ * become its child, or onto the terminal to show side by side. Folds to the icons alone.
  */
 export function AgentTree(props: AgentTreeProps) {
   const { tree, onPick, onClose, onView, onAdd, onRename, onMove, onDrag, onNew, adding } = props
@@ -188,8 +188,8 @@ export function AgentTree(props: AgentTreeProps) {
           type="button"
           className="at-fold"
           onClick={fold}
-          aria-label={folded ? 'Widen the agent list' : 'Fold the agent list to its planets'}
-          title={folded ? 'Widen the list' : 'Fold the list to the planets'}
+          aria-label={folded ? 'Widen the agent list' : 'Fold the agent list to its icons'}
+          title={folded ? 'Widen the list' : 'Fold the list to the icons'}
         >
           {folded ? '›' : '‹'}
         </button>
