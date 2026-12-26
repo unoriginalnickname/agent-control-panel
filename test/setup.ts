@@ -41,6 +41,7 @@ window.addEventListener('keydown', (e) => {
   if (top.dispatchEvent(new Event('cancel', { cancelable: true }))) top.close()
 })
 window.scrollTo = vi.fn() as typeof window.scrollTo
+HTMLElement.prototype.scrollIntoView = vi.fn()
 
 afterEach(() => {
   cleanup()

@@ -33,7 +33,19 @@
   flex: 1 1 0;
   min-width: 0;
   overflow-x: auto;
-  scrollbar-width: thin;
+}
+/* a thin scrollbar: it and a 32px tab must fit the 40px row. scrollbar-width would switch this one off */
+.tabs::-webkit-scrollbar {
+  height: 4px;
+}
+.tabs::-webkit-scrollbar-thumb {
+  background: var(--line);
+  border-radius: 2px;
+}
+@supports not selector(::-webkit-scrollbar) {
+  .tabs {
+    scrollbar-width: thin;
+  }
 }
 .tabs button {
   flex: 0 0 auto;
@@ -48,6 +60,10 @@
   display: flex;
   align-items: center;
   gap: 8px;
+}
+/* the ring inside the tab: the scrolling row would cut off one outside it */
+.top .tabs button:focus-visible {
+  outline-offset: -2px;
 }
 .tabs button.on {
   background: var(--panel2);

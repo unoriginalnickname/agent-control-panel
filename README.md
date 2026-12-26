@@ -48,8 +48,8 @@ A **card** is one task on the board, such as `TASK-49`.
   handoff (a note one agent leaves for the next; the demo data has none). The server (in the demo, `DemoServer`) drafts
   the account, the folder and a first message that you can edit, and says who is on the card already.
 - **Accounts:** the usage each account has left, and which one is recommended. Each account has its own "planet", a small
-  coloured 3D icon (drawn with the three.js graphics library) that marks its agents too. The header's **Warn under**
-  setting (20% to start) marks accounts that are running low.
+  coloured 3D icon (drawn with the three.js graphics library) that marks its agents too. The **Warn under**
+  setting (20% to start), behind the header's **Settings** button, marks accounts that are running low.
 
   ![The Accounts panel: three accounts with usage bars](docs/accounts.png)
 
@@ -161,7 +161,7 @@ flowchart TB
   - Over any tab: `sheet` (the Start sheet), `sky` (the finished cards as a night sky, opened from the header clock) and the notice of `tests`.
   - Used by several: `accounts` (usage, and which one to pick), `3d` (planets, the header's tesseract, the galaxy of cards),
     `plugins` (the messages with framed pages), `theme`.
-  - In the background: `check` (the header's line that says whether the server's own check is well) and `trace` (what the
+  - In the background: `check` (the header's dot that says whether the server's own check is well) and `trace` (what the
     page reports about itself).
 - `src/components`: what several features show: the status line, and the sheet (dialog) that opens over the page.
 - `src/api`: the typed API client and the response types. The one other `fetch` is the page trace

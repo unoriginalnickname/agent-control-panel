@@ -5,7 +5,14 @@ import { useTabs } from './TabsContext'
 export function TabBar({ afterStats }: { afterStats: ReactNode }) {
   const { tabs, tab, pick } = useTabs()
   return (
-    <nav aria-label="Sections" className="tabs">
+    <nav
+      aria-label="Sections"
+      className="tabs"
+      // a tab half past the edge is not scrolled in by the browser. Keyboard only: a press must not move the row
+      onFocus={(e) => {
+        if (e.target.matches(':focus-visible')) e.target.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+      }}
+    >
       {tabs.map((t) => (
         <Fragment key={t.id}>
           <button
