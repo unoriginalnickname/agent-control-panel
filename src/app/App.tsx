@@ -23,7 +23,6 @@ import { PluginFrame } from './PluginFrame'
 import { isWide, tabList, tabOf } from './tabs'
 import { TabsContext } from './TabsContext'
 import { useCosts } from './useCosts'
-import { useHeadHeight } from './useHeadHeight'
 import { usePlanetAccounts } from './usePlanetAccounts'
 import { useTabRoute } from './useTabRoute'
 
@@ -52,7 +51,6 @@ export function App() {
   // the test run picked by hand; null = the newest one with a page
   const [testRun, setTestRun] = useState<string | null>(null)
   const [notice, setNotice] = useState<Notice | null>(null)
-  const headRef = useHeadHeight<HTMLElement>()
 
   const hubState = state.data
   const allPlugins = plugins.data?.plugins ?? []
@@ -118,7 +116,6 @@ export function App() {
       <TabsContext value={tabsValue}>
         <div className="hub">
           <Header
-            headRef={headRef}
             offline={Boolean(state.error)}
             theme={theme}
             onTheme={changeTheme}

@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fakeServer, type FakeServer } from '../../test/api'
@@ -132,8 +132,8 @@ describe('App', () => {
       const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
       render(<App />)
       await screen.findByText('Aurora')
-      const field = screen.getByRole('spinbutton', { name: /Warn when usage left is under/ })
-      await user.click(field)
+      const field = screen.getByRole('button', { name: /To-do/ })
+      field.focus()
       expect(screen.queryByText(/Tests are running/)).not.toBeInTheDocument()
       runs = [
         testRun({ id: 'new', result: 'running', seconds: null, page: 'https://tests.example/new/review.html' }),
@@ -233,13 +233,45 @@ describe('App', () => {
     expect(screen.getByTitle('Web')).toHaveAttribute('src', 'https://web.example/x')
   })
 
-  it('switches the theme', async () => {
+  it('keeps Warn under and the theme in the Settings panel right after Stats, not in the header', async () => {
     serve()
     const user = userEvent.setup()
     render(<App />)
-    await user.click(screen.getByRole('button', { name: 'Light theme' }))
+    const bar = screen.getByRole('banner')
+    expect(within(bar).queryByRole('spinbutton')).not.toBeInTheDocument()
+    expect(within(bar).queryByRole('button', { name: /theme|Light|Dark/ })).not.toBeInTheDocument()
+    const open = within(bar).getByRole('button', { name: 'Settings' })
+    expect(open.previousElementSibling).toHaveTextContent('Stats')
+    await user.click(open)
+    const panel = screen.getByRole('dialog', { name: 'Settings' })
+    expect(screen.getByRole('navigation', { name: 'Sections' })).not.toContainElement(panel)
+    expect(within(panel).getByRole('spinbutton', { name: /Warn when usage left is under/ })).toBeInTheDocument()
+    await user.click(within(panel).getByRole('button', { name: 'Light' }))
     expect(document.documentElement.dataset.theme).toBe('light')
-    expect(screen.getByRole('button', { name: 'Dark theme' })).toBeInTheDocument()
+    expect(within(panel).getByRole('button', { name: 'Light' })).toHaveAttribute('aria-pressed', 'true')
+    expect(localStorage.getItem('hub-theme')).toBe('light')
+  })
+
+  it('closes the Settings panel with Escape or a click beside it', async () => {
+    serve()
+    const user = userEvent.setup()
+    render(<App />)
+    const open = screen.getByRole('button', { name: 'Settings' })
+    await user.click(open)
+    fireEvent(screen.getByRole('dialog', { name: 'Settings' }), new Event('cancel', { cancelable: true }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(open).toHaveFocus()
+    await user.click(open)
+    await user.click(screen.getByRole('dialog', { name: 'Settings' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('starts in the saved theme', () => {
+    localStorage.setItem('hub-theme', 'light')
+    serve()
+    render(<App />)
+    fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
+    expect(screen.getByRole('button', { name: 'Light' })).toHaveAttribute('aria-pressed', 'true')
   })
 
   it('says when the server does not answer', async () => {
@@ -310,6 +342,8 @@ describe('App header', () => {
     const user = userEvent.setup()
     const first = render(<App />)
     const box = () => screen.getByRole('spinbutton', { name: /Warn when usage left is under/ })
+    const settings = () => user.click(screen.getByRole('button', { name: 'Settings' }))
+    await settings()
     expect(box()).toHaveValue(20)
     const bars = () => [...document.querySelectorAll<HTMLElement>('.track i')].map((i) => i.style.background)
     await screen.findByText('Aurora')
@@ -319,6 +353,7 @@ describe('App header', () => {
     expect(bars()).toContain('var(--warn)')
     first.unmount()
     render(<App />)
+    await settings()
     expect(box()).toHaveValue(100)
   })
 })

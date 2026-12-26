@@ -16,7 +16,7 @@
   grid-template-columns: 300px minmax(0, 1fr);
   gap: 16px;
   align-items: start;
-  height: calc(100vh - var(--head, 70px) - 48px);
+  height: calc(100vh - var(--head) - 48px);
   min-height: 480px;
 }
 .bl-side {

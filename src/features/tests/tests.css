@@ -3,7 +3,7 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
-  height: calc(100vh - var(--head, 70px) - 48px);
+  height: calc(100vh - var(--head) - 48px);
   min-height: 480px;
 }
 .tests-tab[hidden] {
@@ -70,7 +70,7 @@ button.tests-row:hover,
 .tests-notice {
   position: fixed;
   z-index: 15;
-  top: calc(var(--head, 70px) + 12px);
+  top: calc(var(--head) + 12px);
   right: 16px;
   max-width: min(520px, calc(100vw - 32px));
   flex-wrap: nowrap;

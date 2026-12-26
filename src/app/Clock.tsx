@@ -6,9 +6,11 @@ import { useNow } from '../hooks/useNow'
  */
 export function Clock({ onClick }: { onClick: () => void }) {
   const now = useNow(1000)
+  const time = new Date(now).toTimeString().slice(0, 8)
   return (
     <button type="button" className="clock mono" title="Your sky" aria-label="Open your sky" onClick={onClick}>
-      {new Date(now).toTimeString().slice(0, 8)}
+      {time.slice(0, 5)}
+      <span className="clock-seconds">{time.slice(5)}</span>
     </button>
   )
 }

@@ -1,13 +1,11 @@
-import type { RefObject } from 'react'
 import { Tesseract } from '../features/3d/Tesseract'
-import { WarnUnderField } from '../features/accounts/WarnUnderField'
 import { CheckStatus } from '../features/check/CheckStatus'
-import { otherTheme, THEMES, type ThemeName } from '../features/theme/themes'
+import type { ThemeName } from '../features/theme/themes'
 import { Clock } from './Clock'
+import { Settings } from './Settings'
 import { TabBar } from './TabBar'
 
 export interface HeaderProps {
-  headRef: RefObject<HTMLElement | null>
   /** The server did not answer the last state poll. */
   offline: boolean
   theme: ThemeName
@@ -17,27 +15,18 @@ export interface HeaderProps {
   onSky: () => void
 }
 
-export function Header({ headRef, offline, theme, onTheme, warnUnder, onWarnUnder, onSky }: HeaderProps) {
-  const next = otherTheme(theme)
+export function Header({ offline, theme, onTheme, warnUnder, onWarnUnder, onSky }: HeaderProps) {
   return (
-    <header className="top" ref={headRef}>
+    <header className="top">
       <div className="brand">
-        <Tesseract />
+        <Tesseract size={28} />
         <span>{import.meta.env.VITE_TITLE}</span>
       </div>
-      <TabBar />
+      <TabBar
+        afterStats={<Settings theme={theme} onTheme={onTheme} warnUnder={warnUnder} onWarnUnder={onWarnUnder} />}
+      />
       <div className="top-right">
         <CheckStatus offline={offline} />
-        <WarnUnderField value={warnUnder} onChange={onWarnUnder} />
-        <button
-          type="button"
-          className="btn ghost small"
-          onClick={() => {
-            onTheme(next)
-          }}
-        >
-          {THEMES[next].label} theme
-        </button>
         <Clock onClick={onSky} />
       </div>
     </header>

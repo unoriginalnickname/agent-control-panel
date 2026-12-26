@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react'
 
 export interface SheetProps {
   /** The id of the heading that names it. */
@@ -6,6 +6,8 @@ export interface SheetProps {
   onClose: () => void
   /** The id of what takes the focus on closing when the thing that opened the sheet is gone. Fixed while it is open. */
   focusNear?: string
+  /** A look of its own: the class of the dimmed window and of the panel in it. */
+  look?: { back: string; panel: string; style?: CSSProperties }
   children: ReactNode
 }
 
@@ -13,7 +15,7 @@ export interface SheetProps {
  * A sheet over the page. It is the browser's own modal dialog: nothing behind it can be reached, not even a
  * plug-in's frame, Escape closes an open menu in it first, and the focus goes back to what had it. A press beside it closes it.
  */
-export function Sheet({ labelledBy, onClose, focusNear, children }: SheetProps) {
+export function Sheet({ labelledBy, onClose, focusNear, look, children }: SheetProps) {
   const dialog = useRef<HTMLDialogElement>(null)
   const box = useRef<HTMLDivElement>(null)
   const pressedBeside = useRef(false)
@@ -36,7 +38,7 @@ export function Sheet({ labelledBy, onClose, focusNear, children }: SheetProps) 
   return (
     // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- the keyboard's way is Escape (onCancel)
     <dialog
-      className="sheet-back"
+      className={look ? `sheet-back ${look.back}` : 'sheet-back'}
       aria-labelledby={labelledBy}
       ref={dialog}
       onCancel={(e) => {
@@ -55,7 +57,7 @@ export function Sheet({ labelledBy, onClose, focusNear, children }: SheetProps) 
         if (pressedBeside.current && e.target === e.currentTarget) onClose()
       }}
     >
-      <div className="sheet" tabIndex={-1} ref={box}>
+      <div className={look ? `sheet ${look.panel}` : 'sheet'} tabIndex={-1} ref={box} style={look?.style}>
         {children}
       </div>
     </dialog>

@@ -121,3 +121,12 @@ h2.big {
   --a3: #f772cc;
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
+/* read aloud, never seen: the words behind a lone dot */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

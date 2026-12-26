@@ -11,7 +11,7 @@
   position: fixed;
   left: -20000px;
   top: 0;
-  width: calc(100vw - 48px);
+  width: calc(100vw - 16px);
   visibility: hidden;
 }
 .term {
@@ -21,7 +21,7 @@
   overflow: hidden;
   border: 1px solid var(--line);
   background: #070a0e;
-  height: calc(100vh - var(--head, 70px) - 48px);
+  height: calc(100vh - var(--head) - 16px); /* main's 8px above and below */
   min-height: 460px;
 }
 .term.lit {
@@ -29,13 +29,6 @@
   box-shadow:
     0 0 0 1px color-mix(in srgb, var(--acc) 10%, transparent),
     0 18px 60px -30px var(--acc);
-}
-@media (max-width: 960px) {
-  .term {
-    position: relative;
-    top: auto;
-    height: 75vh;
-  }
 }
 /* the terminal: a frame lit in the open tab's account colour */
 .term {

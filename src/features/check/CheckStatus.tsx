@@ -15,8 +15,8 @@ function details({ at, every, pages, frames, renderer }: CheckAnswer): string {
 }
 
 /**
- * The header's status of the server's always-on check: quiet with the time of the last check while all is well, red with
- * the reason when something is wrong, when the check does not run, or when the server does not answer. It polls and
+ * The header's status of the server's always-on check: a quiet dot while all is well (the time of the last check on
+ * hover), red with the reason when something is wrong, when the check does not run, or when the server does not answer. It polls and
  * re-renders by itself, so the header does not.
  */
 export function CheckStatus({ offline }: { offline: boolean }) {
@@ -30,16 +30,18 @@ export function CheckStatus({ offline }: { offline: boolean }) {
   const title = answer ? details(answer) : undefined
   if (wrong.length) {
     return (
-      <span className="check tag alarm" role="alert" title={title}>
+      // the reasons lead the tooltip: a narrow row cuts them short
+      <span className="check tag alarm" role="alert" title={[wrong.join('; '), title].filter(Boolean).join('\n')}>
         <i className="dot alarm" />
-        <span>{wrong.join('; ')}</span>
+        <span className="check-why">{wrong.join('; ')}</span>
       </span>
     )
   }
+  const said = answer ? `check running ${timeOf(answer.at)}` : 'check: waiting for the server'
   return (
-    <span className="check tag" title={title}>
+    <span className="check tag" title={[said, title].filter(Boolean).join('\n')}>
       <i className={`dot ${answer ? 'ok' : 'mut'}`} />
-      <span>{answer ? `check running ${timeOf(answer.at)}` : 'check: waiting for the server'}</span>
+      <span className="sr-only">{said}</span>
     </span>
   )
 }
