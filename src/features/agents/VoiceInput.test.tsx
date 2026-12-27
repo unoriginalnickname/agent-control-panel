@@ -9,7 +9,9 @@ vi.mock('./captureSpeech', async (importOriginal) => {
   return { captureSpeech: vi.fn(real.captureSpeech) }
 })
 import { captureSpeech } from './captureSpeech'
-const view = (id = '1') => <VoiceInput key={id} id={id} session="abc" name="Agent" />
+const view = (id = '1', name = 'Agent', session = 'abc') => (
+  <VoiceInput key={id + ':' + session} id={id} session={session} name={name} />
+)
 const key = { code: 'Space', key: ' ' }
 function deferred<T>() {
   let resolve!: (v: T) => void
@@ -112,7 +114,25 @@ it.each(['Delete the branch', 'Merge it', 'Skicka filen', 'Ta bort den', 'Hur gÃ
     }
   },
 )
-it.each(['blur', 'switch', 'edit', 'hide'])('invalidates pending transcription on %s', async (reason) => {
+it.each(['recording', 'transcription'])('keeps speech across a title change during %s', async (phase) => {
+  const result = deferred<string>()
+  vi.mocked(captureSpeech).mockReturnValue(() => result.promise)
+  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true)
+  const { down, up, page } = setup()
+  down()
+  await act(() => vi.advanceTimersByTimeAsync(350))
+  if (phase === 'recording') page.rerender(view('1', 'Checking tests'))
+  up()
+  if (phase === 'transcription') page.rerender(view('1', 'Checking tests'))
+  const text = 'Ta bort den'
+  await act(async () => {
+    result.resolve(text)
+    await result.promise
+  })
+  expect(confirm).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('#1 Checking tests'))
+  expect(mocks.run).toHaveBeenCalledExactlyOnceWith('/api/voice-message', { id: '1', session: 'abc', text })
+})
+it.each(['blur', 'switch', 'session', 'edit', 'hide'])('invalidates pending transcription on %s', async (reason) => {
   const result = deferred<string>()
   vi.mocked(captureSpeech).mockReturnValue(() => result.promise)
   const { down, up, field, page } = setup()
@@ -121,6 +141,7 @@ it.each(['blur', 'switch', 'edit', 'hide'])('invalidates pending transcription o
   up()
   if (reason === 'blur') fireEvent.blur(window)
   if (reason === 'switch') page.rerender(view('2'))
+  if (reason === 'session') page.rerender(view('1', 'Agent', 'def'))
   if (reason === 'edit') fireEvent.input(field)
   if (reason === 'hide') fireEvent(document, new Event('visibilitychange'))
   await act(async () => {
@@ -176,6 +197,27 @@ it.each([false, true])('clears only an unchanged draft after acceptance (edited 
     await result.promise
   })
   expect(field.value).toBe(edited ? 'later edits' : '')
+})
+it('keeps a pending send and later edits across a title change', async () => {
+  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true)
+  const result = deferred<unknown>()
+  mocks.run.mockReturnValueOnce(result.promise)
+  const { field, page } = setup()
+  fireEvent.input(field, { target: { value: 'first instruction' } })
+  fireEvent.keyDown(field, { key: 'Enter' })
+  page.rerender(view('1', 'Final checks'))
+  fireEvent.input(field, { target: { value: 'later unsent draft' } })
+  confirm.mockReturnValue(false)
+  fireEvent.keyDown(field, { key: 'Enter' })
+  await act(async () => {
+    result.resolve({ ok: true, answer: { state: 'queued' } })
+    await result.promise
+  })
+  expect(field.value).toBe('later unsent draft')
+  expect(confirm).toHaveBeenCalledOnce()
+  fireEvent.keyDown(field, { key: 'Enter' })
+  expect(confirm).toHaveBeenLastCalledWith(expect.stringContaining('#1 Final checks'))
+  expect(mocks.run).toHaveBeenCalledOnce()
 })
 it('closes a late microphone and never sends after release during permission', async () => {
   const stream = deferred<unknown>()

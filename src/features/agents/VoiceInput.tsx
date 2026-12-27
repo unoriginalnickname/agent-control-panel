@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import { useChange } from '../../hooks/useChange'
 import { captureSpeech } from './captureSpeech'
 
@@ -13,6 +13,7 @@ export function VoiceInput({ id, session, name }: Props) {
   const [status, show] = useState('')
   const change = useChange('voice-send')
   const run = change.run
+  const confirmSend = useEffectEvent((text: string) => window.confirm('Send to #' + id + ' ' + name + '?\n\n' + text))
   useLayoutEffect(() => {
     if (!input.current) return
     const field = input.current
@@ -51,8 +52,7 @@ export function VoiceInput({ id, session, name }: Props) {
         const text = await read()
         if (ctrl.signal.aborted) return
         if (field.value.trim() || !routineSpeech(text)) {
-          if (!window.confirm('Send to #' + id + ' ' + name + '?\n\n' + text + '\n\nYour typed draft stays here.'))
-            return
+          if (!confirmSend(text + '\n\nYour typed draft stays here.')) return
         }
         if (ctrl !== current || document.activeElement !== field || document.hidden) return
         cancel()
@@ -78,7 +78,7 @@ export function VoiceInput({ id, session, name }: Props) {
         else lose()
         if (e.key === 'Enter' && !e.isComposing && !e.repeat && !sending && field.value.trim()) {
           const text = field.value.trim()
-          if (window.confirm('Send to #' + id + ' ' + name + '?\n\n' + text)) {
+          if (confirmSend(text)) {
             void send(text, edits)
           }
         }
@@ -135,7 +135,7 @@ export function VoiceInput({ id, session, name }: Props) {
       window.removeEventListener('blur', lose)
       document.removeEventListener('visibilitychange', lose)
     }
-  }, [id, session, name, run])
+  }, [id, session, run])
   return (
     <label className="voice-input">
       Talk to #{id}
