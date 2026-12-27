@@ -25,6 +25,10 @@ describe('accountView status', () => {
 })
 
 describe('accountView words', () => {
+  it('keeps the ended plan in the reason line without a second status', () => {
+    expect(accountView(slot({ state: 'lapsed' }), null, NOW).advice).toBe('Plan ended')
+  })
+
   it('takes the label as the name, else the id', () => {
     expect(accountView(slot(), null, NOW).name).toBe('Aurora')
     expect(accountView(slot({ label: '' }), null, NOW).name).toBe('a1')

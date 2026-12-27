@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useKey } from '../../hooks/useKey'
 import { useAccounts } from './AccountsContext'
 import { AccountRows, type AccountRowsProps } from './AccountRows'
@@ -9,6 +9,17 @@ export function AccountsButton(props: AccountRowsProps) {
   const empty = looks.filter((a) => a.hold?.kind === 'wait').length
   const [open, setOpen] = useState(false)
   const button = useRef<HTMLButtonElement>(null)
+  const control = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const outside = (event: PointerEvent) => {
+      if (event.target instanceof Node && !control.current?.contains(event.target)) setOpen(false)
+    }
+    document.addEventListener('pointerdown', outside, true)
+    return () => {
+      document.removeEventListener('pointerdown', outside, true)
+    }
+  }, [open])
   function close() {
     setOpen(false)
     button.current?.focus()
@@ -19,6 +30,7 @@ export function AccountsButton(props: AccountRowsProps) {
   const label = empty ? `Accounts, ${empty} empty` : 'Accounts'
   return (
     <div
+      ref={control}
       role="group"
       className="accounts-control"
       onBlur={(e) => {

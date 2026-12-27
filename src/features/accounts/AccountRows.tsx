@@ -6,7 +6,11 @@ import { ChangeStatus } from '../../components/ChangeStatus'
 import { useChange } from '../../hooks/useChange'
 import { AccountRow } from './AccountRow'
 import { useAccounts } from './AccountsContext'
+import { signalOf } from './accountSignal'
 import type { AccountLook } from './accountView'
+
+const rank = { ready: 0, low: 1, unknown: 2, login: 3, stopped: 3, wait: 4 }
+const room = (a: AccountLook) => Math.min(a.five ?? -1, a.week ?? -1)
 
 export interface AccountRowsProps {
   tabs?: readonly TermTab[] | undefined
@@ -15,10 +19,10 @@ export interface AccountRowsProps {
 
 /** The Accounts panel: one row per account, Refresh asks every account for its usage now. */
 export function AccountRows({ onNotice, tabs }: AccountRowsProps) {
-  const { looks, costs, reload, everyday } = useAccounts()
+  const { looks, costs, reload, everyday, warnUnder } = useAccounts()
   const running = new Map<string, number>()
   for (const tab of tabs ?? []) {
-    if (!tab.alive) continue
+    if (!tab.alive || (tab.state && !['running', 'waiting', 'limit'].includes(tab.state))) continue
     const id = tab.account || everyday.id
     running.set(id, (running.get(id) ?? 0) + 1)
   }
@@ -75,7 +79,12 @@ export function AccountRows({ onNotice, tabs }: AccountRowsProps) {
       <ChangeStatus change={{ ...usage, problem: null }} />
       <ChangeStatus change={{ ...loginTab, problem: null }} waiting="The log-in tab is still coming." />
       {looks
-        .toSorted((a, b) => Number(b.rec) - Number(a.rec))
+        .toSorted(
+          (a, b) =>
+            Number(b.rec) - Number(a.rec) ||
+            rank[signalOf(a, warnUnder).kind] - rank[signalOf(b, warnUnder).kind] ||
+            room(b) - room(a),
+        )
         .map((look) => (
           <AccountRow
             key={look.id}

@@ -69,6 +69,7 @@ function statusOf(s: AccountSlot, bad: boolean, rec: boolean): readonly [Tone, s
 function adviceOf(s: AccountSlot): [string | null, Tone] {
   if (s.read_only && s.login_state !== 'ok') return [null, 'mut']
   if (s.alarms?.length) return [s.alarms.join('; '), 'alarm']
+  if (s.state === 'lapsed') return ['Plan ended', 'alarm']
   if (s.burn_next) return [adviceText(s.burn_next), 'warn']
   if (s.advice) return [adviceText(s.advice), 'warn']
   if (s.last_chance) return [adviceText(s.last_chance), 'mut']

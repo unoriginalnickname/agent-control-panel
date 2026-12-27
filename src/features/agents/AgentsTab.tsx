@@ -132,7 +132,10 @@ export function AgentsTab({
           />
         )}
         {notice && <Toast notice={notice} onDismiss={dismiss} />}
-        <AccountsButton onNotice={onNotice} tabs={tree?.tabs} />
+        <AccountsButton
+          onNotice={onNotice}
+          tabs={terminal.agentIds ? tree?.tabs.filter((t) => terminal.agentIds?.includes(t.id)) : undefined}
+        />
       </section>
     </div>
   )

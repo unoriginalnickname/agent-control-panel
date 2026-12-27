@@ -35,7 +35,7 @@ export function AccountRow({ account, running, spend, spendNote, failed, opening
         <div className="sub numbers">{account.numbers}</div>
       </div>
       <div className="account-plan">
-        <div className={'status ' + account.tone}>{account.status}</div>
+        {account.rec && <div className="status ok">Recommended</div>}
         <div className="sub">{account.plan}</div>
         {spend && (
           <div className="sub" title={spendNote}>

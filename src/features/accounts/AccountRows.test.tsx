@@ -34,6 +34,31 @@ const row = (name: string) => {
 }
 
 describe('AccountRows', () => {
+  it('orders both programs by recommendation, state and the tighter window', () => {
+    const { container } = renderWithAccounts(
+      <AccountRows onNotice={vi.fn()} />,
+      accounts({
+        looks: [
+          look({ id: 'empty', name: 'Empty slot', hold: { kind: 'wait', word: 'Empty' } }),
+          ...looks,
+          look({ id: 'low', name: 'Low slot', five: 4 }),
+          look({ id: 'unknown', name: 'Unknown', week: null }),
+          look({ id: 'best', name: 'Best', rec: true, five: 30 }),
+          look({ id: 'other', name: 'Other', program: 'codex', five: 70, week: 90 }),
+        ],
+      }),
+    )
+    expect(Array.from(container.querySelectorAll('.nm b'), (el) => el.textContent)).toEqual([
+      'Best',
+      'Other',
+      'Aurora',
+      'Low slot',
+      'Unknown',
+      'Borealis',
+      'Empty slot',
+    ])
+  })
+
   it('puts the recommendation first and shows the program, age, status and both resets', () => {
     const more = [
       look({
@@ -51,6 +76,7 @@ describe('AccountRows', () => {
       <AccountRows onNotice={vi.fn()} />,
       accounts({ looks: [...looks.map((a) => ({ ...a, rec: false })), ...more] }),
     )
+    expect(row('Comet').getByText('Recommended')).toBeVisible()
     expect(container.querySelector('.arow')).toHaveTextContent('Comet')
     for (const text of ['Codex', 'Ready', 'resets 12:34', 'resets Mon 15:00'])
       expect(row('Comet').getByText(text)).toBeVisible()
@@ -67,7 +93,7 @@ describe('AccountRows', () => {
   it('shows each account with its state, spend, usage and advice', () => {
     setup()
     const a = row('Aurora')
-    expect(a.getByText('Active')).toHaveClass('status', 'accent')
+    expect(a.queryByText('Active')).toBeNull()
     expect(a.getByText('Spent today $1.50, 7 days $120')).toBeInTheDocument()
     expect(a.getByText('80%')).toBeInTheDocument()
     expect(a.getByText('Use it up before Friday')).toHaveClass('advice', 'warn')

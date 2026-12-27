@@ -20,7 +20,7 @@ const terminal: Plugin = {
 }
 
 function setup(over: Partial<AgentsTabProps> = {}) {
-  const server = fakeServer({})
+  const server = fakeServer({ 'GET /api/tab-cards': { tabs: {}, agents: ['1', '2', '3'] } })
   const props: AgentsTabProps = {
     shown: true,
     launchOptions: null,
@@ -99,15 +99,34 @@ describe('AgentsTab with the terminal plug-in', () => {
   })
 })
 
+it('dismisses Accounts on a press on a non-focusable header outside the veil', async () => {
+  const { user } = setup()
+  const button = screen.getByRole('button', { name: 'Accounts' })
+  await user.click(button)
+  const header = document.body.appendChild(document.createElement('header'))
+  fireEvent.pointerDown(header)
+  header.remove()
+  expect(button).toHaveAttribute('aria-expanded', 'false')
+})
+
 it('toggles Accounts at the list foot, also folded, and restores focus on Escape', async () => {
   const { say, user, server } = setup()
   say('ready')
-  say('tabs', { active: '1', tabs: [tab('1', { account: 'a1' }), tab('2', { account: 'a1', alive: false })], subs: [] })
+  say('tabs', {
+    active: '1',
+    tabs: [
+      tab('1', { account: 'a1' }),
+      tab('2', { account: 'a1', alive: false }),
+      tab('3', { state: 'finished' }),
+      tab('4', { name: 'shell', state: 'running' }),
+    ],
+    subs: [],
+  })
   server.fetch.mockClear()
   const button = screen.getByRole('button', { name: 'Accounts' })
   expect(screen.queryByRole('region', { name: 'Accounts' })).toBeNull()
   await user.click(button)
-  expect(screen.getByText('1 running')).toBeVisible()
+  expect(await screen.findByText('1 running')).toBeVisible()
   await user.click(button)
   expect(button).toHaveAttribute('aria-expanded', 'false')
   await user.click(screen.getByRole('button', { name: /Fold the agent/ }))

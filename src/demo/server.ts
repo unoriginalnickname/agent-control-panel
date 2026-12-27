@@ -168,7 +168,7 @@ export class DemoServer {
       case 'GET /api/state':
         return ok(this.state())
       case 'GET /api/tab-cards':
-        return ok({ tabs: this.tabCards() })
+        return ok({ tabs: this.tabCards(), agents: this.terminal.tabs.map((t) => t.id) })
       case 'GET /api/plugins':
         return ok(this.plugins())
       case 'GET /api/launch': {
