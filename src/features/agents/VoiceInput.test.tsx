@@ -129,6 +129,54 @@ it.each(['blur', 'switch', 'edit', 'hide'])('invalidates pending transcription o
   })
   expect(mocks.run).not.toHaveBeenCalled()
 })
+it('taps Space during transcription and discards the delayed result', async () => {
+  const result = deferred<string>()
+  vi.mocked(captureSpeech).mockReturnValue(() => result.promise)
+  const { field, down, up } = setup()
+  down()
+  await act(() => vi.advanceTimersByTimeAsync(350))
+  up()
+  expect(screen.getByRole('status')).toHaveTextContent('Transcribing')
+  down()
+  fireEvent.keyDown(field, { ...key, repeat: true })
+  up()
+  up()
+  await act(async () => {
+    result.resolve('Hur går det?')
+    await result.promise
+  })
+  expect(field.value).toBe(' ')
+  expect(mocks.run).not.toHaveBeenCalled()
+  expect(captureSpeech).toHaveBeenCalledOnce()
+})
+it('keeps the original typed draft when the agent refuses delivery', async () => {
+  vi.spyOn(window, 'confirm').mockReturnValue(true)
+  mocks.run.mockResolvedValueOnce({ ok: false, problem: 'Agent unavailable or changed' })
+  const { field } = setup()
+  field.value = ' my draft '
+  await act(async () => {
+    fireEvent.keyDown(field, { key: 'Enter' })
+    await Promise.resolve()
+  })
+  expect(screen.getByRole('status')).toHaveTextContent('Agent unavailable or changed')
+  expect(field.value).toBe(' my draft ')
+})
+it.each([false, true])('clears only an unchanged draft after acceptance (edited %s)', async (edited) => {
+  vi.spyOn(window, 'confirm').mockReturnValue(true)
+  const result = deferred<unknown>()
+  mocks.run.mockReturnValueOnce(result.promise)
+  const { field } = setup()
+  field.value = ' my draft '
+  fireEvent.keyDown(field, { key: 'Enter' })
+  expect(mocks.run).toHaveBeenCalledExactlyOnceWith('/api/voice-message', { id: '1', session: 'abc', text: 'my draft' })
+  expect(field.value).toBe(' my draft ')
+  if (edited) fireEvent.input(field, { target: { value: 'later edits' } })
+  await act(async () => {
+    result.resolve({ ok: true, answer: { state: 'queued' } })
+    await result.promise
+  })
+  expect(field.value).toBe(edited ? 'later edits' : '')
+})
 it('closes a late microphone and never sends after release during permission', async () => {
   const stream = deferred<unknown>()
   const stop = vi.fn()

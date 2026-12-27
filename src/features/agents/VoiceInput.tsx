@@ -21,6 +21,7 @@ export function VoiceInput({ id, session, name }: Props) {
     let finish: (() => Promise<string>) | undefined
     let sending = false
     let released = false
+    let edits = 0
     const cancel = (reason = 'Cancelled') => {
       if (!current) return
       clearTimeout(timer)
@@ -32,11 +33,16 @@ export function VoiceInput({ id, session, name }: Props) {
     const lose = () => {
       cancel()
     }
-    async function send(text: string) {
+    const edit = () => {
+      edits++
+      cancel()
+    }
+    async function send(text: string, draftRevision?: number) {
       sending = true
       show('Sending…')
       const result = await run<{ state: string }>('/api/voice-message', { id, session, text })
       sending = false
+      if (result?.ok && draftRevision === edits) field.value = ''
       show(result?.ok ? (result.answer.state === 'sent' ? 'Sent' : 'Queued') : (result?.problem ?? 'Busy'))
     }
     async function release(ctrl: AbortController, read: () => Promise<string>) {
@@ -73,15 +79,15 @@ export function VoiceInput({ id, session, name }: Props) {
         if (e.key === 'Enter' && !e.isComposing && !e.repeat && !sending && field.value.trim()) {
           const text = field.value.trim()
           if (window.confirm('Send to #' + id + ' ' + name + '?\n\n' + text)) {
-            field.value = ''
-            void send(text)
+            void send(text, edits)
           }
         }
         return
       }
       e.preventDefault()
       e.stopPropagation()
-      if (e.repeat || current) return
+      if (e.repeat || (current && !released)) return
+      cancel('')
       released = false
       const ctrl = (current = new AbortController())
       timer = window.setTimeout(() => {
@@ -117,7 +123,7 @@ export function VoiceInput({ id, session, name }: Props) {
     field.addEventListener('keydown', down)
     field.addEventListener('keyup', up)
     field.addEventListener('blur', lose)
-    field.addEventListener('input', lose)
+    field.addEventListener('input', edit)
     window.addEventListener('blur', lose)
     document.addEventListener('visibilitychange', lose)
     return () => {
@@ -125,7 +131,7 @@ export function VoiceInput({ id, session, name }: Props) {
       field.removeEventListener('keydown', down)
       field.removeEventListener('keyup', up)
       field.removeEventListener('blur', lose)
-      field.removeEventListener('input', lose)
+      field.removeEventListener('input', edit)
       window.removeEventListener('blur', lose)
       document.removeEventListener('visibilitychange', lose)
     }
