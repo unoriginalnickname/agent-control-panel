@@ -10,7 +10,6 @@ export function slot(over: Partial<AccountSlot> = {}): AccountSlot {
     label: 'Aurora',
     tag: 'AU',
     colour: '#a885f5',
-    email: 'aurora@example.com',
     login_state: 'ok',
     state: 'active',
     seen: new Date(NOW - 60_000).toISOString(),
@@ -24,7 +23,6 @@ export function look(over: Partial<AccountLook> = {}): AccountLook {
   return {
     id: 'a1',
     name: 'Aurora',
-    email: 'aurora@example.com',
     tone: 'accent',
     status: 'Active',
     rec: false,

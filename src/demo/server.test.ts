@@ -66,9 +66,9 @@ describe('routes', () => {
 })
 
 describe('state', () => {
-  it('lists the three accounts and recommends one of them', () => {
+  it('lists both programs and recommends one of them', () => {
     const state = get(make(), '/api/state') as HubState
-    expect(state.accounts?.slots.map((a) => a.id)).toEqual(ACCOUNTS.map((a) => a.id))
+    expect(state.accounts?.slots.map((a) => a.id)).toEqual(['polar', 'dawn', ...ACCOUNTS.map((a) => a.id)])
     expect(state.recommended?.id).toBe(RECOMMENDED)
   })
 

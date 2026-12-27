@@ -14,7 +14,6 @@ export const EVERYDAY_HEX = '#9fdcff'
 export interface AccountView {
   id: string
   name: string
-  email?: string | undefined
   tone: Tone
   status: string
   /** Whether this is the recommended account. */
@@ -93,6 +92,7 @@ function numbersText(s: AccountSlot, bad: boolean, now: number): string {
   if (s.read_only && bad) return s.login_state
   if (s.login_state === 'REFUSED') return 'No numbers: Claude Code refuses this account'
   if (bad) return 'No numbers: fix the login first'
+  if (s.five?.left == null && s.week?.left == null) return 'No numbers yet'
   if (s.seen) return `Updated ${ago(s.seen, now)}${s.stale ? ' (stale)' : ''}`
   return 'No numbers yet'
 }
@@ -111,21 +111,20 @@ export function accountView(s: AccountSlot, recId: string | null | undefined, no
   return {
     id: s.id,
     name: s.label || s.id,
-    email: s.email,
     tone,
     status,
     rec,
     bad: bad && !s.checking,
-    five: s.five?.left ?? null,
-    week: s.week?.left ?? null,
+    five: bad ? null : (s.five?.left ?? null),
+    week: bad ? null : (s.week?.left ?? null),
     hold: holdOf(s, now),
     program: s.program === 'codex' ? 'codex' : 'claude',
     readOnly: Boolean(s.read_only),
     canStart: !s.read_only && !bad && s.state !== 'lapsed',
     plan: planText(s),
     numbers: numbersText(s, bad, now),
-    fiveSub: windowSub(s.five, now),
-    weekSub: windowSub(s.week, now),
+    fiveSub: windowSub(bad ? null : s.five, now),
+    weekSub: windowSub(bad ? null : s.week, now),
     advice,
     adviceTone,
   }

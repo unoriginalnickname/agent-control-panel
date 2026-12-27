@@ -38,7 +38,6 @@ export interface AccountSlot {
   tag?: string
   /** The account's own colour (`#rrggbb`) from accounts.json. */
   colour?: string
-  email?: string
   plan_ends?: string | null
   plan_days_left?: number | null
   login_state: LoginState
@@ -194,7 +193,6 @@ export interface LoginResult {
   tab: string
   name: string
   account: string
-  email?: string
 }
 
 export interface PickFolderResult {

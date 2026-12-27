@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import type { TermTab } from '../plugins/messages'
 import type { Notice } from '../../lib/notice'
 import type { LoginResult, RefreshUsageResult } from '../../api/types'
 import { ChangeStatus } from '../../components/ChangeStatus'
@@ -8,12 +9,19 @@ import { useAccounts } from './AccountsContext'
 import type { AccountLook } from './accountView'
 
 export interface AccountRowsProps {
+  tabs?: readonly TermTab[] | undefined
   onNotice: (n: Notice) => void
 }
 
 /** The Accounts panel: one row per account, Refresh asks every account for its usage now. */
-export function AccountRows({ onNotice }: AccountRowsProps) {
-  const { looks, costs, reload } = useAccounts()
+export function AccountRows({ onNotice, tabs }: AccountRowsProps) {
+  const { looks, costs, reload, everyday } = useAccounts()
+  const running = new Map<string, number>()
+  for (const tab of tabs ?? []) {
+    if (!tab.alive) continue
+    const id = tab.account || everyday.id
+    running.set(id, (running.get(id) ?? 0) + 1)
+  }
   const usage = useChange('usage')
   const loginTab = useChange('log in')
   const [reading, setReading] = useState(false)
@@ -43,7 +51,7 @@ export function AccountRows({ onNotice }: AccountRowsProps) {
     const r = await loginTab.run<LoginResult>('/api/login', { account: account.id })
     if (r?.ok) {
       onNotice({
-        text: `Opened a log-in tab for ${account.name} in the terminal: type /login there and sign in as ${account.email ?? ''}.`,
+        text: `Opened a log-in tab for ${account.name} in the terminal: type /login there and sign in.`,
         tab: true,
       })
     } else if (r) onNotice({ error: true, text: r.problem })
@@ -66,17 +74,20 @@ export function AccountRows({ onNotice }: AccountRowsProps) {
       {/* a problem is told by the message over the terminal */}
       <ChangeStatus change={{ ...usage, problem: null }} />
       <ChangeStatus change={{ ...loginTab, problem: null }} waiting="The log-in tab is still coming." />
-      {looks.map((look) => (
-        <AccountRow
-          key={look.id}
-          account={look}
-          spend={costs?.accounts?.[look.id]}
-          spendNote={costs?.note}
-          failed={failed[look.id]}
-          opening={opening}
-          onLogin={() => void login(look)}
-        />
-      ))}
+      {looks
+        .toSorted((a, b) => Number(b.rec) - Number(a.rec))
+        .map((look) => (
+          <AccountRow
+            key={look.id}
+            account={look}
+            running={tabs ? (running.get(look.id) ?? 0) : undefined}
+            spend={costs?.accounts?.[look.id]}
+            spendNote={costs?.note}
+            failed={failed[look.id]}
+            opening={opening}
+            onLogin={() => void login(look)}
+          />
+        ))}
       {!looks.length && <div className="row sub">Reading the accounts…</div>}
     </section>
   )

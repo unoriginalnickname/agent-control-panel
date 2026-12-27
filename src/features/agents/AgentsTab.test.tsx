@@ -99,14 +99,27 @@ describe('AgentsTab with the terminal plug-in', () => {
   })
 })
 
-describe('the row below the terminal', () => {
-  const headings = () => screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)
-
-  it('has the accounts, and asks the server for nothing', () => {
-    const { server } = setup()
-    expect(headings()).toEqual(['Accounts'])
-    expect(server.fetch).not.toHaveBeenCalled()
-  })
+it('toggles Accounts at the list foot, also folded, and restores focus on Escape', async () => {
+  const { say, user, server } = setup()
+  say('ready')
+  say('tabs', { active: '1', tabs: [tab('1', { account: 'a1' }), tab('2', { account: 'a1', alive: false })], subs: [] })
+  server.fetch.mockClear()
+  const button = screen.getByRole('button', { name: 'Accounts' })
+  expect(screen.queryByRole('region', { name: 'Accounts' })).toBeNull()
+  await user.click(button)
+  expect(screen.getByText('1 running')).toBeVisible()
+  await user.click(button)
+  expect(button).toHaveAttribute('aria-expanded', 'false')
+  await user.click(screen.getByRole('button', { name: /Fold the agent/ }))
+  button.focus()
+  await user.keyboard('{Enter}')
+  expect(screen.getByRole('region', { name: 'Accounts' })).toBeVisible()
+  await user.keyboard('{Escape}')
+  expect(button).toHaveFocus()
+  await user.keyboard(' ')
+  await user.click(screen.getByLabelText('Dismiss accounts'))
+  expect(button).toHaveAttribute('aria-expanded', 'false')
+  expect(server.fetch).not.toHaveBeenCalled()
 })
 
 it('a drop carries the tab id, else the row being dragged counts', () => {

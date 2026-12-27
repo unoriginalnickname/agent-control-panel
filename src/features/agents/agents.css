@@ -1,5 +1,5 @@
-/* The Agents tab: the terminal workspace and what sits below it. */
-/* the Agents tab: the terminal workspace pinned to the window height, the accounts below it */
+/* The Agents tab: the terminal workspace. */
+/* the Agents tab: the terminal workspace pinned to the window height */
 .agents-tab {
   display: flex;
   flex-direction: column;

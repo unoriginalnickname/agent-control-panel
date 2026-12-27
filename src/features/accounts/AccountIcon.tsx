@@ -73,16 +73,17 @@ function Rails({ signal, hex }: { signal: Signal; hex: string }) {
   )
 }
 
-/** Under a big icon: the word (Ready, Low, Back 17:10, ...), with the logo when the icon itself does not show it. */
+/** In the overview: the word (Ready, Low, Empty, ...), with the logo when the icon itself does not show it. */
 export function AccountCaption({ account, size }: { account: AccountLook; size: number }) {
   const { warnUnder, iconTheme } = useAccounts()
   const signal = signalOf(account, warnUnder)
+  const words: Partial<Record<Signal['kind'], string>> = { login: 'Signed out', wait: 'Empty', unknown: 'Not known' }
   return (
     <>
       {iconTheme === 'eclipse' && <Rails signal={signal} hex={account.hex} />}
       <span className={`acc-word ${signal.kind}`}>
         {!logoInIcon(iconTheme, signal, size) && <Logo program={account.program} />}
-        {signal.word}
+        {words[signal.kind] ?? signal.word}
       </span>
     </>
   )

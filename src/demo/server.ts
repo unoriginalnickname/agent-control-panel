@@ -356,7 +356,6 @@ export class DemoServer {
       tab,
       name: `log in ${a.label}`,
       account: a.id,
-      email: `${a.id}@example.com`,
     } satisfies LoginResult)
   }
 

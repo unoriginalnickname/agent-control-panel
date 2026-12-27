@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Notice } from '../../lib/notice'
 import type { LaunchOptions, Plugin } from '../../api/types'
 import { framedPage } from '../../lib/watch'
-import { AccountRows } from '../accounts/AccountRows'
+import { AccountsButton } from '../accounts/AccountsButton'
 import { useAccounts } from '../accounts/AccountsContext'
 import { NewAgentDialog } from './NewAgentDialog'
 import { TerminalDropZone, type Box } from './TerminalDropZone'
@@ -27,7 +27,7 @@ export interface AgentsTabProps {
 
 /**
  * The Agents tab: the workspace fills the width (the agent list beside the terminal plug-in; the list's + opens New
- * agent over it). Below it, one row per account with every detail and Log in.
+ * agent over it). Accounts opens over the workspace.
  */
 export function AgentsTab({
   shown,
@@ -47,7 +47,7 @@ export function AgentsTab({
   const page = plugin?.running && plugin.page ? framedPage(plugin.page) : null
   const tree = page ? terminal.tree : null
 
-  // opening the tab shows the workspace (it is at the top; the accounts are below it)
+  // opening the tab shows the workspace
   useEffect(() => {
     if (shown) window.scrollTo({ top: 0 })
   }, [shown])
@@ -132,8 +132,8 @@ export function AgentsTab({
           />
         )}
         {notice && <Toast notice={notice} onDismiss={dismiss} />}
+        <AccountsButton onNotice={onNotice} tabs={tree?.tabs} />
       </section>
-      <AccountRows onNotice={onNotice} />
     </div>
   )
 }

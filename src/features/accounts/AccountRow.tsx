@@ -5,6 +5,7 @@ import type { AccountLook } from './accountView'
 import { UsageBar } from './UsageBar'
 
 export interface AccountRowProps {
+  running: number | undefined
   account: AccountLook
   spend: AccountSpend | undefined
   spendNote: string | undefined
@@ -16,25 +17,32 @@ export interface AccountRowProps {
 }
 
 /** One account with every detail: icon, state, plan, spend, both usage windows, Log in and the advice line. */
-export function AccountRow({ account, spend, spendNote, failed, opening, onLogin }: AccountRowProps) {
+export function AccountRow({ account, running, spend, spendNote, failed, opening, onLogin }: AccountRowProps) {
   return (
     <div className="arow" style={{ '--acc': account.hex }}>
       <div className="acc-face">
-        <AccountIcon account={account} size={60} titled />
-        <AccountCaption account={account} size={60} />
+        <AccountIcon account={account} size={38} titled />
       </div>
       <div className="who">
         <div className="nm">
           <b style={{ color: account.hex }}>{account.name}</b>
-          <span className={'status ' + account.tone}>{account.status}</span>
+          <AccountCaption account={account} size={38} />
         </div>
+        <div className="sub">
+          <span>{account.program === 'codex' ? 'Codex' : 'Claude'}</span> ·{' '}
+          <span>{running == null ? 'Count unknown' : `${running} running`}</span>
+        </div>
+        <div className="sub numbers">{account.numbers}</div>
+      </div>
+      <div className="account-plan">
+        <div className={'status ' + account.tone}>{account.status}</div>
         <div className="sub">{account.plan}</div>
         {spend && (
           <div className="sub" title={spendNote}>
             Spent today {money(spend.usd_today)}, 7 days {money(spend.usd_week)}
           </div>
         )}
-        <div className={'sub numbers' + (account.bad ? ' alarm' : '')}>{account.numbers}</div>
+
         {failed && <div className="sub alarm">Refresh got no numbers: {failed}</div>}
       </div>
       <UsageBar

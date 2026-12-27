@@ -52,6 +52,12 @@ describe('accountView words', () => {
   it('words where the numbers come from', () => {
     expect(accountView(slot(), null, NOW).numbers).toBe('Updated just now')
     expect(accountView(slot({ stale: true }), null, NOW).numbers).toBe('Updated just now (stale)')
+    expect(accountView(slot({ five: null, week: null }), null, NOW)).toMatchObject({
+      numbers: 'No numbers yet',
+      five: null,
+      week: null,
+    })
+    expect(accountView(slot({ login_state: 'WRONG LOGIN' }), null, NOW)).toMatchObject({ five: null, week: null })
     expect(accountView(slot({ seen: null }), null, NOW).numbers).toBe('No numbers yet')
     expect(accountView(slot({ login_state: 'expired' }), null, NOW).numbers).toBe('No numbers: fix the login first')
     expect(accountView(slot({ login_state: 'REFUSED' }), null, NOW).numbers).toBe(

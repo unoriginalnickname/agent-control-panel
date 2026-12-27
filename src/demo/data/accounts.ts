@@ -20,8 +20,35 @@ export function accountSlots(now: number): AccountSlot[] {
   const plan = (days: number) => ({ plan_ends: dayOf(now + days * DAY), plan_days_left: days })
   return [
     {
+      id: 'polar',
+      label: 'Polar',
+      tag: 'P4',
+      colour: '#87baff',
+      program: 'codex',
+      read_only: true,
+      plan_label: 'ChatGPT Plus',
+      login_state: 'ok',
+      seen: isoAt(now, -6),
+      five: { left: 12, resets_at: isoAt(now, 72) },
+      week: { left: 47, resets_at: isoAt(now, 3800) },
+    },
+    {
+      id: 'dawn',
+      label: 'Dawn',
+      tag: 'D5',
+      colour: '#ffbf88',
+      program: 'codex',
+      read_only: true,
+      plan_label: 'ChatGPT Pro',
+      login_state: 'ok',
+      grey: true,
+      next_chance: isoAt(now, 30),
+      seen: isoAt(now, -8),
+      five: { left: 0, resets_at: isoAt(now, 30) },
+      week: { left: 35, resets_at: isoAt(now, 2400) },
+    },
+    {
       ...nova,
-      email: 'nova@example.com',
       ...plan(19),
       login_state: 'ok',
       state: 'active',
@@ -31,7 +58,6 @@ export function accountSlots(now: number): AccountSlot[] {
     },
     {
       ...tide,
-      email: 'tide@example.com',
       ...plan(26),
       login_state: 'ok',
       state: 'fresh',
@@ -42,7 +68,6 @@ export function accountSlots(now: number): AccountSlot[] {
     },
     {
       ...ember,
-      email: 'ember@example.com',
       ...plan(3),
       login_state: 'ok',
       state: 'ending',

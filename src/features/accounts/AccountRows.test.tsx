@@ -8,7 +8,15 @@ import { AccountRows } from './AccountRows'
 
 const looks = [
   look({ advice: 'Use it up before Friday', adviceTone: 'warn' }),
-  look({ id: 'a2', name: 'Borealis', email: 'bo@example.com', bad: true, status: 'expired', five: 4, week: null }),
+  look({
+    id: 'a2',
+    name: 'Borealis',
+    hold: { kind: 'login', word: 'Log in' },
+    bad: true,
+    status: 'expired',
+    five: 4,
+    week: null,
+  }),
 ]
 const costs = { note: 'API-equivalent', accounts: { a1: { usd_today: 1.5, usd_week: 120, usd_all: 900 } } }
 
@@ -26,6 +34,36 @@ const row = (name: string) => {
 }
 
 describe('AccountRows', () => {
+  it('puts the recommendation first and shows the program, age, status and both resets', () => {
+    const more = [
+      look({
+        id: 'c',
+        program: 'codex',
+        name: 'Comet',
+        rec: true,
+        fiveSub: 'resets 12:34',
+        weekSub: 'resets Mon 15:00',
+      }),
+      look({ id: 'd', name: 'Dust', rec: false, five: null, week: null, numbers: 'No numbers yet' }),
+      look({ id: 'e', name: 'East', rec: false, five: 3, numbers: 'Updated 9 hours ago (stale)' }),
+    ]
+    const { container } = renderWithAccounts(
+      <AccountRows onNotice={vi.fn()} />,
+      accounts({ looks: [...looks.map((a) => ({ ...a, rec: false })), ...more] }),
+    )
+    expect(container.querySelector('.arow')).toHaveTextContent('Comet')
+    for (const text of ['Codex', 'Ready', 'resets 12:34', 'resets Mon 15:00'])
+      expect(row('Comet').getByText(text)).toBeVisible()
+    expect(row('Dust').getByText('Not known')).toBeVisible()
+    expect(row('Dust').getByText('No numbers yet')).toBeVisible()
+    expect(row('Dust').getAllByText('--')).toHaveLength(2)
+    expect(row('Dust').queryByText('100%')).toBeNull()
+    expect(row('East').getByText(/stale/)).toBeVisible()
+    expect(row('East').getByText('Low')).toBeVisible()
+    expect(row('Borealis').getByText('Signed out')).toBeVisible()
+    expect(row('Aurora').getByText('Claude')).toBeVisible()
+  })
+
   it('shows each account with its state, spend, usage and advice', () => {
     setup()
     const a = row('Aurora')
@@ -55,7 +93,7 @@ describe('AccountRows', () => {
     await user.click(row('Borealis').getByRole('button', { name: 'Log in' }))
     await waitFor(() => {
       expect(onNotice).toHaveBeenCalledWith({
-        text: 'Opened a log-in tab for Borealis in the terminal: type /login there and sign in as bo@example.com.',
+        text: 'Opened a log-in tab for Borealis in the terminal: type /login there and sign in.',
         tab: true,
       })
     })
