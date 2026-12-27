@@ -45,14 +45,18 @@ export function AccountRow({ account, running, spend, spendNote, failed, opening
 
         {failed && <div className="sub alarm">Refresh got no numbers: {failed}</div>}
       </div>
-      <UsageBar
-        className="five"
-        label="5 hours left"
-        value={account.five}
-        sub={account.fiveSub}
-        color="var(--accent)"
-      />
-      <UsageBar className="week" label="Week left" value={account.week} sub={account.weekSub} color="var(--ok)" />
+      {account.five !== 'none' && (
+        <UsageBar
+          className="five"
+          label="5 hours left"
+          value={account.five}
+          sub={account.fiveSub}
+          color="var(--accent)"
+        />
+      )}
+      {account.week !== 'none' && (
+        <UsageBar className="week" label="Week left" value={account.week} sub={account.weekSub} color="var(--ok)" />
+      )}
       {!account.readOnly && (
         <button
           type="button"

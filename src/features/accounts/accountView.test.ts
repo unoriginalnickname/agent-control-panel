@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { NOW, slot, state } from '../../../test/fixtures'
+import { accountChoice } from './accountChoice'
+import { amounts, facts, signalOf } from './accountSignal'
 import { accountLooks, accountView, DEFAULT_HEX, EVERYDAY, everydayLook } from './accountView'
 
 describe('accountView status', () => {
@@ -74,7 +76,7 @@ describe('accountView words', () => {
     expect(v.five).toBe(80)
     expect(v.fiveSub).toBe('resets 14:00')
     expect(v.weekSub).toBe('reset since; full again')
-    expect(accountView(slot({ five: null }), null, NOW)).toMatchObject({ five: null, fiveSub: 'unknown' })
+    expect(accountView(slot({ five: { left: null } }), null, NOW)).toMatchObject({ five: null, fiveSub: 'unknown' })
   })
 
   it('gives the one advice line that matters most', () => {
@@ -133,5 +135,21 @@ describe('everydayLook', () => {
   })
   it('is a plain planet of its own otherwise', () => {
     expect(everydayLook(state(), [])).toMatchObject({ id: EVERYDAY, name: 'everyday login', tag: 'main' })
+  })
+})
+
+describe('a plan with only a weekly limit (DEV-185)', () => {
+  // the server leaves the 5 hour window out
+  const weekly = slot({ program: 'codex', read_only: true, five: null, week: { left: 100 } })
+
+  it('is usable, and says nothing about 5 hours anywhere', () => {
+    const v = accountView(weekly, null, NOW)
+    expect(v).toMatchObject({ five: 'none', week: 100 })
+    const look = { ...v, hex: '#a885f5', tag: 'CX', number: '1' }
+    const signal = signalOf(look, 20)
+    expect(signal).toMatchObject({ kind: 'ready', word: 'Ready' })
+    expect(amounts(signal)).toBe('100%')
+    expect(facts(signal)).toBe('Ready. week 100% left')
+    expect(accountChoice({ ...look, canStart: true }, 20).text).toBe('100% usable (week)')
   })
 })

@@ -151,6 +151,10 @@
 .arow .advice {
   grid-column: 2 / -1;
 }
+/* the week keeps its column on a plan with no 5 hour limit */
+.arow .week {
+  grid-column: 5;
+}
 .bm .hd {
   display: flex;
   justify-content: space-between;
@@ -280,6 +284,9 @@
     grid-template-columns: 38px 1.25fr 1fr 1fr;
     gap: 6px 12px;
   }
+  .arow .week {
+    grid-column: 4;
+  }
   .arow .account-plan {
     grid-row: 2;
     grid-column: 2 / -1;
@@ -296,6 +303,9 @@
 @media (max-width: 540px) {
   .arow {
     grid-template-columns: 1fr 1fr;
+  }
+  .arow .week {
+    grid-column: 2;
   }
   .arow .account-plan,
   .arow .advice {

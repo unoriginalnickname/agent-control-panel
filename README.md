@@ -49,7 +49,8 @@ A **card** is one task on the board, such as `TASK-49`.
   the account, the folder and a first message that you can edit, and says who is on the card already.
 - **Accounts:** the usage each account has left, and which one is recommended. Each account has an icon in its own
   colour that marks its agents too: the left half of its rim is what is left of the 5 hours, the right half what is left
-  of the week, and an account that cannot be used shows why (wait, log in, renew, not known) instead. Behind the
+  of the week, and an account that cannot be used shows why (wait, log in, renew, not known) instead. An account whose
+  plan has no 5 hour limit shows the week alone. Behind the
   header's **Settings** button: two other looks for the icon, and the **Warn under** setting (20% to start), which marks
   accounts that are running low.
 

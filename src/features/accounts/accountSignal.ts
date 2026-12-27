@@ -15,13 +15,28 @@ export interface Hold {
   word: string
 }
 
+/** Percent left of one window; null = unknown, 'none' = the plan has no such limit, so nothing is shown for it. */
+export type Left = number | null | 'none'
+
+/** A slot's window as a Left. A window the server leaves out is one the plan lacks, as long as it has the other. */
+export function leftOf(w: AccountSlot['five'], other: AccountSlot['week']): Left {
+  if (w) return w.left
+  return other ? 'none' : null
+}
+
+/** The lower of the limits there are; null while one of them is unknown. */
+export function usableOf(five: Left, week: Left): number | null {
+  const there = [five, week].filter((x) => x !== 'none')
+  return there.length && there.every((x) => x !== null) ? Math.min(...there) : null
+}
+
 export interface Signal {
   kind: SignalKind
   /** The one or two words under the icon: Ready, Low, Back 17:10, Check usage, Log in, Renew, ... */
   word: string
-  /** Percent left of the 5-hour and the week window; null = unknown. */
-  five: number | null
-  week: number | null
+  /** Percent left of the 5-hour and the week window. */
+  five: Left
+  week: Left
   /** Which halves are low (under the user's "warn under"). */
   lowFive: boolean
   lowWeek: boolean
@@ -53,14 +68,14 @@ export function holdOf(s: AccountSlot, now: number): Hold | null {
 
 export interface SignalSource {
   hold: Hold | null
-  five: number | null
-  week: number | null
+  five: Left
+  week: Left
 }
 
 export function signalOf(a: SignalSource, warnUnder: number): Signal {
   const { five, week, hold } = a
-  const lowFive = five != null && five < warnUnder
-  const lowWeek = week != null && week < warnUnder
+  const lowFive = typeof five === 'number' && five < warnUnder
+  const lowWeek = typeof week === 'number' && week < warnUnder
   const base = { five, week, lowFive, lowWeek }
   if (hold) return { ...base, kind: hold.kind, word: hold.word }
   if (five == null || week == null) return { ...base, kind: 'unknown', word: 'Check usage' }
@@ -71,14 +86,21 @@ export function signalOf(a: SignalSource, warnUnder: number): Signal {
 /** Whether something can be started on the account as far as the icon knows: it is drawn lit. */
 export const isLit = (s: Signal): boolean => s.kind === 'ready' || s.kind === 'low'
 
-/** "62% / 0%": 5 hours left, then week left ('?' = unknown). */
+const said = (name: string, left: number | null) => `${name} ${left === null ? 'unknown' : `${pct(left)} left`}`
+
+/** "62% / 0%": 5 hours left, then week left ('?' = unknown). A limit the plan lacks is left out. */
 export const amounts = (s: Signal): string =>
-  `${s.five == null ? '?' : pct(s.five)} / ${s.week == null ? '?' : pct(s.week)}`
+  [s.five, s.week]
+    .filter((x) => x !== 'none')
+    .map((x) => (x === null ? '?' : pct(x)))
+    .join(' / ')
 
 /** The whole fact in words, for tooltips and screen readers. */
-export const facts = (s: Signal): string =>
-  `${s.word}. 5 hours ${s.five == null ? 'unknown' : `${pct(s.five)} left`}, week ${
-    s.week == null ? 'unknown' : `${pct(s.week)} left`
-  }`
+export const facts = (s: Signal): string => {
+  const windows: string[] = []
+  if (s.five !== 'none') windows.push(said('5 hours', s.five))
+  if (s.week !== 'none') windows.push(said('week', s.week))
+  return `${s.word}. ${windows.join(', ')}`
+}
 
 export const sentence = (name: string, s: Signal): string => `${name}: ${facts(s)}`

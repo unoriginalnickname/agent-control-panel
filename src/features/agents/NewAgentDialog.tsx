@@ -11,6 +11,7 @@ import { useKey } from '../../hooks/useKey'
 import { pct } from '../../lib/fmt'
 import { AccountIcon } from '../accounts/AccountIcon'
 import { AccountOptions } from '../accounts/AccountOptions'
+import { usableOf } from '../accounts/accountSignal'
 import { useAccounts } from '../accounts/AccountsContext'
 import { STILL_COMING } from '../sheet/sheetText'
 import { FolderField } from './FolderField'
@@ -30,6 +31,7 @@ export function NewAgentDialog({ launchOptions, onStarted, onClose }: NewAgentDi
   const run = useProgram(launchOptions?.programs)
   const { looks, recommendedId } = useAccounts()
   const recommended = looks.find((look) => look.id === recommendedId)
+  const usable = recommended ? usableOf(recommended.five, recommended.week) : null
   const [form, setForm] = useState<{ folder?: string; profile?: string; account?: string }>({})
   const submit = useFocusOnMount<HTMLButtonElement>()
   useKey('Escape', onClose)
@@ -74,9 +76,7 @@ export function NewAgentDialog({ launchOptions, onStarted, onClose }: NewAgentDi
               ) : recommended ? (
                 <>
                   Recommended <b style={{ color: recommended.hex }}>{recommended.name}</b>
-                  {recommended.five != null && recommended.week != null
-                    ? ` · ${pct(Math.min(recommended.five, recommended.week))} usable`
-                    : ''}
+                  {usable != null ? ` · ${pct(usable)} usable` : ''}
                 </>
               ) : (
                 <span className="alarm">No account can start now: see Accounts below.</span>

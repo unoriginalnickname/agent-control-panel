@@ -30,7 +30,7 @@ describe('what an account icon says', () => {
   })
 
   it('does not look usable while a window is unknown', () => {
-    const s = signal({ five: null, week: win(44) })
+    const s = signal({ five: { left: null }, week: win(44) })
     expect(s).toMatchObject({ kind: 'unknown', word: 'Check usage' })
     expect(isLit(s)).toBe(false)
     expect(amounts(s)).toBe('? / 44%')
@@ -60,6 +60,8 @@ describe('what an account icon says', () => {
 
   it('says the whole fact in words', () => {
     expect(sentence('Aurora', signal({ week: win(5) }))).toBe('Aurora: Low. 5 hours 80% left, week 5% left')
-    expect(sentence('Aurora', signal({ five: null }))).toBe('Aurora: Check usage. 5 hours unknown, week 60% left')
+    expect(sentence('Aurora', signal({ five: { left: null } }))).toBe(
+      'Aurora: Check usage. 5 hours unknown, week 60% left',
+    )
   })
 })

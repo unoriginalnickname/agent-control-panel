@@ -34,6 +34,15 @@ const row = (name: string) => {
 }
 
 describe('AccountRows', () => {
+  it('shows only the weekly limit of a plan that has no other', () => {
+    renderWithAccounts(
+      <AccountRows onNotice={vi.fn()} />,
+      accounts({ looks: [look({ name: 'Weekly', program: 'codex', readOnly: true, five: 'none', week: 100 })] }),
+    )
+    expect(row('Weekly').getByText('Week left')).toBeInTheDocument()
+    expect(row('Weekly').queryByText('5 hours left')).toBeNull()
+  })
+
   it('orders both programs by recommendation, state and the tighter window', () => {
     const { container } = renderWithAccounts(
       <AccountRows onNotice={vi.fn()} />,

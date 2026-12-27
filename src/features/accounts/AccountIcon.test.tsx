@@ -139,3 +139,14 @@ describe('the chosen theme', () => {
     expect(savedIconTheme('?icons=nope')).toBe('eclipse')
   })
 })
+
+describe.each(THEMES)('the %s theme on a plan with only a weekly limit', (theme) => {
+  it('draws the week and nothing for the 5 hours', () => {
+    const el = svg(theme, { program: 'codex', five: 'none', week: 100 })
+    expect(el.querySelector('[data-sign]')).toBeNull()
+    // the halo's two halves both show the week; the cells have the one bar
+    expect(el.querySelectorAll('[data-left="week"]')).toHaveLength(theme === 'halo' ? 2 : theme === 'cells' ? 1 : 0)
+    expect(el.querySelector('[data-left="five"]')).toBeNull()
+    if (theme === 'eclipse') expect(el.textContent).toContain('100%')
+  })
+})

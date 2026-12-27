@@ -6,11 +6,11 @@ import { ChangeStatus } from '../../components/ChangeStatus'
 import { useChange } from '../../hooks/useChange'
 import { AccountRow } from './AccountRow'
 import { useAccounts } from './AccountsContext'
-import { signalOf } from './accountSignal'
+import { signalOf, usableOf } from './accountSignal'
 import type { AccountLook } from './accountView'
 
 const rank = { ready: 0, low: 1, unknown: 2, login: 3, stopped: 3, wait: 4 }
-const room = (a: AccountLook) => Math.min(a.five ?? -1, a.week ?? -1)
+const room = (a: AccountLook) => usableOf(a.five, a.week) ?? -1
 
 export interface AccountRowsProps {
   tabs?: readonly TermTab[] | undefined

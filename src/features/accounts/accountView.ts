@@ -1,6 +1,6 @@
 import type { AccountSlot, HubState, Tone } from '../../api/types'
 import { adviceText, ago, day, resetText } from '../../lib/fmt'
-import { holdOf, type Hold } from './accountSignal'
+import { holdOf, leftOf, type Hold, type Left } from './accountSignal'
 import type { Program } from './iconThemes'
 
 /** The id of the everyday login's look (a terminal tab whose account is `''`). */
@@ -20,9 +20,9 @@ export interface AccountView {
   rec: boolean
   /** The login does not work: nothing can start on it. */
   bad: boolean
-  /** Percent left of the 5-hour and the week window; null = unknown. */
-  five: number | null
-  week: number | null
+  /** Percent left of the 5-hour and the week window. */
+  five: Left
+  week: Left
   /** Why it cannot start now or cannot be told yet (accountSignal.ts); null = its two numbers decide. */
   hold: Hold | null
   program: Program
@@ -116,8 +116,8 @@ export function accountView(s: AccountSlot, recId: string | null | undefined, no
     status,
     rec,
     bad: bad && !s.checking,
-    five: bad ? null : (s.five?.left ?? null),
-    week: bad ? null : (s.week?.left ?? null),
+    five: bad ? null : leftOf(s.five, s.week),
+    week: bad ? null : leftOf(s.week, s.five),
     hold: holdOf(s, now),
     program: s.program === 'codex' ? 'codex' : 'claude',
     readOnly: Boolean(s.read_only),

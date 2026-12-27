@@ -23,15 +23,15 @@ export function accountChoice(
   if (!v) return { text: startable ? '' : reason || 'cannot start', tone: startable ? 'mut' : 'alarm' }
   if (!startable || v.bad) return { text: reason || v.status, tone: 'alarm' }
   if (!v.canStart) return { text: v.status, tone: 'alarm' }
-  const known = [v.five, v.week].filter((x): x is number => x != null)
+  const known = [v.five, v.week].filter((x) => typeof x === 'number')
   if (!known.length) return { text: 'usage not known', tone: 'mut' }
   const use = Math.min(...known)
-  const weekLow = v.week != null && v.week === use
+  const weekLow = v.week === use
   if (use < SPENT) {
     const back = weekLow ? v.weekSub : v.fiveSub
     return { text: `spent${back && back !== 'unknown' ? `, ${back.replace(/^resets /, 'back ')}` : ''}`, tone: 'alarm' }
   }
-  const which = weekLow ? ' (week)' : v.five != null && v.week != null ? ' (5h)' : ''
+  const which = weekLow ? ' (week)' : typeof v.five === 'number' && typeof v.week === 'number' ? ' (5h)' : ''
   const tail = `${Math.round(use)}% usable${which}`
   if (v.rec) return { text: `recommended, ${tail}`, tone: 'ok' }
   return { text: tail, tone: use < warnUnder ? 'warn' : 'mut' }

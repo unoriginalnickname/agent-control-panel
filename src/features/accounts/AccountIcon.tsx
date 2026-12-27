@@ -4,7 +4,7 @@
  */
 import { useId } from 'react'
 import { useAccounts } from './AccountsContext'
-import { amounts, isLit, sentence, signalOf, type Signal } from './accountSignal'
+import { amounts, isLit, sentence, signalOf, type Left, type Signal } from './accountSignal'
 import type { AccountLook } from './accountView'
 import { DIM, iconSvg, logoInIcon, LOW, mark, type Program } from './iconThemes'
 
@@ -60,11 +60,12 @@ function Logo({ program }: { program: Program }) {
 
 /** Eclipse's two thin rails: the 5 hours above the week. */
 function Rails({ signal, hex }: { signal: Signal; hex: string }) {
-  const rail = (value: number | null, low: boolean) => (
-    <span>
-      <i style={{ width: `${Math.min(100, value ?? 0)}%`, background: !isLit(signal) ? DIM : low ? LOW : hex }} />
-    </span>
-  )
+  const rail = (value: Left, low: boolean) =>
+    value !== 'none' && (
+      <span>
+        <i style={{ width: `${Math.min(100, value ?? 0)}%`, background: !isLit(signal) ? DIM : low ? LOW : hex }} />
+      </span>
+    )
   return (
     <span className="acc-rails" aria-hidden="true">
       {rail(signal.five, signal.lowFive)}

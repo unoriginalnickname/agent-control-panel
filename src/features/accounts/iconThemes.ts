@@ -8,7 +8,7 @@
  * picture (iconPicture). Only numbers and a checked colour go into it.
  */
 import { storage } from '../../lib/storage'
-import { isLit, type Signal } from './accountSignal'
+import { isLit, usableOf, type Signal } from './accountSignal'
 
 export const ICON_THEMES = {
   halo: 'Split halo',
@@ -123,11 +123,15 @@ function halo(p: Parts): string {
   const r = 50 - sw / 2
   let art = dot(50, 50, 49, '#0c1323') + dot(50, 50, 42, mute ? '#171c29' : p.url('body'))
   if (!mute) art += `<path d="M18 37 Q36 3 70 21 Q36 16 18 37" fill="white" opacity=".34"/>`
+  const five = [s.five, s.lowFive, 'five'] as const
+  const week = [s.week, s.lowWeek, 'week'] as const
+  // with only one limit, both halves show it: one gauge that fills the whole rim
   const halves = [
-    [-1, s.five, s.lowFive, 'five'],
-    [1, s.week, s.lowWeek, 'week'],
+    [-1, ...(s.five === 'none' ? week : five)],
+    [1, ...(s.week === 'none' ? five : week)],
   ] as const
   for (const [side, value, low, window] of halves) {
+    if (value === 'none') continue
     const point = (f: number) => {
       const t = (tiny ? 0.21 : 0.12) + (Math.PI - (tiny ? 0.42 : 0.24)) * f
       return `${(50 + side * r * Math.sin(t)).toFixed(2)} ${(50 + r * Math.cos(t)).toFixed(2)}`
@@ -166,6 +170,7 @@ function cells(p: Parts): string {
     [tiny ? 79 : 84, s.week, s.lowWeek, 'week'],
   ] as const
   for (const [x, value, low, window] of bars) {
+    if (value === 'none') continue
     const width = tiny ? 19 : 14
     const c = mute ? DIM : low ? LOW : col
     art += rect(x - 2, 14, width + 4, 72, 6, '#060d18') + rect(x, 16, width, 68, 4, '#3a4659')
@@ -225,7 +230,7 @@ function draw(theme: IconTheme, d: Drawing, reach: number): string {
   const id = d.uid.replace(/[^\w-]/g, '')
   const { signal: s, size } = d
   const mute = !isLit(s)
-  const power = mute ? 0 : Math.min(s.five ?? 0, s.week ?? 0) / 100
+  const power = mute ? 0 : (usableOf(s.five, s.week) ?? 0) / 100
   const url = (name: string) => `url(#${id}${name})`
   const gradient = (name: string, stops: [number, string, number?][], at = 'cx=".34" cy=".2" r=".8"') =>
     `<radialGradient id="${id}${name}" ${at}>${stops
