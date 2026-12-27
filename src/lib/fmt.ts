@@ -56,10 +56,14 @@ export function stamp(v: string | null | undefined, now: number = Date.now()): s
 export const adviceText = (x: Advice | null | undefined): string => (typeof x === 'string' ? x : (x?.text ?? ''))
 
 /** API-equivalent dollars: `'$1,234'` from $100 up, `'$12.30'` under it; unknown = `'–'`. */
-export function money(v: number | null | undefined): string {
+export function money(v: number | null | undefined, partial?: boolean): string {
   if (v == null) return '–'
-  return v >= 100 ? `$${Math.round(v).toLocaleString('en-US')}` : `$${v.toFixed(2)}`
+  const sum = v >= 100 ? `$${Math.round(v).toLocaleString('en-US')}` : `$${v.toFixed(2)}`
+  return partial ? `${sum}+` : sum
 }
+
+/** The hover text of a sum written with a + after it. */
+export const NOT_WHOLE = 'Not the whole: some runs here have no price'
 
 /** Who is on a card: the newest start, and how many more. */
 export function whoText(

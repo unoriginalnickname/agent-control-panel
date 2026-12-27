@@ -51,6 +51,24 @@ describe('AgentTree', () => {
     expect(within(rowOf('old')).getByText('ended, exit 1')).toBeInTheDocument()
   })
 
+  it('shows the context of both programs as tokens, the share in the hover text where the window is known', () => {
+    setup({
+      tree: {
+        ...tree,
+        tabs: [
+          tab('1', { name: 'codex', context: { used: 61505, window: 258400 } }),
+          tab('2', { name: 'claude', context: { used: 32000, window: null } }),
+        ],
+        subs: [],
+      },
+    })
+    expect(within(rowOf('codex')).getByText('62k context')).toHaveAttribute(
+      'title',
+      'Context 61,505 / 258,400 tokens (24%)',
+    )
+    expect(within(rowOf('claude')).getByText('32k context')).toHaveAttribute('title', 'Context 32,000 tokens')
+  })
+
   it('says when an agent waits, and running for any other tab that runs', () => {
     setup({
       tree: {

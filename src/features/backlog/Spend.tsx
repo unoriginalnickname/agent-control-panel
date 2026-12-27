@@ -1,5 +1,5 @@
 import type { AccountSlot } from '../../api/types'
-import { money } from '../../lib/fmt'
+import { money, NOT_WHOLE } from '../../lib/fmt'
 import { useAccounts } from '../accounts/AccountsContext'
 import { spendRows } from './backlogStats'
 
@@ -35,7 +35,9 @@ export function Spend({ slots }: { slots: readonly AccountSlot[] }) {
       ))}
       {cards.map((c) => (
         <div key={c.card} className="old">
-          <span className="mono">{money(c.usd_week)}</span>
+          <span className="mono" title={c.usd_partial ? NOT_WHOLE : undefined}>
+            {money(c.usd_week, c.usd_partial)}
+          </span>
           <span className="clip">
             <b>{c.id}</b> <span className="sub">{c.sessions} sessions</span>
           </span>

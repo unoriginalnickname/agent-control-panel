@@ -199,8 +199,8 @@ function totals(runs: readonly AgentRun[], key: (r: AgentRun) => string): AgentT
     }
     t.runs += 1
     t.warned += r.warn ? 1 : 0
-    for (const k of SUMS) t[k] += r[k]
-    t.usd = t.usd == null || r.usd == null ? null : t.usd + r.usd
+    for (const k of SUMS) t[k] = (t[k] ?? 0) + (r[k] ?? 0)
+    t.usd = (t.usd ?? 0) + (r.usd ?? 0)
   }
   return [...out.values()]
 }

@@ -83,6 +83,17 @@ describe('StatsTab', () => {
     expect(server.fetch.mock.calls.map((c) => String(c[0]))).toContain('/api/agent-stats?days=30')
   })
 
+  it('marks a total that holds a run without a price', async () => {
+    const [total] = week.by_card ?? []
+    if (!total) throw new Error('the demo has no card total')
+    const { user } = await setup({ ...week, by_card: [{ ...total, usd: 2.4, usd_partial: true, failed: null }] })
+    await user.click(screen.getByRole('button', { name: 'Per card' }))
+    const cards = screen.getByRole('table', { name: 'Totals per card' })
+    expect(column(cards, /^Price/)).toEqual(['$2.40+'])
+    expect(column(cards, /^Failed/)).toEqual([''])
+    expect(within(cards).getByText('$2.40+')).toHaveAttribute('title', expect.stringContaining('Not the whole'))
+  })
+
   it('keeps two runs with one id apart, however the table is sorted', async () => {
     const [one] = week.runs ?? []
     if (!one) throw new Error('the demo has no run')

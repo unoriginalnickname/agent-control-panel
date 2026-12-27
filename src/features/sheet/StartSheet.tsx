@@ -7,7 +7,7 @@ import { Sheet } from '../../components/Sheet'
 import { Status } from '../../components/Status'
 import { useApi } from '../../hooks/useApi'
 import { useChange } from '../../hooks/useChange'
-import { money, plural, splitTitle, whoText } from '../../lib/fmt'
+import { money, NOT_WHOLE, plural, splitTitle, whoText } from '../../lib/fmt'
 import { AccountOptions } from '../accounts/AccountOptions'
 import { AccountPick } from '../accounts/AccountPick'
 import { useAccounts } from '../accounts/AccountsContext'
@@ -83,7 +83,11 @@ export function StartSheet({ request, now, onClose, onStarted }: StartSheetProps
       {(error ?? data?.sheet_error) && <Status tone="alarm">{error ?? data?.sheet_error}</Status>}
       {spent && (
         <div className="sub">
-          Spent on this card so far: <b className="mono">{money(spent.usd)}</b> in {plural(spent.sessions, 'session')}
+          Spent on this card so far:{' '}
+          <b className="mono" title={spent.usd_partial ? NOT_WHOLE : undefined}>
+            {money(spent.usd, spent.usd_partial)}
+          </b>{' '}
+          in {plural(spent.sessions, 'session')}
           {spent.usd_week >= 0.01 ? `, ${money(spent.usd_week)} of it this week` : ''} (API-equivalent).
         </div>
       )}

@@ -40,8 +40,8 @@ export interface TermTab {
   title?: string | undefined
   /** The owner's own name ('' = automatic). */
   label?: string | undefined
-  /** The account slot id; '' = the everyday login. */
   context?: { used: number; window: number | null } | undefined
+  /** The account slot id; '' = the everyday login. */
   account: string
   alive: boolean
   exit?: number | null | undefined

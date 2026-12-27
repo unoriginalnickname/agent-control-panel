@@ -51,6 +51,14 @@ export const tabStateText = (tab: TermTab): string => {
   return tab.exit != null ? `ended, exit ${tab.exit}` : 'ended'
 }
 
+/** The exact count for the hover, and the share of the window where the program says how large it is. */
+function contextTitle({ used, window }: { used: number; window: number | null }): string {
+  const tokens = (n: number) => n.toLocaleString('en-US')
+  return window
+    ? `Context ${tokens(used)} / ${tokens(window)} tokens (${Math.round((100 * used) / window)}%)`
+    : `Context ${tokens(used)} tokens`
+}
+
 /**
  * One agent tab: its account's icon (an agent started by another agent has a small moon of one), its name (double
  * click renames) and state, the account's tag and what is left of it; + shows it beside the others, × stops or closes.
@@ -148,14 +156,7 @@ export function TabRow(props: TabRowProps) {
           <span className="at-meta mono">
             {account ? <AccountFacts account={account} size={size} tag={account.tag} /> : <b>{tab.account}</b>}
             {tab.context && (
-              <span
-                title={`Context ${tab.context.used.toLocaleString('en-US')}${tab.context.window ? ' / ' + tab.context.window.toLocaleString('en-US') : ''} tokens`}
-              >
-                {tab.context.window
-                  ? `${Math.round((100 * tab.context.used) / tab.context.window)}%`
-                  : `${Math.round(tab.context.used / 1000)}k`}{' '}
-                context
-              </span>
+              <span title={contextTitle(tab.context)}>{Math.round(tab.context.used / 1000)}k context</span>
             )}
             {props.running > 0 && <span>{props.running === 1 ? '1 sub-agent' : `${props.running} sub-agents`}</span>}
             {props.minimized && <span className="mut">minimized</span>}

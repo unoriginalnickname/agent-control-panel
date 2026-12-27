@@ -292,6 +292,8 @@ export interface CardSpend {
   card: number
   usd: number
   usd_week: number
+  /** A run of this card has no price: the sums are not the whole. */
+  usd_partial?: boolean
   sessions: number
 }
 
@@ -350,8 +352,9 @@ export interface AgentRun extends TokenSums {
   turns: number
   tool_calls: number
   tools: Record<string, number>
-  failed: number
-  refused: number
+  /** null: the program does not say (Codex). */
+  failed: number | null
+  refused: number | null
   /** The largest tool result, in characters. */
   biggest: number | null
   big: { chars: number; tool: string }[]
@@ -366,9 +369,12 @@ export interface AgentTotal extends TokenSums {
   thrash: number
   turns: number
   tool_calls: number
-  failed: number
-  refused: number
+  /** null: nothing here says (Codex runs). */
+  failed: number | null
+  refused: number | null
   usd: number | null
+  /** A run here has no price: usd is the sum of the others. */
+  usd_partial?: boolean
 }
 
 export interface AgentDay extends TokenSums {
@@ -377,6 +383,7 @@ export interface AgentDay extends TokenSums {
   auto: number
   manual: number
   usd: number | null
+  usd_partial?: boolean
 }
 
 export interface AgentStats {

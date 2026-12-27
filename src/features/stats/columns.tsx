@@ -1,5 +1,5 @@
 import type { AgentDay, AgentRun, AgentTotal, TokenSums } from '../../api/types'
-import { money, resetText } from '../../lib/fmt'
+import { money, NOT_WHOLE, resetText } from '../../lib/fmt'
 import type { Column } from './DataTable'
 import { mean, short } from './statsText'
 
@@ -8,14 +8,17 @@ function count<R>(key: string, label: string, value: (r: R) => number | null, ti
   return { key, label, num: true, value, show: (r) => short(value(r)), ...(title ? { title } : {}) }
 }
 
-function price<R extends { usd: number | null }>(): Column<R> {
+function price<R extends { usd: number | null; usd_partial?: boolean }>(): Column<R> {
   return {
     key: 'usd',
     label: 'Price',
     title: 'Estimated API-equivalent dollars, not what a plan costs',
     num: true,
     value: (r) => r.usd,
-    show: (r) => (r.usd == null ? '' : money(r.usd)),
+    show: (r) => {
+      if (r.usd == null) return ''
+      return r.usd_partial ? <span title={NOT_WHOLE}>{money(r.usd, true)}</span> : money(r.usd)
+    },
   }
 }
 
