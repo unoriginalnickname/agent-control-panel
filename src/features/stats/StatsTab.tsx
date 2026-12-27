@@ -94,7 +94,13 @@ export function StatsTab({ shown }: { shown: boolean }) {
               <>
                 <div className="stats-sum">
                   <b>{runs.length}</b> runs · <b>{runs.filter((r) => r.warn).length}</b> marked ⚠ ·{' '}
-                  <b>{sum(runs, (r) => r.auto)}</b> automatic compactions · <b>{money(sum(runs, (r) => r.usd ?? 0))}</b>
+                  <b>{sum(runs, (r) => r.auto)}</b> automatic compactions
+                  {runs.some((r) => r.usd != null) && (
+                    <>
+                      {' '}
+                      · <b>{money(sum(runs, (r) => r.usd ?? 0))}</b> estimated for priced runs
+                    </>
+                  )}
                 </div>
                 <div className="sub">
                   {view === 'day'

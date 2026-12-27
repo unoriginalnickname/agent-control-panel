@@ -147,6 +147,16 @@ export function TabRow(props: TabRowProps) {
           )}
           <span className="at-meta mono">
             {account ? <AccountFacts account={account} size={size} tag={account.tag} /> : <b>{tab.account}</b>}
+            {tab.context && (
+              <span
+                title={`Context ${tab.context.used.toLocaleString('en-US')}${tab.context.window ? ' / ' + tab.context.window.toLocaleString('en-US') : ''} tokens`}
+              >
+                {tab.context.window
+                  ? `${Math.round((100 * tab.context.used) / tab.context.window)}%`
+                  : `${Math.round(tab.context.used / 1000)}k`}{' '}
+                context
+              </span>
+            )}
             {props.running > 0 && <span>{props.running === 1 ? '1 sub-agent' : `${props.running} sub-agents`}</span>}
             {props.minimized && <span className="mut">minimized</span>}
           </span>

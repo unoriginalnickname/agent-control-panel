@@ -41,6 +41,7 @@ export interface TermTab {
   /** The owner's own name ('' = automatic). */
   label?: string | undefined
   /** The account slot id; '' = the everyday login. */
+  context?: { used: number; window: number | null } | undefined
   account: string
   alive: boolean
   exit?: number | null | undefined
@@ -92,6 +93,13 @@ function termTab(v: unknown): TermTab | null {
     run: str(v.run),
     title: str(v.title),
     label: str(v.label),
+    context:
+      isRecord(v.context) && typeof v.context.used === 'number' && v.context.used > 0
+        ? {
+            used: v.context.used,
+            window: typeof v.context.window === 'number' && v.context.window > 0 ? v.context.window : null,
+          }
+        : undefined,
     account: str(v.account) ?? '',
     alive: v.alive === true,
     exit: typeof v.exit === 'number' ? v.exit : null,

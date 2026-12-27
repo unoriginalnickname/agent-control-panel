@@ -368,7 +368,7 @@ export interface AgentTotal extends TokenSums {
   tool_calls: number
   failed: number
   refused: number
-  usd: number
+  usd: number | null
 }
 
 export interface AgentDay extends TokenSums {
