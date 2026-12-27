@@ -1,11 +1,15 @@
 import { useMemo, useState, type RefObject } from 'react'
-import type { Plugin } from '../../api/types'
+import type { Plugin, TabCards } from '../../api/types'
+import { useApi } from '../../hooks/useApi'
+import { agentName, oneLine, shortName, wholeName, type AgentName } from './agentName'
 import { parseOpen, parseTree, type OpenTab, type TermTree } from '../plugins/messages'
 import { usePluginLink, type LinkHandlers, type LinkValues } from '../plugins/usePluginLink'
 
 export interface Terminal {
   /** The terminal's tab tree, when the hub draws the list (the plug-in "uses" tablist); else null. */
   tree: TermTree | null
+  /** What each tab of the tree is called on the page. */
+  names: ReadonlyMap<string, AgentName>
   /** What the terminal shows now. */
   open: OpenTab | null
   select: (id: string) => void
@@ -46,10 +50,27 @@ export function useTerminal(
     }),
     [appHandlers],
   )
-  const send = usePluginLink(frame, plugin, { ...values, shown, tablist: hubList ? 'hub' : undefined }, handlers)
+  // the ids are in the address so a new tab's card is asked for at once, not at the next poll
+  const ids = tree?.tabs.map((t) => t.id).join(',') ?? ''
+  const cards = useApi<TabCards>(`/api/tab-cards?tabs=${encodeURIComponent(ids)}`, 10000, hubList && ids !== '')
+  const names = useMemo(
+    () => new Map((tree?.tabs ?? []).map((t) => [t.id, agentName(t, cards.data?.tabs[t.id])])),
+    [tree, cards.data],
+  )
+  // the terminal page's own title bars say the same as the list
+  const titles = Object.fromEntries(
+    [...names].map(([id, n]) => [id, { name: shortName(n), line: oneLine(n), hover: wholeName(n) }]),
+  )
+  const send = usePluginLink(
+    frame,
+    plugin,
+    { ...values, shown, tablist: hubList ? 'hub' : undefined, names: titles },
+    handlers,
+  )
   const canMove = uses.includes('parent')
   return {
     tree: hubList ? tree : null,
+    names,
     open,
     select: (id) => {
       send('select', { id })

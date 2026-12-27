@@ -4,10 +4,12 @@ import type { TermTab } from '../../plugins/messages'
 
 /** The owner's own name for a tab: Enter (or leaving the box) keeps it, Esc cancels, empty = the automatic name. */
 export function NameBox({ tab, onDone }: { tab: TermTab; onDone: (name: string | null) => void }) {
-  const [name, setName] = useState(tab.label || tab.name)
+  const [was] = useState(tab.label || tab.name)
+  const [name, setName] = useState(was)
   const ref = useFocusOnMount<HTMLInputElement>()
   const done = (keep: boolean) => {
-    onDone(keep ? name.trim() : null)
+    // left as it was: nothing was typed, so an automatic name never becomes the owner's own
+    onDone(keep && name !== was ? name.trim() : null)
   }
   return (
     <input

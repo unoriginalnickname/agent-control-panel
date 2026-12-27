@@ -18,6 +18,7 @@ import type {
   TestsAnswer,
   TodoAction,
   TodoList,
+  TabCard,
 } from '../api/types'
 import type { BoardCard, DemoBridge, DemoTab, DemoTerminal } from './bridge'
 import { MINUTE, isoAt, stampOf } from './clock'
@@ -39,7 +40,19 @@ const ok = (body: unknown): Reply => ({ status: 200, body })
 const fail = (status: number, error: string): Reply => ({ status, body: { error } })
 
 /** The messages the terminal stand-in understands and sends (the real terminal's manifest says the same). */
-const TERMINAL_USES = ['accounts', 'theme', 'shown', 'tablist', 'select', 'close', 'view', 'add', 'rename', 'parent']
+const TERMINAL_USES = [
+  'accounts',
+  'theme',
+  'shown',
+  'tablist',
+  'select',
+  'close',
+  'view',
+  'add',
+  'rename',
+  'parent',
+  'names',
+]
 const TERMINAL_GIVES = ['sheet', 'tab', 'open', 'tabs']
 
 const PROFILES = [
@@ -113,6 +126,20 @@ export class DemoServer {
     if (b) this.onCard[String(b.n)] = [{ account: 'tide', kind: 'work', at: stampOf(now - 18 * MINUTE), tab: '3' }]
   }
 
+  /** Which card each stand-in tab works on: the two working ones and the review. */
+  private tabCards(): Record<string, TabCard> {
+    const out: Record<string, TabCard> = {}
+    for (const [n, sessions] of Object.entries(this.onCard))
+      for (const s of sessions) {
+        const card = this.cards.find((c) => String(c.n) === n)
+        if (card && s.tab) out[s.tab] = { card: card.id, kind: s.kind ?? 'work', title: card.title, at: s.at }
+      }
+    const review = this.cards.find((c) => c.status === REVIEW)
+    const tab = this.terminal.tabs.find((t) => t.id === '4')
+    if (review && tab) out[tab.id] = { card: review.id, kind: 'review', title: review.title, at: stampOf(this.seen) }
+    return out
+  }
+
   /** The bridge the stand-in plug-in pages read (see bridge.ts). */
   bridge(): DemoBridge {
     return {
@@ -140,6 +167,8 @@ export class DemoServer {
     switch (route) {
       case 'GET /api/state':
         return ok(this.state())
+      case 'GET /api/tab-cards':
+        return ok({ tabs: this.tabCards() })
       case 'GET /api/plugins':
         return ok(this.plugins())
       case 'GET /api/launch': {

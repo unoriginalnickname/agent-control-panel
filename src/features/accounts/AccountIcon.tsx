@@ -102,7 +102,7 @@ export function AccountFacts({ account, size, tag }: { account: AccountLook; siz
         {tag}
       </b>
       {iconTheme === 'eclipse' && <Rails signal={signal} hex={account.hex} />}
-      <span title="5 hours left / week left">{amounts(signal)}</span>
+      <span>{amounts(signal)}</span>
       <span className={`acc-word ${signal.kind}`}>{signal.word}</span>
     </>
   )

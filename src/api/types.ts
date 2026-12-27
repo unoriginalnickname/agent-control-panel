@@ -85,6 +85,19 @@ export interface CardSession {
   tab?: string | null
 }
 
+/** GET /api/tab-cards: the card each agent tab was started for, by tab id. */
+export interface TabCard {
+  card: string
+  kind: string
+  /** The card's title ('CODE-WORD - a sentence'); '' when the card is gone. */
+  title: string
+  at?: string | null
+}
+
+export interface TabCards {
+  tabs: Record<string, TabCard>
+}
+
 export interface HubState {
   now?: string
   recommended: { id: string } | null

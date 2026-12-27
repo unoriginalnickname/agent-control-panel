@@ -76,6 +76,36 @@ describe('useTerminal', () => {
     expect(current().move).toBeUndefined()
   })
 
+  it('tells the terminal what each tab is called, from its card (DEV-180)', async () => {
+    const answer = {
+      tabs: { a: { card: 'DEV-7', kind: 'work', title: 'SOUP - a pot of it', at: '2026-12-26 20:08:15' } },
+    }
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.resolve(new Response(JSON.stringify(answer)))),
+    )
+    const { posted, from } = setup({ ...base, uses: [...(base.uses ?? []), 'names'] })
+    from('ready')
+    from('tabs', TREE)
+    await vi.waitFor(() => {
+      expect(posted).toHaveBeenCalledWith(
+        {
+          hub: 1,
+          type: 'names',
+          data: {
+            a: {
+              name: 'Soup: work',
+              line: 'Soup: work · a pot of it · DEV-7 · SOUP · started 20:08',
+              hover: 'Soup: work\na pot of it\nDEV-7 · SOUP · started 20:08',
+            },
+          },
+        },
+        ORIGIN,
+      )
+    })
+    vi.unstubAllGlobals()
+  })
+
   it('turns the list clicks into messages', () => {
     const { posted, from } = setup()
     from('ready')

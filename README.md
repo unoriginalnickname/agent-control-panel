@@ -201,6 +201,10 @@ With a real server, the panel needs no change. The demo has no server to look fo
 to `PLUGIN_FOLDERS` in [`src/demo/install.ts`](src/demo/install.ts). All the message types are listed at the top of
 [`public/connector.js`](public/connector.js).
 
+A page that `uses` anything has to call `hub.ready()`: one that has not done so 30 seconds after it loaded is taken to
+be an error page and is loaded again, with a longer wait each time. Calling it once is enough, also when the manifest
+changes while the page is open.
+
 **A built-in tab** is one entry in `CORE_TABS` ([`src/app/tabs.ts`](src/app/tabs.ts): id, label, width, and its dot and
 count) plus its render in [`src/app/App.tsx`](src/app/App.tsx), where you choose when it mounts and which data it loads.
 

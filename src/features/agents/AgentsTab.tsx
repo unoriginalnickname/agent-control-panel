@@ -84,6 +84,7 @@ export function AgentsTab({
         {page && tree && (
           <AgentTree
             tree={tree}
+            names={terminal.names}
             onPick={terminal.select}
             onClose={terminal.close}
             onView={terminal.view}
