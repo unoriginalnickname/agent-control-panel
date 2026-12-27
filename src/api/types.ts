@@ -282,9 +282,9 @@ export type TodoAction =
 // ---------------------------------------------------------------------------------------------------------------
 
 export interface AccountSpend {
-  usd_today: number
-  usd_week: number
-  usd_all: number
+  usd_today: number | null
+  usd_week: number | null
+  usd_all: number | null
 }
 
 export interface CardSpend {
@@ -309,7 +309,7 @@ export interface Costs {
 
 export interface Compaction {
   at: string | null
-  trigger: 'auto' | 'manual'
+  trigger: 'auto' | 'manual' | 'unknown'
   before: number | null
   after: number | null
   /** Turns since the compaction before it (the first one: since the start). */

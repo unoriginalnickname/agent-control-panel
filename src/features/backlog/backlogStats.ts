@@ -25,9 +25,9 @@ export interface SpendRow {
   id: string
   name: string
   hex: string | undefined
-  usd_today?: number
-  usd_week?: number
-  usd_all?: number
+  usd_today?: number | null
+  usd_week?: number | null
+  usd_all?: number | null
 }
 
 /** Spend per account (in slot order, then the everyday login), and the cards that cost most this week. */

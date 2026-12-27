@@ -13,8 +13,8 @@ export function RunDetail({ run, now }: { run: AgentRun; now: number }) {
         <ol>
           {run.compactions.map((c, i) => (
             <li key={i}>
-              {resetText(c.at, now)} {c.trigger === 'auto' ? 'automatic' : 'by hand'}: {short(c.before)} →{' '}
-              {short(c.after)}, {c.turns} turns {i ? 'after the one before' : 'after the start'}
+              {resetText(c.at, now)} {{ auto: 'automatic', manual: 'by hand', unknown: 'trigger unknown' }[c.trigger]}:{' '}
+              {short(c.before)} → {short(c.after)}, {c.turns} turns {i ? 'after the one before' : 'after the start'}
             </li>
           ))}
         </ol>
