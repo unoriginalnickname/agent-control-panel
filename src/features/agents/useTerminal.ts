@@ -8,6 +8,7 @@ import { usePluginLink, type LinkHandlers, type LinkValues } from '../plugins/us
 export interface Terminal {
   /** The terminal's tab tree, when the hub draws the list (the plug-in "uses" tablist); else null. */
   tree: TermTree | null
+  voice: Record<string, string> | undefined
   agentIds: readonly string[] | null
   /** What each tab of the tree is called on the page. */
   names: ReadonlyMap<string, AgentName>
@@ -72,6 +73,7 @@ export function useTerminal(
   return {
     tree: hubList ? tree : null,
     names,
+    voice: cards.data?.voice,
     agentIds: cards.data?.agents ?? null,
     open,
     select: (id) => {

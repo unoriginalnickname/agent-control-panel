@@ -136,3 +136,20 @@ export async function post<T>(url: string, body: unknown, onWaiting?: () => void
   if (!reply.ok) throw new Error(reason(reply.answer) ?? `HTTP ${reply.status}`)
   return reply.answer as T
 }
+
+/** Read-only local speech recognition. The separate delivery goes through useChange. */
+export async function transcribe(audio: string, signal: AbortSignal): Promise<string> {
+  const { r, text } = await request(
+    '/api/transcribe',
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ audio }),
+    },
+    signal,
+  )
+  const answer = parse(text)
+  if (!r.ok || !isRecord(answer) || typeof answer.text !== 'string' || !answer.text.trim())
+    throw new Error(reason(answer) ?? 'No speech heard')
+  return answer.text.trim()
+}

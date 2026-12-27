@@ -1,3 +1,4 @@
+import { VoiceInput } from './VoiceInput'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Notice } from '../../lib/notice'
 import type { LaunchOptions, Plugin } from '../../api/types'
@@ -47,6 +48,9 @@ export function AgentsTab({
   const page = plugin?.running && plugin.page ? framedPage(plugin.page) : null
   const tree = page ? terminal.tree : null
 
+  const selected = tree?.tabs.find((t) => t.id === tree.active && t.alive)
+  const session = selected && terminal.voice?.[selected.id]
+
   // opening the tab shows the workspace
   useEffect(() => {
     if (shown) window.scrollTo({ top: 0 })
@@ -84,6 +88,19 @@ export function AgentsTab({
         {page && tree && (
           <AgentTree
             tree={tree}
+            voice={
+              shown &&
+              !adding &&
+              selected &&
+              session && (
+                <VoiceInput
+                  key={selected.id + ':' + session}
+                  id={selected.id}
+                  session={session}
+                  name={selected.label || selected.name}
+                />
+              )
+            }
             names={terminal.names}
             onPick={terminal.select}
             onClose={terminal.close}

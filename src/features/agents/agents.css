@@ -43,3 +43,26 @@
     0 0 0 1px color-mix(in srgb, var(--acc) 25%, transparent),
     0 24px 60px -30px var(--acc);
 }
+.voice-input {
+  display: grid;
+  gap: 5px;
+  position: relative;
+  margin: 8px 12px;
+  color: #b6d6ef;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.voice-input input {
+  min-width: 0;
+  color: white;
+  background: #101c29;
+  border: 1px solid #56718c;
+  border-radius: 8px;
+  padding: 10px;
+}
+.voice-input input::placeholder {
+  color: #b6cadd;
+}
+.voice-input span {
+  color: #ffd49a;
+}

@@ -1,0 +1,158 @@
+import { act, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { VoiceInput } from './VoiceInput'
+
+const mocks = vi.hoisted(() => ({ run: vi.fn(), read: vi.fn(), cancel: vi.fn() }))
+vi.mock('../../hooks/useChange', () => ({ useChange: () => ({ run: mocks.run }) }))
+vi.mock('./captureSpeech', async (importOriginal) => {
+  const real = await importOriginal<{ captureSpeech: typeof captureSpeech }>()
+  return { captureSpeech: vi.fn(real.captureSpeech) }
+})
+import { captureSpeech } from './captureSpeech'
+const view = (id = '1') => <VoiceInput key={id} id={id} session="abc" name="Agent" />
+const key = { code: 'Space', key: ' ' }
+function deferred<T>() {
+  let resolve!: (v: T) => void
+  const promise = new Promise<T>((done) => {
+    resolve = done
+  })
+  return { promise, resolve }
+}
+function setup() {
+  const page = render(view())
+  const field = screen.getByRole<HTMLInputElement>('textbox')
+  field.focus()
+  const down = () => fireEvent.keyDown(field, key)
+  const up = () => fireEvent.keyUp(field, key)
+  return { field, down, up, page }
+}
+beforeEach(() => {
+  vi.useFakeTimers()
+  vi.stubGlobal('speechSynthesis', { cancel: mocks.cancel })
+  mocks.run.mockResolvedValue({ ok: true, answer: { state: 'queued' } })
+})
+afterEach(() => {
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+  vi.useRealTimers()
+  vi.clearAllMocks()
+  vi.mocked(captureSpeech).mockReset()
+})
+it('inserts one tap at the selection and preserves rolling key order', () => {
+  const { field, down, up } = setup()
+  field.value = 'ab'
+  field.setSelectionRange(1, 1)
+  down()
+  fireEvent.keyDown(field, { ...key, repeat: true })
+  up()
+  expect(field.value).toBe('a b')
+  down()
+  fireEvent.keyDown(field, { key: 'c' })
+  up()
+  expect(field.value).toBe('a  b')
+  expect(captureSpeech).not.toHaveBeenCalled()
+})
+it('interrupts playback, shows recording and stops the mic on Escape', async () => {
+  const stop = vi.fn()
+  vi.stubGlobal('navigator', {
+    mediaDevices: { getUserMedia: () => Promise.resolve({ getAudioTracks: () => [], getTracks: () => [{ stop }] }) },
+  })
+  vi.stubGlobal(
+    'MediaRecorder',
+    class {
+      stream: MediaStream
+      constructor(stream: MediaStream) {
+        this.stream = stream
+      }
+      start = vi.fn()
+    },
+  )
+  const { field, down } = setup()
+  down()
+  await act(() => vi.advanceTimersByTimeAsync(350))
+  expect(screen.getByRole('status').textContent).toContain('Recording')
+  expect(mocks.cancel).toHaveBeenCalledOnce()
+  fireEvent.keyDown(field, { key: 'Escape' })
+  expect(stop).toHaveBeenCalledOnce()
+})
+it.each(['How is it going?', 'Hur går det?', 'Please run the tests.', 'Hej!'])(
+  'sends %s once on release',
+  async (text) => {
+    vi.mocked(captureSpeech).mockReturnValue(() => Promise.resolve(text))
+    const { down, up, field } = setup()
+    down()
+    await act(() => vi.advanceTimersByTimeAsync(350))
+    fireEvent.keyDown(field, { ...key, repeat: true })
+    await act(async () => {
+      await Promise.resolve()
+      up()
+      up()
+    })
+    expect(mocks.run).toHaveBeenCalledExactlyOnceWith('/api/voice-message', { id: '1', session: 'abc', text })
+  },
+)
+it.each(['Delete the branch', 'Merge it', 'Skicka filen', 'Ta bort den', 'Hur går det? Send the report.'])(
+  'confirms %s with recipient',
+  async (text) => {
+    vi.mocked(captureSpeech).mockReturnValue(() => Promise.resolve(text))
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true)
+    const { down, up, field } = setup()
+    field.value = text.startsWith('Delete') ? 'unfinished' : ''
+    for (const count of [0, 1]) {
+      down()
+      await act(() => vi.advanceTimersByTimeAsync(350))
+      await act(async () => {
+        await Promise.resolve()
+        up()
+      })
+      expect(confirm).toHaveBeenCalledWith(expect.stringContaining('#1 Agent'))
+      expect(confirm).toHaveBeenCalledWith(expect.stringContaining(text))
+      expect(mocks.run).toHaveBeenCalledTimes(count)
+      expect(field.value).toBe(text.startsWith('Delete') ? 'unfinished' : '')
+    }
+  },
+)
+it.each(['blur', 'switch', 'edit', 'hide'])('invalidates pending transcription on %s', async (reason) => {
+  const result = deferred<string>()
+  vi.mocked(captureSpeech).mockReturnValue(() => result.promise)
+  const { down, up, field, page } = setup()
+  down()
+  await act(() => vi.advanceTimersByTimeAsync(350))
+  up()
+  if (reason === 'blur') fireEvent.blur(window)
+  if (reason === 'switch') page.rerender(view('2'))
+  if (reason === 'edit') fireEvent.input(field)
+  if (reason === 'hide') fireEvent(document, new Event('visibilitychange'))
+  await act(async () => {
+    await Promise.resolve()
+    result.resolve('How is it going?')
+  })
+  expect(mocks.run).not.toHaveBeenCalled()
+})
+it('closes a late microphone and never sends after release during permission', async () => {
+  const stream = deferred<unknown>()
+  const stop = vi.fn()
+  vi.stubGlobal('navigator', { mediaDevices: { getUserMedia: () => stream.promise } })
+  const { down, up } = setup()
+  down()
+  await act(() => vi.advanceTimersByTimeAsync(350))
+  await act(async () => {
+    await Promise.resolve()
+    up()
+  })
+  await act(async () => {
+    await Promise.resolve()
+    stream.resolve({ getTracks: () => [{ stop }] })
+  })
+  expect(stop).toHaveBeenCalledOnce()
+  expect(mocks.run).not.toHaveBeenCalled()
+})
+it('handles denied permission', async () => {
+  vi.stubGlobal('navigator', { mediaDevices: { getUserMedia: () => Promise.reject(new Error('Denied')) } })
+  const { down, up } = setup()
+  down()
+  await act(() => vi.advanceTimersByTimeAsync(350))
+  up()
+  expect(screen.getByRole('status').textContent).toContain('unavailable')
+  expect(mocks.run).not.toHaveBeenCalled()
+})

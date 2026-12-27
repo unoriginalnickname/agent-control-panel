@@ -94,6 +94,7 @@ export interface TabCard {
 }
 
 export interface TabCards {
+  voice?: Record<string, string>
   tabs: Record<string, TabCard>
   /** Agent tab ids, including those without a card. Null when the terminal is offline. */
   agents: string[] | null

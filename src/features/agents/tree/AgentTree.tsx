@@ -18,6 +18,7 @@ const ORDER_KEY = 'hub-agent-order'
 
 export interface AgentTreeProps {
   tree: TermTree
+  voice?: React.ReactNode
   /** What each tab is called (agentName.ts); a tab that is missing goes by its own name. */
   names?: ReadonlyMap<string, AgentName> | undefined
   /** Show a tab (or a sub-agent's transcript). */
@@ -226,6 +227,7 @@ export function AgentTree(props: AgentTreeProps) {
           {!folded && <span>New session</span>}
         </button>
       )}
+      {!folded && props.voice}
       <div className="at-rows" style={{ height }}>
         <OrbitLines rows={rows} at={at} height={height} hexOf={hexOf} />
         {rows.map((r) => {
