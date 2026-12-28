@@ -118,6 +118,12 @@ export function VoiceInput({ id, session, name }: Props) {
         keep(undefined)
         return
       }
+      // A held Space can repeat with new modifiers while starting Shift+Tab.
+      if (e.code === 'Space' && e.repeat && current && !current.released) {
+        e.preventDefault()
+        e.stopPropagation()
+        return
+      }
       // Focus navigation (including Shift+Tab and Alt+Tab) fires keydown before blur.
       if (current?.finish && ['Tab', 'Shift', 'Alt', 'Control', 'Meta', 'F6'].includes(e.key)) return
       if (e.code !== 'Space' || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.isComposing) {

@@ -353,6 +353,7 @@ it.each([
   'error',
   'blur',
   'Tab',
+  'Shift+Tab with Space repeat',
   'Alt',
   'hidden',
   'unexpected stop',
@@ -373,6 +374,14 @@ it.each([
     if (reason === 'error') recorder().onerror?.()
     if (reason === 'mute' || reason === 'ended') track.dispatchEvent(new Event(reason))
     if (reason === 'blur') fireEvent.blur(window)
+    if (reason === 'Shift+Tab with Space repeat') {
+      await vi.advanceTimersByTimeAsync(46000)
+      field.select()
+      fireEvent.keyDown(field, { key: 'Shift', shiftKey: true })
+      expect(fireEvent.keyDown(field, { ...key, repeat: true, shiftKey: true })).toBe(false)
+      expect(fireEvent.keyDown(field, { key: 'Tab', shiftKey: true })).toBe(true)
+      fireEvent.blur(field)
+    }
     if (reason === 'Tab' || reason === 'Alt') {
       await vi.advanceTimersByTimeAsync(46000)
       fireEvent.keyDown(field, { key: reason })
