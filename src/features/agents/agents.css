@@ -66,3 +66,20 @@
 .voice-input span {
   color: #ffd49a;
 }
+.voice-input section {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+}
+.voice-input audio,
+.voice-input textarea {
+  width: 100%;
+  min-width: 0;
+}
+.voice-input button {
+  padding: 6px;
+  color: white;
+  border: 1px solid #56718c;
+  border-radius: 8px;
+  background: #101c29;
+}

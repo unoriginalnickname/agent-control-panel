@@ -13,22 +13,31 @@ function reason(body: unknown): string | null {
 }
 
 /** What a request that timed out rejects with. */
-export const TIMEOUT_TEXT = `no answer in ${TIMEOUT_MS / 1000} s`
+export const TIMEOUT_TEXT = timeoutText(TIMEOUT_MS)
+
+function timeoutText(ms: number) {
+  return `no answer in ${ms / 1000} s`
+}
 
 /** No answer came: not in time, or no connection. It says nothing about what the server did with the request. */
 export class NoAnswer extends Error {}
 
 /**
- * One request and its body text, given up after `TIMEOUT_MS` (rejects with NoAnswer) or when `signal` aborts.
+ * One request and its body text, given up after the timeout (rejects with NoAnswer) or when `signal` aborts.
  * The timeout covers the body too: a server that sends the headers and then hangs is given up as well.
  */
-async function request(url: string, init: RequestInit, signal?: AbortSignal): Promise<{ r: Response; text: string }> {
+async function request(
+  url: string,
+  init: RequestInit,
+  signal?: AbortSignal,
+  timeout = TIMEOUT_MS,
+): Promise<{ r: Response; text: string }> {
   const ctl = new AbortController()
   const state = { timedOut: false } // set in the timer, so the checker cannot narrow it
   const timer = setTimeout(() => {
     state.timedOut = true
     ctl.abort()
-  }, TIMEOUT_MS)
+  }, timeout)
   const follow = () => {
     ctl.abort()
   }
@@ -36,10 +45,12 @@ async function request(url: string, init: RequestInit, signal?: AbortSignal): Pr
   signal?.addEventListener('abort', follow)
   try {
     const r = await fetch(url, { ...init, signal: ctl.signal })
-    return { r, text: await r.text() }
+    const text = await r.text()
+    ctl.signal.throwIfAborted()
+    return { r, text }
   } catch (e) {
     if (signal?.aborted) throw e
-    throw new NoAnswer(state.timedOut ? TIMEOUT_TEXT : errorText(e))
+    throw new NoAnswer(state.timedOut ? timeoutText(timeout) : errorText(e))
   } finally {
     clearTimeout(timer)
     signal?.removeEventListener('abort', follow)
@@ -147,6 +158,7 @@ export async function transcribe(audio: string, signal: AbortSignal): Promise<st
       body: JSON.stringify({ audio }),
     },
     signal,
+    300_000, // A full five minutes of speech may take minutes on the local CPU.
   )
   const answer = parse(text)
   if (!r.ok || !isRecord(answer) || typeof answer.text !== 'string' || !answer.text.trim())

@@ -1,6 +1,7 @@
-import { useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
+import { useEffectEvent, useId, useLayoutEffect, useRef, useState } from 'react'
 import { useChange } from '../../hooks/useChange'
-import { captureSpeech } from './captureSpeech'
+import { captureSpeech, transcribeRecording } from './captureSpeech'
+import { SpeechRecovery } from './SpeechRecovery'
 
 interface Props {
   id: string
@@ -8,9 +9,19 @@ interface Props {
   name: string
 }
 
+interface Gesture {
+  ctrl: AbortController
+  finish?: ReturnType<typeof captureSpeech>
+  released?: boolean
+  interrupted?: string
+  audio?: Blob
+}
+
 export function VoiceInput({ id, session, name }: Props) {
+  const fieldId = useId()
   const input = useRef<HTMLInputElement>(null)
   const [status, show] = useState('')
+  const [recovery, keep] = useState<Blob | string>()
   const change = useChange('voice-send')
   const run = change.run
   const confirmSend = useEffectEvent((text: string) => window.confirm('Send to #' + id + ' ' + name + '?\n\n' + text))
@@ -18,21 +29,29 @@ export function VoiceInput({ id, session, name }: Props) {
     if (!input.current) return
     const field = input.current
     let timer: number | undefined
-    let current: AbortController | undefined
-    let finish: (() => Promise<string>) | undefined
+    let current: Gesture | undefined
     let sending = false
-    let released = false
     let edits = 0
+    const focused = () => document.activeElement === field && !document.hidden
     const cancel = (reason = 'Cancelled') => {
       if (!current) return
       clearTimeout(timer)
-      current.abort()
+      current.ctrl.abort()
       current = undefined
-      finish = undefined
       show(reason)
     }
+    function interrupt(gesture: Gesture, reason: string) {
+      if (current !== gesture) return
+      gesture.interrupted ??= reason
+      if (!gesture.released) void release(gesture)
+      else if (gesture.audio) {
+        keep(gesture.audio)
+        cancel(reason)
+      }
+    }
     const lose = () => {
-      cancel()
+      if (current?.finish) interrupt(current, 'Focus lost')
+      else cancel()
     }
     const edit = () => {
       edits++
@@ -44,23 +63,48 @@ export function VoiceInput({ id, session, name }: Props) {
       const result = await run<{ state: string }>('/api/voice-message', { id, session, text })
       sending = false
       if (result?.ok && draftRevision === edits) field.value = ''
+      if (!result?.ok && draftRevision === undefined) keep(text)
       show(result?.ok ? (result.answer.state === 'sent' ? 'Sent' : 'Queued') : (result?.problem ?? 'Busy'))
     }
-    async function release(ctrl: AbortController, read: () => Promise<string>) {
-      show('Transcribing locally…')
+    async function release(gesture: Gesture) {
+      gesture.released = true
+      const { ctrl, finish } = gesture
+      if (!finish) return
+      show(gesture.interrupted ?? 'Transcribing locally… Esc to cancel')
       try {
-        const text = await read()
+        const audio = await finish()
+        if (current !== gesture) return
+        gesture.audio = audio
+        if (gesture.interrupted) {
+          keep(audio)
+          cancel(gesture.interrupted)
+          return
+        }
+        const text = await transcribeRecording(audio, ctrl.signal)
         if (ctrl.signal.aborted) return
+        if (text.length > 8000) {
+          keep(text)
+          cancel('Over 8,000 characters · split the transcript before sending')
+          return
+        }
+        if (!focused()) {
+          keep(text)
+          cancel('Focus lost')
+          return
+        }
         if (field.value.trim() || !routineSpeech(text)) {
           if (!confirmSend(text + '\n\nYour typed draft stays here.')) return
         }
-        if (ctrl !== current || document.activeElement !== field || document.hidden) return
+        if (current !== gesture || !focused()) return
         cancel()
         await send(text)
       } catch (error) {
-        if (!ctrl.signal.aborted) cancel(error instanceof Error ? error.message : 'Recording failed')
+        if (!ctrl.signal.aborted) {
+          keep(gesture.audio)
+          cancel(gesture.interrupted ?? (error instanceof Error ? error.message : 'Recording failed'))
+        }
       } finally {
-        if (current === ctrl) cancel()
+        if (current === gesture) cancel()
       }
     }
     function tap() {
@@ -70,12 +114,13 @@ export function VoiceInput({ id, session, name }: Props) {
     }
     function down(e: KeyboardEvent) {
       if (e.key === 'Escape') {
-        lose()
+        cancel()
+        keep(undefined)
         return
       }
       if (e.code !== 'Space' || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.isComposing) {
-        if (current && !finish && !released) tap()
-        else lose()
+        if (current && !current.finish) tap()
+        else cancel()
         if (e.key === 'Enter' && !e.isComposing && !e.repeat && !sending && field.value.trim()) {
           const text = field.value.trim()
           if (confirmSend(text)) {
@@ -86,39 +131,28 @@ export function VoiceInput({ id, session, name }: Props) {
       }
       e.preventDefault()
       e.stopPropagation()
-      if (e.repeat || (current && !released)) return
+      if (e.repeat || (current && !current.released)) return
       cancel('')
-      released = false
-      const ctrl = (current = new AbortController())
+      const gesture: Gesture = { ctrl: new AbortController() }
+      current = gesture
       timer = window.setTimeout(() => {
         if (sending) {
           cancel('Still sending')
           return
         }
-        finish = captureSpeech(ctrl.signal, show, () => {
-          if (current === ctrl) cancel('Microphone unavailable')
+        keep(undefined)
+        gesture.finish = captureSpeech(gesture.ctrl.signal, show, (reason) => {
+          interrupt(gesture, reason)
         })
-        timer = window.setTimeout(() => {
-          cancel('Recording timed out')
-        }, 45000)
       }, 350)
     }
     function up(e: KeyboardEvent) {
       if (e.code !== 'Space' || !current) return
       e.preventDefault()
       e.stopPropagation()
-      if (released) return
-      released = true
-      if (!finish) tap()
-      else {
-        const read = finish
-        finish = undefined
-        clearTimeout(timer)
-        timer = window.setTimeout(() => {
-          cancel('Transcription timed out')
-        }, 60000)
-        void release(current, read)
-      }
+      if (current.released) return
+      if (!current.finish) tap()
+      else void release(current)
     }
     field.addEventListener('keydown', down)
     field.addEventListener('keyup', up)
@@ -127,7 +161,7 @@ export function VoiceInput({ id, session, name }: Props) {
     window.addEventListener('blur', lose)
     document.addEventListener('visibilitychange', lose)
     return () => {
-      lose()
+      cancel()
       field.removeEventListener('keydown', down)
       field.removeEventListener('keyup', up)
       field.removeEventListener('blur', lose)
@@ -137,11 +171,26 @@ export function VoiceInput({ id, session, name }: Props) {
     }
   }, [id, session, run])
   return (
-    <label className="voice-input">
-      Talk to #{id}
-      <input ref={input} aria-label={'Talk to ' + name} placeholder="Hold Space to speak" maxLength={8000} />
+    <div className="voice-input">
+      <label htmlFor={fieldId}>Talk to #{id}</label>
+      <input
+        id={fieldId}
+        ref={input}
+        aria-label={'Talk to ' + name}
+        placeholder="Hold Space to speak"
+        maxLength={8000}
+      />
       <span role="status">{status}</span>
-    </label>
+      {recovery && (
+        <SpeechRecovery
+          value={recovery}
+          discard={() => {
+            keep(undefined)
+            show('Discarded')
+          }}
+        />
+      )}
+    </div>
   )
 }
 
