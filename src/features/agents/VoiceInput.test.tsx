@@ -345,6 +345,39 @@ it('keeps one ordered recording through 45s and several more cutoffs, then submi
     text: 'begin boundary later end',
   })
 })
+it.each(['pending', 'complete'])('owns Space repeats after mute with recorder stop %s', async (stop) => {
+  const { track, fetch, recorder } = microphone()
+  const { field, down } = setup()
+  field.value = 'unsent message'
+  down()
+  await act(() => vi.advanceTimersByTimeAsync(350))
+  field.select()
+  recorder().emit('begin ')
+  if (stop === 'pending') recorder().stop = vi.fn()
+  await act(async () => {
+    track.dispatchEvent(new Event('mute'))
+    await vi.advanceTimersByTimeAsync(0)
+  })
+  expect(screen.queryByLabelText('Captured speech') !== null).toBe(stop === 'complete')
+  fireEvent.keyDown(field, { key: 'Shift', shiftKey: true })
+  expect.soft(fireEvent.keyDown(field, { ...key, repeat: true, shiftKey: true })).toBe(false)
+  expect(fireEvent.keyDown(field, { key: 'Tab', shiftKey: true })).toBe(true)
+  field.blur()
+  fireEvent.keyUp(document.body, key)
+  if (stop === 'pending') {
+    await act(async () => {
+      recorder().emit('end')
+      recorder().dispatchEvent(new Event('stop'))
+      await vi.advanceTimersByTimeAsync(0)
+    })
+  }
+  expect(screen.getByLabelText('Captured speech')).toBeVisible()
+  expect(field).toHaveValue('unsent message')
+  expect(fetch).not.toHaveBeenCalled()
+  expect(mocks.run).not.toHaveBeenCalled()
+  field.focus()
+  expect(fireEvent.keyDown(field, { ...key, shiftKey: true, repeat: true })).toBe(true)
+})
 it.each([
   'duration',
   'size',

@@ -30,6 +30,7 @@ export function VoiceInput({ id, session, name }: Props) {
     const field = input.current
     let timer: number | undefined
     let current: Gesture | undefined
+    let spaceHeld = false
     let sending = false
     let edits = 0
     const focused = () => document.activeElement === field && !document.hidden
@@ -118,8 +119,9 @@ export function VoiceInput({ id, session, name }: Props) {
         keep(undefined)
         return
       }
-      // A held Space can repeat with new modifiers while starting Shift+Tab.
-      if (e.code === 'Space' && e.repeat && current && !current.released) {
+      // An interruption can finish the recording before the physical key comes up.
+      if (e.code === 'Space' && !e.repeat) spaceHeld = false
+      if (e.code === 'Space' && e.repeat && spaceHeld) {
         e.preventDefault()
         e.stopPropagation()
         return
@@ -140,6 +142,7 @@ export function VoiceInput({ id, session, name }: Props) {
       e.preventDefault()
       e.stopPropagation()
       if (e.repeat || (current && !current.released)) return
+      spaceHeld = true
       cancel('')
       const gesture: Gesture = { ctrl: new AbortController() }
       current = gesture
@@ -162,6 +165,11 @@ export function VoiceInput({ id, session, name }: Props) {
       if (!current.finish) tap()
       else void release(current)
     }
+    // Tab can move keyup to another element. Only the field handles submission.
+    function clearHeld(e: KeyboardEvent) {
+      if (e.code === 'Space') spaceHeld = false
+    }
+    window.addEventListener('keyup', clearHeld, true)
     field.addEventListener('keydown', down)
     field.addEventListener('keyup', up)
     field.addEventListener('blur', lose)
@@ -170,6 +178,7 @@ export function VoiceInput({ id, session, name }: Props) {
     document.addEventListener('visibilitychange', lose)
     return () => {
       cancel()
+      window.removeEventListener('keyup', clearHeld, true)
       field.removeEventListener('keydown', down)
       field.removeEventListener('keyup', up)
       field.removeEventListener('blur', lose)
