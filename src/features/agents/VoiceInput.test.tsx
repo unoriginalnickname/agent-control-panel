@@ -352,6 +352,8 @@ it.each([
   'ended',
   'error',
   'blur',
+  'Tab',
+  'Alt',
   'hidden',
   'unexpected stop',
   'missing stop',
@@ -371,6 +373,11 @@ it.each([
     if (reason === 'error') recorder().onerror?.()
     if (reason === 'mute' || reason === 'ended') track.dispatchEvent(new Event(reason))
     if (reason === 'blur') fireEvent.blur(window)
+    if (reason === 'Tab' || reason === 'Alt') {
+      await vi.advanceTimersByTimeAsync(46000)
+      fireEvent.keyDown(field, { key: reason })
+      fireEvent.blur(reason === 'Tab' ? field : window)
+    }
     if (reason === 'hidden') fireEvent(document, new Event('visibilitychange'))
     if (reason === 'unexpected stop') recorder().stop()
     if (reason === 'stop failed') {
@@ -526,12 +533,16 @@ it.each(['discard', 'session', 'Escape'])('drops an interrupted recording during
     await Promise.resolve()
   })
   up()
-  fireEvent.click(screen.getByText('Transcribe without sending'))
+  const retry = screen.getByText('Transcribe without sending')
+  retry.focus()
+  fireEvent.click(retry)
+  fireEvent.click(retry)
+  expect(transcribeRecording).toHaveBeenCalledOnce()
   const signal = vi.mocked(transcribeRecording).mock.calls[0]?.[1]
   expect(signal?.aborted).toBe(false)
   if (action === 'session') page.rerender(view('1', 'Same tab', 'changed'))
   if (action === 'discard') fireEvent.click(screen.getByText('Discard'))
-  if (action === 'Escape') fireEvent.keyDown(screen.getByText('Discard'), { key: 'Escape' })
+  if (action === 'Escape') fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' })
   expect(signal?.aborted).toBe(true)
   await act(async () => {
     delayed.resolve('Hej!')

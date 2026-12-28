@@ -56,9 +56,10 @@ export function SpeechRecovery({ value, discard }: { value: Blob | string; disca
             ) : (
               <button
                 type="button"
-                disabled={busy}
+                aria-disabled={busy}
                 onClick={() => {
-                  void recover(value)
+                  // Keep focus here for Escape while the request is pending.
+                  if (!busy) void recover(value)
                 }}
               >
                 {busy ? 'Transcribing locally…' : 'Transcribe without sending'}
