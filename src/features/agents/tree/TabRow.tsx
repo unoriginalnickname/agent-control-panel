@@ -1,4 +1,4 @@
-import type { DragEvent, KeyboardEvent, MouseEvent } from 'react'
+import { useId, type DragEvent, type KeyboardEvent, type MouseEvent } from 'react'
 import { AccountFacts, AccountIcon } from '../../accounts/AccountIcon'
 import { useAccounts } from '../../accounts/AccountsContext'
 import { facts, signalOf } from '../../accounts/accountSignal'
@@ -45,6 +45,8 @@ export interface TabRowProps {
 
 /** The width of a started agent's icon: a moon, smaller than the planet of the one that started it. */
 const MOON_ICON = 14
+const ORCHESTRATOR_JOB =
+  'Assigns work, handles blockers and checks results. Workers investigate and implement changes. Fresh reviewers judge the result.'
 
 export const tabStateText = (tab: TermTab): string => {
   if (tab.alive) return tab.state === 'waiting' ? 'waiting' : 'running'
@@ -68,6 +70,8 @@ export function TabRow(props: TabRowProps) {
   const { row, tab, name, account, hex, open } = props
   const content = useRowHeight(row.id, open, props.onHeight)
   const called = shortName(name)
+  const orchestrator = tab.role === 'orchestrator'
+  const jobId = useId()
   const state = tabStateText(tab)
   const who = account ? account.name : tab.account
   const { warnUnder } = useAccounts()
@@ -77,6 +81,7 @@ export function TabRow(props: TabRowProps) {
   // the name first, then everything else; a button adds what it does under it
   const hover = [
     wholeName(name),
+    orchestrator && `Orchestrator\n${ORCHESTRATOR_JOB}`,
     `${who}, ${state}${props.orphan ? ` (started from tab ${tab.parent ?? ''}, which is gone)` : ''}${left}`,
     props.minimized && 'Minimized to its title bar: click to open it',
     props.onStartRename && 'Double click the name to rename',
@@ -110,12 +115,19 @@ export function TabRow(props: TabRowProps) {
       onDragLeave={props.onDragLeave}
       onDrop={props.onDrop}
     >
+      {orchestrator && (
+        <span hidden id={jobId}>
+          {ORCHESTRATOR_JOB}
+        </span>
+      )}
       <div
         ref={content}
         className="at-body"
         role="button"
         tabIndex={0}
         aria-current={props.active || undefined}
+        aria-label={props.folded && orchestrator ? `Orchestrator, ${called}` : undefined}
+        aria-describedby={orchestrator ? jobId : undefined}
         onClick={props.onPick}
         onKeyDown={props.onPick}
       >
@@ -124,6 +136,7 @@ export function TabRow(props: TabRowProps) {
           <Orbit size={row.size} moons={props.moons} />
         </span>
         <span className="at-text">
+          {orchestrator && <span className="at-role">Orchestrator</span>}
           {props.naming ? (
             <NameBox tab={tab} onDone={props.onRenamed} />
           ) : (
@@ -161,9 +174,10 @@ export function TabRow(props: TabRowProps) {
             {props.running > 0 && <span>{props.running === 1 ? '1 sub-agent' : `${props.running} sub-agents`}</span>}
             {props.minimized && <span className="mut">minimized</span>}
           </span>
-          {open && (name.about || name.ref) && (
+          {open && (orchestrator || name.about || name.ref) && (
             <span className="at-more">
               <span>
+                {orchestrator && <span aria-hidden="true">{ORCHESTRATOR_JOB}</span>}
                 {name.about && <span>{name.about}</span>}
                 {name.ref && <span className="at-ref mono">{name.ref}</span>}
               </span>

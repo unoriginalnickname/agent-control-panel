@@ -37,7 +37,7 @@
 //   tab       '<tab id>'                   show one of the hub's tabs
 //   open      {id, name, account, alive}   what the page shows now (the terminal: its open tab)
 //   tabs      {active, view: [ids in the grid, [] = single], tabs: [{id, name, run, title, label, account, alive,
-//              exit, parent, unseen}],
+//              exit, parent, unseen, role? (current holder only)}],
 //              subs: [{id, parent, type, description, state}]}   the tab tree for the hub to draw (with "tablist")
 //
 // Only the hub that served this file is listened to and written to (its origin), and only from the parent window.

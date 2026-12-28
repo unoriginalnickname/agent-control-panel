@@ -85,7 +85,8 @@ export function placeRows(
   const at = new Map<string, PlacedRow>()
   const placed = rows.map((r) => {
     const sub = r.kind === 'sub'
-    const low = sub ? ROW_H.sub : r.depth ? ROW_H.child : ROW_H.root
+    const base = sub ? ROW_H.sub : r.depth ? ROW_H.child : ROW_H.root
+    const low = !sub && r.tab.role === 'orchestrator' ? base + 20 : base
     const h = tall?.id === r.id ? Math.max(low, tall.h) : low
     const size = sub ? MOON_SIZE : (PLANET_SIZE[Math.min(r.depth, PLANET_SIZE.length - 1)] ?? MOON_SIZE)
     const pad = 16 + step * r.depth
