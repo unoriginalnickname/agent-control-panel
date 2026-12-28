@@ -19,8 +19,8 @@ const terminal: Plugin = {
   gives: ['tabs', 'open'],
 }
 
-function setup(over: Partial<AgentsTabProps> = {}) {
-  const server = fakeServer({ 'GET /api/tab-cards': { tabs: {}, agents: ['1', '2', '3'] } })
+function setup(over: Partial<AgentsTabProps> = {}, voice: Record<string, string> = {}) {
+  const server = fakeServer({ 'GET /api/tab-cards': { tabs: {}, agents: ['1', '2', '3'], voice } })
   const props: AgentsTabProps = {
     shown: true,
     launchOptions: null,
@@ -60,6 +60,34 @@ describe('AgentsTab with the terminal plug-in', () => {
     say('open', { id: '1', name: 'lead', account: 'a1', alive: true })
     expect(view.container.querySelector('.term')).toHaveClass('has-tree', 'lit')
     await user.click(screen.getByText('helper'))
+    expect(posted).toHaveBeenCalledWith({ hub: 1, type: 'select', data: { id: '2' } }, ORIGIN)
+  })
+
+  it('moves only the role badge on transfer, leaving the selected tab and talk draft alone', async () => {
+    const { say, user, posted } = setup({}, { '1': 'original', '2': 'next' })
+    say('ready')
+    const first = tab('1', { name: 'development' })
+    const next = tab('2', { label: 'My session' })
+    const other = tab('3', { name: 'Orchestrator notes', title: 'orchestrator' })
+    const ended = tab('4', { role: 'orchestrator', alive: false })
+    say('tabs', { active: '1', tabs: [{ ...first, role: 'orchestrator' }, next, other, ended] })
+    const talk = await screen.findByLabelText('Talk to development')
+    await user.type(talk, 'draft')
+    const holder = screen.getByRole('button', { name: /Orchestrator.*development/ })
+    expect(holder).toHaveAttribute('aria-current')
+    const job = screen.getByText(/Assigns work, handles blockers and checks results/, { selector: '.at-more span' })
+    expect(job).toBeVisible()
+    expect(job).toHaveTextContent('Workers investigate and implement changes. Fresh reviewers judge the result.')
+    expect(holder).toHaveAccessibleDescription(job.textContent)
+    say('tabs', { active: '1', tabs: [first, { ...next, role: 'orchestrator' }, other, ended] })
+    expect(screen.getByText('Orchestrator')).toBeVisible()
+    expect(screen.getByText('Orchestrator notes')).toBeVisible()
+    expect(screen.getByRole('button', { name: /development.*running/ })).toHaveAttribute('aria-current')
+    expect(screen.getByLabelText('Talk to development')).toHaveValue('draft')
+    const successor = screen.getByRole('button', { name: /Orchestrator.*My session/ })
+    expect(successor).toHaveAccessibleDescription(/Assigns work/)
+    expect(holder).not.toHaveAccessibleDescription(/Assigns work/)
+    await user.click(successor)
     expect(posted).toHaveBeenCalledWith({ hub: 1, type: 'select', data: { id: '2' } }, ORIGIN)
   })
 

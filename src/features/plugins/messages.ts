@@ -40,6 +40,8 @@ export interface TermTab {
   title?: string | undefined
   /** The owner's own name ('' = automatic). */
   label?: string | undefined
+  /** Current role from the terminal registry, independent of the displayed name and parent. */
+  role?: 'orchestrator' | undefined
   context?: { used: number; window: number | null } | undefined
   /** The account slot id; '' = the everyday login. */
   account: string
@@ -93,6 +95,7 @@ function termTab(v: unknown): TermTab | null {
     run: str(v.run),
     title: str(v.title),
     label: str(v.label),
+    role: v.alive === true && v.role === 'orchestrator' ? v.role : undefined,
     context:
       isRecord(v.context) && typeof v.context.used === 'number' && v.context.used > 0
         ? {

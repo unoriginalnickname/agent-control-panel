@@ -201,6 +201,17 @@
   min-width: 0;
   line-height: 1.25;
 }
+.at-role {
+  justify-self: start;
+  margin-bottom: 3px;
+  padding: 1px 7px;
+  border-radius: 5px;
+  background: #88eddb;
+  color: #092621;
+  font-size: 11px;
+  line-height: 15px;
+  font-weight: 700;
+}
 /* the name, with what the agent does right after it */
 .at-line {
   display: flex;
