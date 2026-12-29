@@ -106,6 +106,9 @@
   top: 0;
   pointer-events: none;
   overflow: visible;
+  /* Keep the shared SVG on its own layer. Otherwise Edge rerasterizes the
+     tree when the first row highlight settles, stalling terminal frames. */
+  transform: translateZ(0);
 }
 .at-orbits .orbit {
   fill: none;
