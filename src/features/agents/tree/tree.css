@@ -1,7 +1,5 @@
-/* The agent list beside the terminal. */
-/*The agent list beside the terminal, drawn by the hub (AgentTree.tsx). A strip of night sky like the 3D stages (kept dark in both
-   themes, as the terminal beside it): account icons, orbit lines from parent to child with a slow current,
-   sub-agents as moons that pulse while they run; the open row glows in its account colour. */
+/* The agent list stays dark in both themes. Live children have bright orbits and moons.
+   The open row glows in its account colour. */
 .term.has-tree {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
@@ -523,7 +521,7 @@
   opacity: 0.8;
   pointer-events: none;
 }
-/* a built-in sub-agent: a small moon in its tab's colour; running = it pulses with a halo, done = dim and still */
+/* a built-in sub-agent: a small moon in its tab's colour; running = bright, done = dim */
 .at-row.sub .at-name {
   font-size: 12px;
   color: #b9c6d3;
@@ -556,40 +554,17 @@
 .moon.run {
   opacity: 1;
   filter: none;
-  animation: moonbeat 4s ease-in-out infinite;
 }
-.moon.run::after {
-  content: '';
-  position: absolute;
-  inset: -5px;
-  border-radius: 50%;
-  border: 1px solid var(--acc);
-  opacity: 0;
-  animation: moonring 4s ease-out infinite;
-}
-/* an agent started by another agent: its account's icon as a moon, a little bigger than a built-in sub-agent's */
-.at-sys > .acc-icon.tabmoon.run {
-  animation: tabmoonbeat 4s ease-in-out infinite;
-}
-@keyframes tabmoonbeat {
-  50% {
-    transform: scale(1.08);
+/* Pulse once on entry. Independent scale preserves the selected icon's transform. */
+@media (prefers-reduced-motion: no-preference) {
+  .moon.run,
+  .at-sys > .acc-icon.tabmoon.run {
+    animation: moonbeat 0.45s ease-in-out;
   }
 }
 @keyframes moonbeat {
   50% {
-    transform: scale(1.08);
-    box-shadow: 0 0 9px var(--acc);
-  }
-}
-@keyframes moonring {
-  0% {
-    transform: scale(0.6);
-    opacity: 0.35;
-  }
-  100% {
-    transform: scale(1.6);
-    opacity: 0;
+    scale: 1.08;
   }
 }
 .at-empty {
@@ -604,10 +579,7 @@
   display: none;
 }
 @media (prefers-reduced-motion: reduce) {
-  .at-more,
-  .moon.run,
-  .moon.run::after,
-  .at-sys > .acc-icon.tabmoon.run {
+  .at-more {
     animation: none;
   }
   .atree,
@@ -625,7 +597,7 @@
 .atree {
   width: 280px;
 }
-/* the orbit lines: brighter, and a current flows down a live one */
+/* Live orbits stay bright after the pulse. */
 .at-orbits .orbit {
   stroke-width: 1.4;
   opacity: 0.35;
@@ -642,14 +614,8 @@
   stroke-dasharray: 2 9;
   opacity: 0.3;
   filter: drop-shadow(0 0 2px var(--acc));
-  animation: current 4s linear infinite;
 }
-@keyframes current {
-  to {
-    stroke-dashoffset: -11;
-  }
-}
-/* a planet and the agents it started, circling it */
+/* a planet and the agents it started */
 .at-sys {
   position: relative;
   flex: none;
@@ -678,11 +644,6 @@
 }
 .sat-moon.sub {
   fill: #fff;
-}
-@media (prefers-reduced-motion: reduce) {
-  .at-orbits .current {
-    animation: none;
-  }
 }
 /* list reorder: a line where the dragged row goes; the dragged row dims */
 .at-row.moving {

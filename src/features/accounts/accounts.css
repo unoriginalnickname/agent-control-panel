@@ -63,23 +63,6 @@
   display: block;
   overflow: visible;
 }
-.acc-icon .breathe {
-  animation: breathe 3.2s ease-in-out infinite;
-}
-@keyframes breathe {
-  0%,
-  100% {
-    opacity: 0.5;
-  }
-  50% {
-    opacity: 1;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .acc-icon .breathe {
-    animation: none;
-  }
-}
 .acc-logo {
   width: 12px;
   height: 12px;

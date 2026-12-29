@@ -79,9 +79,9 @@ const dot = (x: number, y: number, r: number, fill: string, extra = '') =>
 const rect = (x: number, y: number, w: number, h: number, r: number, fill: string) =>
   `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}"/>`
 
-/** A soft light; `breathe` = it slowly brightens and dims (accounts.css; still in a picture). */
-const glow = (x: number, y: number, r: number, color: string, breathe: boolean) =>
-  `<g${breathe ? ' class="breathe"' : ''}>${dot(x, y, r, color, ' opacity=".17"')}${dot(x, y, r * 0.54, color, ' opacity=".34"')}${dot(x, y, r * 0.23, '#fff')}</g>`
+/** Keep the low-usage light at full brightness, even on a small moon. */
+const glow = (x: number, y: number, r: number, color: string) =>
+  `<g>${dot(x, y, r, color, ' opacity=".17"')}${dot(x, y, r * 0.54, color, ' opacity=".34"')}${dot(x, y, r * 0.23, '#fff')}</g>`
 
 /** The sign in the middle of an account that cannot be used: pause = wait, ? = not known, lock = log in, x = stopped. */
 function sign(kind: Signal['kind'], scale: number): string {
@@ -146,7 +146,7 @@ function halo(p: Parts): string {
       art += arc(f, c, sw, ` data-left="${window}"`)
       if (!mute && !tiny) {
         const [x = 0, y = 0] = point(f).split(' ').map(Number)
-        art += glow(x, y, low ? 9 : 6, c, low)
+        art += glow(x, y, low ? 9 : 6, c)
       }
     }
   }
@@ -179,7 +179,7 @@ function cells(p: Parts): string {
       const y = 84 - height
       art += `<g data-left="${window}">${rect(x, y, width, height, Math.min(3, height / 2), c)}</g>`
       art += rect(x, y, width, Math.min(height, 3), 1, mute ? '#919cac' : '#fff')
-      if (!mute && !tiny) art += glow(x + width / 2, y + 2, 10, c, low)
+      if (!mute && !tiny) art += glow(x + width / 2, y + 2, 10, c)
     }
     if (!tiny) for (let k = 1; k < 5; k++) art += rect(x, 16 + k * 13.6, width, 1.7, 0.3, '#0a11248f')
   }
@@ -201,7 +201,7 @@ function eclipse(p: Parts): string {
       dot(50, 50, 43, p.url('body'), ' opacity=".45"') +
       `<g clip-path="${p.url('clip')}">${rect(6, y, 88, 100, 0, low ? LOW : p.url('lit'))}<path d="M0 ${y}H100" stroke="#fff" stroke-width="${tiny ? 8 : 3}"/></g>`
     if (!tiny) art += `<path d="M12 41A41 41 0 0 1 59 10" stroke="${col}" stroke-width="3" fill="none" opacity=".75"/>`
-    if (low) art += glow(50, y, tiny ? 19 : 13, LOW, true)
+    if (low) art += glow(50, y, tiny ? 19 : 13, LOW)
     if (!tiny)
       art += `<g stroke="#101426" stroke-width="5" paint-order="stroke">${text(50, 62, power === 1 ? 29 : 35, `${Math.round(power * 100)}%`, '#fff')}</g>`
   } else art += sign(s.kind, tiny ? 1.2 : 1.1)

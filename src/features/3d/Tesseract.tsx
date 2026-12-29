@@ -1,29 +1,13 @@
 import { useEffect, useRef } from 'react'
-import { prefersReducedMotion } from '../../lib/motion'
 import { drawTesseract } from './tesseractGeometry'
 
-/** The logo: a tesseract turning through the fourth dimension, 30 frames a second (none while hidden). */
+/** The logo uses the same fixed projection at every size and motion preference. */
 export function Tesseract({ size = 44 }: { size?: number }) {
   const ref = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
-    const reduce = prefersReducedMotion()
-    const t0 = performance.now()
-    let raf = 0
-    let drawn = -1e9
-    const draw = (ms: number = performance.now()) => {
-      const ctx = ref.current?.getContext('2d')
-      if (!ctx) return
-      // reduced motion: one still drawing
-      if (!reduce) raf = requestAnimationFrame(draw)
-      if (!reduce && (document.hidden || ms - drawn < 1000 / 30)) return
-      drawn = ms
-      drawTesseract(ctx, ctx.canvas.width, reduce ? 2.2 : (performance.now() - t0) / 1000)
-    }
-    draw()
-    return () => {
-      cancelAnimationFrame(raf)
-    }
-  }, [])
+    const ctx = ref.current?.getContext('2d')
+    if (ctx) drawTesseract(ctx, ctx.canvas.width, 2.2)
+  }, [size])
   return (
     <canvas
       ref={ref}
@@ -31,7 +15,7 @@ export function Tesseract({ size = 44 }: { size?: number }) {
       height={size * 2}
       style={{ width: size, height: size }}
       role="img"
-      aria-label="Logo: a tesseract turning through the fourth dimension"
+      aria-label="Logo: a tesseract"
     />
   )
 }

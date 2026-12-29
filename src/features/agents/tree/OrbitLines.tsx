@@ -1,15 +1,9 @@
-import { prefersReducedMotion } from '../../../lib/motion'
 import type { PlacedRow } from './treeRows'
-
-const reduce = prefersReducedMotion()
 
 /** Whether a row's agent still works (a tab that runs, a sub-agent not done). */
 export const rowLive = (r: PlacedRow): boolean => (r.kind === 'sub' ? r.sub.state !== 'done' : r.tab.alive)
 
-/**
- * The orbit line from each parent's planet down to its child's; a slow current flows along it while a started agent
- * runs.
- */
+/** A bright dotted current distinguishes live child tabs, including with reduced motion. */
 export function OrbitLines({
   rows,
   at,
@@ -31,7 +25,7 @@ export function OrbitLines({
         return (
           <g key={r.id} style={{ '--acc': hexOf(p) }}>
             <path className={'orbit' + (r.kind === 'sub' ? ' moonpath' : '') + (live ? ' live' : '')} d={d} />
-            {live && !reduce && r.kind === 'tab' && <path className="current" d={d} />}
+            {live && r.kind === 'tab' && <path className="current" d={d} />}
           </g>
         )
       })}

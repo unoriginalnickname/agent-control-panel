@@ -126,7 +126,9 @@ export function TabRow(props: TabRowProps) {
         role="button"
         tabIndex={0}
         aria-current={props.active || undefined}
-        aria-label={props.folded && orchestrator ? `Orchestrator, ${called}` : undefined}
+        aria-label={
+          props.folded ? `${orchestrator ? 'Orchestrator, ' : ''}${called}, ${state}, ${who}${left}` : undefined
+        }
         aria-describedby={orchestrator ? jobId : undefined}
         onClick={props.onPick}
         onKeyDown={props.onPick}

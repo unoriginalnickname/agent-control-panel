@@ -50,7 +50,7 @@ describe.each(THEMES)('the %s theme', (theme) => {
     expect(el.querySelector('[data-sign="wait"]')).not.toBeNull()
     // no light of the account's own colour around it
     expect(el.querySelector('circle[r="73"]')).toBeNull()
-    expect(el.querySelector('.breathe')).toBeNull()
+    expect(el.innerHTML).not.toContain(LOW)
   })
 
   it.each([
