@@ -35,7 +35,6 @@
     radial-gradient(1px 1px at 24% 88%, #fff 50%, transparent 51%),
     radial-gradient(1.5px 1.5px at 60% 30%, #ffd9f3 50%, transparent 51%);
   background-size: 250px 230px;
-  animation: drift 240s linear infinite;
 }
 .atree.folded {
   width: 68px;
@@ -605,7 +604,6 @@
   display: none;
 }
 @media (prefers-reduced-motion: reduce) {
-  .atree::before,
   .at-more,
   .moon.run,
   .moon.run::after,
